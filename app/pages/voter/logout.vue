@@ -432,36 +432,6 @@
             </span>
           </a>
 
-
-          <NuxtLink
-            to="/voter/quick-count"
-            class="group flex w-full items-center justify-center gap-2 rounded-lg bg-white px-6 py-3 text-center text-sm font-semibold shadow-sm transition hover:bg-[#eff4ff] sm:w-auto"
-          >
-
-            <span class="relative flex h-2 w-2">
-
-              <span
-                class="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-75"
-              ></span>
-
-              <span
-                class="relative inline-flex h-2 w-2 rounded-full bg-red-500"
-              ></span>
-
-            </span>
-
-            <span>
-              Pantau Hitung Cepat (Live Count)
-            </span>
-
-            <span
-              class="material-symbols-outlined text-[18px] text-[#484456]"
-            >
-              arrow_forward
-            </span>
-
-          </NuxtLink>
-
         </div>
 
 

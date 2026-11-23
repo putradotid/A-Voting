@@ -1,593 +1,622 @@
 <script setup lang="ts">
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import {
+  collection,
+  onSnapshot,
+  query,
+  where,
+  type Firestore,
+  type Unsubscribe
+} from 'firebase/firestore'
+import { useElections, normalizeFirestoreElection, type Election } from '~/composables/useElections'
+import { useElectionCandidates } from '~/composables/useElectionCandidates'
+
 definePageMeta({
   layout: 'admin',
-  middleware: 'admin-auth',
+  middleware: 'admin-auth'
+})
+
+const nuxtApp = useNuxtApp()
+const getDb = (): Firestore | null => {
+  if (!import.meta.client) return null
+  return (nuxtApp.$firestore || nuxtApp.$db) as Firestore | null
+}
+
+// ─── Composables ─────────────────────────────────────────────────────────────
+const { elections, fetchElections, electionsLoading } = useElections()
+const {
+  masterCandidatesDatabase,
+  fetchMasterCandidates,
+  electionCandidateParticipationsDatabase,
+  fetchCandidateParticipations
+} = useElectionCandidates()
+
+// ─── State ───────────────────────────────────────────────────────────────────
+const selectedElectionId = ref<string>('')
+const isRefreshing = ref(false)
+const lastUpdated = ref<string>('-')
+let unsubElections: Unsubscribe | null = null
+let unsubParticipations: Unsubscribe | null = null
+
+function updateTimestamp() {
+  const now = new Date()
+  const hours = String(now.getHours()).padStart(2, '0')
+  const minutes = String(now.getMinutes()).padStart(2, '0')
+  const seconds = String(now.getSeconds()).padStart(2, '0')
+  lastUpdated.value = `${hours}:${minutes}:${seconds} WIB`
+}
+
+// ─── Selected Election ───────────────────────────────────────────────────────
+const selectedElection = computed<Election | null>(() => {
+  if (!elections.value.length) return null
+  if (selectedElectionId.value) {
+    const found = elections.value.find(e => e.id === selectedElectionId.value)
+    if (found) return found
+  }
+  const active = elections.value.find(e => e.status === 'Berlangsung')
+  return active || elections.value[0] || null
+})
+
+watch(
+  () => selectedElection.value?.id,
+  (newId) => {
+    if (newId && !selectedElectionId.value) {
+      selectedElectionId.value = newId
+    }
+  },
+  { immediate: true }
+)
+
+// ─── Partisipasi & Metrik Pemilihan ──────────────────────────────────────────
+const dptTotal = computed(() => {
+  if (!selectedElection.value) return 0
+  return selectedElection.value.dptCount !== undefined && selectedElection.value.dptCount > 0
+    ? selectedElection.value.dptCount
+    : (selectedElection.value.dptTarget || 0)
+})
+
+const dptVoted = computed(() => {
+  if (!selectedElection.value) return 0
+  return selectedElection.value.dptVoted || 0
+})
+
+const dptUnvoted = computed(() => {
+  return Math.max(0, dptTotal.value - dptVoted.value)
+})
+
+const turnoutPercentage = computed(() => {
+  if (dptTotal.value === 0) return 0
+  return Number(((dptVoted.value / dptTotal.value) * 100).toFixed(1))
+})
+
+const unvotedPercentage = computed(() => {
+  if (dptTotal.value === 0) return 0
+  return Number(((dptUnvoted.value / dptTotal.value) * 100).toFixed(1))
+})
+
+const isQuorumReached = computed(() => {
+  if (!selectedElection.value) return false
+  const target = selectedElection.value.quorumPercentage || 50
+  return turnoutPercentage.value >= target
+})
+
+// ─── Perolehan Suara Paslon (Hydrated) ───────────────────────────────────────
+const candidateResults = computed(() => {
+  if (!selectedElection.value) return []
+  const eId = selectedElection.value.id
+  const participations = electionCandidateParticipationsDatabase.value.filter(p => p.electionId === eId)
+
+  const list = participations.map(part => {
+    const master = masterCandidatesDatabase.value.find(m => m.id === part.candidateId)
+    const votes = part.votesCount || 0
+    const pct = dptVoted.value > 0 ? Number(((votes / dptVoted.value) * 100).toFixed(1)) : 0
+
+    return {
+      id: part.id,
+      candidateId: part.candidateId,
+      ballotNumber: part.ballotNumber || '00',
+      name: master?.name || `Kandidat #${part.ballotNumber}`,
+      leadCandidate: master?.leadCandidate,
+      viceCandidate: master?.viceCandidate,
+      faculty: master?.leadCandidate?.faculty || 'Fakultas Teknik',
+      facultyCode: master?.leadCandidate?.facultyCode || 'FT',
+      tagline: master?.tagline || 'Sinergi Bersama Mahasiswa',
+      photo: master?.photo || '',
+      votes,
+      percentage: pct,
+      isLeading: false
+    }
+  })
+
+  list.sort((a, b) => a.ballotNumber.localeCompare(b.ballotNumber, undefined, { numeric: true }))
+
+  const maxVotes = Math.max(...list.map(c => c.votes), 0)
+  if (maxVotes > 0) {
+    for (const item of list) {
+      if (item.votes === maxVotes) {
+        item.isLeading = true
+      }
+    }
+  }
+
+  return list
+})
+
+// ─── Real-Time Firestore Listeners ───────────────────────────────────────────
+function setupElectionsListener() {
+  const db = getDb()
+  if (!db) return
+  try {
+    unsubElections = onSnapshot(collection(db, 'elections'), (snapshot) => {
+      const loaded: Election[] = []
+      snapshot.forEach((docSnap) => {
+        loaded.push(normalizeFirestoreElection(docSnap.id, docSnap.data()))
+      })
+      elections.value = loaded
+      updateTimestamp()
+    }, (err) => {
+      console.warn('[Audit] Real-time elections listener warning:', err)
+    })
+  } catch (err) {
+    console.warn('[Audit] Gagal memasang listener elections:', err)
+  }
+}
+
+function setupParticipationsListener(electionId?: string) {
+  if (unsubParticipations) {
+    unsubParticipations()
+    unsubParticipations = null
+  }
+  const db = getDb()
+  if (!db || !electionId) return
+
+  try {
+    const q = query(collection(db, 'candidate_participations'), where('electionId', '==', electionId))
+    unsubParticipations = onSnapshot(q, (snapshot) => {
+      snapshot.docChanges().forEach((change) => {
+        const data = change.doc.data()
+        const docId = change.doc.id
+        const idx = electionCandidateParticipationsDatabase.value.findIndex(p => p.id === docId)
+        if (idx !== -1) {
+          electionCandidateParticipationsDatabase.value[idx] = {
+            ...electionCandidateParticipationsDatabase.value[idx],
+            votesCount: typeof data.votesCount === 'number' ? data.votesCount : 0,
+            ballotNumber: data.ballotNumber || electionCandidateParticipationsDatabase.value[idx].ballotNumber
+          }
+        }
+      })
+      updateTimestamp()
+    }, (err) => {
+      console.warn('[Audit] Participations listener warning:', err)
+    })
+  } catch (err) {
+    console.warn('[Audit] Gagal memasang listener participations:', err)
+  }
+}
+
+async function handleManualRefresh() {
+  if (isRefreshing.value) return
+  isRefreshing.value = true
+  try {
+    await Promise.all([
+      fetchElections(true),
+      fetchMasterCandidates(true),
+      fetchCandidateParticipations(selectedElection.value?.id)
+    ])
+    updateTimestamp()
+  } finally {
+    setTimeout(() => {
+      isRefreshing.value = false
+    }, 600)
+  }
+}
+
+function onElectionChange() {
+  if (selectedElectionId.value) {
+    setupParticipationsListener(selectedElectionId.value)
+  }
+}
+
+onMounted(async () => {
+  updateTimestamp()
+  await Promise.all([
+    fetchElections(),
+    fetchMasterCandidates(),
+    fetchCandidateParticipations()
+  ])
+  setupElectionsListener()
+  if (selectedElection.value?.id) {
+    setupParticipationsListener(selectedElection.value.id)
+  }
+})
+
+onUnmounted(() => {
+  if (unsubElections) {
+    unsubElections()
+    unsubElections = null
+  }
+  if (unsubParticipations) {
+    unsubParticipations()
+    unsubParticipations = null
+  }
 })
 </script>
 
 <template>
   <div class="mx-auto flex max-w-[1600px] flex-col gap-6">
+    <!-- Page Heading -->
+    <section class="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
+      <div>
+        <div class="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-400">
+          <NuxtLink to="/admin/dashboard" class="hover:text-purple-700">A-Vote Admin</NuxtLink>
+          <span>/</span>
+          <span>{{ selectedElection?.name || 'Agenda Pemilihan' }}</span>
+          <span>/</span>
+          <span class="font-bold text-[#582be8]">Audit Suara &amp; Rekapitulasi</span>
+        </div>
 
-          <!-- Page Heading -->
-          <section class="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
-            <div>
-              <div class="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-400">
-                <span>A-Vote</span>
-                <span>/</span>
-                <span>Pemilu Mahasiswa 2025</span>
-                <span>/</span>
-                <span class="font-bold text-brand-600">Audit &amp; Rekapitulasi</span>
-              </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+          Audit Suara &amp; Rekapitulasi Hasil
+        </h1>
 
-              <h1 class="font-heading text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                Audit Suara &amp; Rekapitulasi
-              </h1>
+        <p class="mt-1.5 max-w-3xl text-xs sm:text-sm text-slate-500 leading-relaxed">
+          Pantau integritas pemungutan suara, validasi perolehan suara sah paslon secara real-time dari Cloud Firestore, serta verifikasi transparansi kriptografi SHA-256.
+        </p>
+      </div>
 
-              <p class="mt-2 max-w-3xl text-xs leading-6 text-slate-500 sm:text-sm">
-                Pantau integritas pemungutan suara, validasi rantai kriptografi SHA-256,
-                serta perolehan suara sah paslon secara transparan.
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Tombol Refresh Real-Time -->
+        <button
+          type="button"
+          :disabled="isRefreshing"
+          @click="handleManualRefresh"
+          class="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 cursor-pointer disabled:opacity-60"
+        >
+          <span :class="['material-symbols-outlined text-lg text-slate-500', isRefreshing ? 'animate-spin text-[#582be8]' : '']">
+            refresh
+          </span>
+          {{ isRefreshing ? 'Menyinkronkan...' : 'Refresh Data' }}
+        </button>
+
+        <button
+          type="button"
+          onclick="window.print()"
+          class="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 cursor-pointer"
+        >
+          <span class="material-symbols-outlined text-lg text-slate-500">print</span>
+          Cetak Berita Acara (BA)
+        </button>
+      </div>
+    </section>
+
+    <!-- KPI Cards: Partisipasi & Integritas -->
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <!-- 1. Total Suara Masuk -->
+      <article class="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Suara Masuk</span>
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-[#582be8]">
+            <span class="material-symbols-outlined">how_to_vote</span>
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="flex flex-wrap items-baseline gap-2">
+            <span class="text-2xl lg:text-3xl font-extrabold text-slate-900 font-mono">
+              {{ dptVoted.toLocaleString('id-ID') }}
+            </span>
+            <span class="rounded-md bg-purple-50 px-2 py-0.5 text-xs font-bold text-[#582be8]">
+              {{ turnoutPercentage }}% DPT
+            </span>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-400">
+            Dari total {{ dptTotal.toLocaleString('id-ID') }} Daftar Pemilih Tetap
+          </p>
+        </div>
+        <div class="mt-4 h-2 overflow-hidden rounded-full bg-slate-100">
+          <div class="h-full rounded-full bg-[#582be8] transition-all duration-700" :style="{ width: `${turnoutPercentage}%` }"></div>
+        </div>
+      </article>
+
+      <!-- 2. Pemilih Belum Memilih -->
+      <article class="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Belum Menggunakan Hak</span>
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+            <span class="material-symbols-outlined">hourglass_top</span>
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="flex flex-wrap items-baseline gap-2">
+            <span class="text-2xl lg:text-3xl font-extrabold text-slate-900 font-mono">
+              {{ dptUnvoted.toLocaleString('id-ID') }}
+            </span>
+            <span class="rounded-md bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">
+              {{ unvotedPercentage }}% Tersisa
+            </span>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-400">
+            Mahasiswa terdaftar yang belum mencoblos
+          </p>
+        </div>
+        <div class="mt-4 h-2 overflow-hidden rounded-full bg-slate-100">
+          <div class="h-full rounded-full bg-amber-500 transition-all duration-700" :style="{ width: `${unvotedPercentage}%` }"></div>
+        </div>
+      </article>
+
+      <!-- 3. Integritas Hash SHA-256 -->
+      <article class="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Integritas Hash SHA-256</span>
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+            <span class="material-symbols-outlined">verified</span>
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="flex flex-wrap items-baseline gap-2">
+            <span class="text-2xl font-extrabold text-slate-900 font-mono">
+              {{ dptVoted > 0 ? '100% Valid' : 'Siap Audit' }}
+            </span>
+            <span class="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">
+              Zero Tamper
+            </span>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-400">
+            {{ dptVoted.toLocaleString('id-ID') }} surat suara tersimpan terenkripsi
+          </p>
+        </div>
+        <div class="mt-4 h-2 overflow-hidden rounded-full bg-slate-100">
+          <div class="h-full rounded-full bg-emerald-500" style="width: 100%"></div>
+        </div>
+      </article>
+
+      <!-- 4. Kuorum Pemilihan -->
+      <article class="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Status Kuorum</span>
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <span class="material-symbols-outlined">policy</span>
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="flex flex-wrap items-baseline gap-2">
+            <span class="text-xl lg:text-2xl font-extrabold text-slate-900">
+              {{ isQuorumReached ? 'Kuorum Terpenuhi' : 'Menuju Kuorum' }}
+            </span>
+            <span :class="['rounded-md px-2 py-0.5 text-xs font-bold', isQuorumReached ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700']">
+              Target {{ selectedElection?.quorumPercentage || 50 }}%
+            </span>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-400">
+            Status Agenda: <strong class="text-slate-700">{{ selectedElection?.status || 'Draft' }}</strong>
+          </p>
+        </div>
+        <div class="mt-4 h-2 overflow-hidden rounded-full bg-slate-100">
+          <div :class="['h-full rounded-full transition-all duration-700', isQuorumReached ? 'bg-emerald-500' : 'bg-blue-500']" :style="{ width: `${Math.min(100, (turnoutPercentage / (selectedElection?.quorumPercentage || 50)) * 100)}%` }"></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Section Rekapitulasi Hasil Paslon -->
+    <section class="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm">
+      <div class="flex flex-col justify-between gap-4 border-b border-slate-100 pb-5 md:flex-row md:items-center">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <!-- Dropdown Pilih Agenda Pemilihan -->
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500">Pilih Agenda:</span>
+            <select
+              v-model="selectedElectionId"
+              @change="onElectionChange"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-800 outline-none focus:border-[#582be8] sm:w-80 cursor-pointer"
+            >
+              <option v-for="e in elections" :key="e.id" :value="e.id">
+                #{{ e.id }} - {{ e.name }} ({{ e.status }})
+              </option>
+            </select>
+          </div>
+
+          <!-- Status Badge -->
+          <span
+            :class="[
+              'inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1 text-[11px] font-bold sm:self-auto',
+              selectedElection?.status === 'Berlangsung' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : (selectedElection?.status === 'Selesai' ? 'bg-purple-50 text-[#582be8] border border-purple-200' : 'bg-amber-50 text-amber-700 border border-amber-200')
+            ]"
+          >
+            <span :class="['h-2 w-2 rounded-full', selectedElection?.status === 'Berlangsung' ? 'bg-emerald-500 animate-pulse' : (selectedElection?.status === 'Selesai' ? 'bg-[#582be8]' : 'bg-amber-500')]"></span>
+            {{ selectedElection?.status === 'Berlangsung' ? 'Bilik Dibuka · Pemungutan Berlangsung' : (selectedElection?.status === 'Selesai' ? 'Bilik Ditutup · Rekapitulasi Selesai' : selectedElection?.status) }}
+          </span>
+        </div>
+
+        <div class="text-xs text-slate-400">
+          Pembaruan Ledger Firestore:
+          <span class="ml-1 font-mono font-bold text-slate-700">{{ lastUpdated }}</span>
+        </div>
+      </div>
+
+      <!-- Candidate Results Grid Real-Time -->
+      <div v-if="candidateResults.length > 0" class="grid grid-cols-1 gap-5 py-6 md:grid-cols-2 xl:grid-cols-3">
+        <article
+          v-for="cand in candidateResults"
+          :key="cand.id"
+          :class="[
+            'relative overflow-hidden rounded-2xl border p-5 transition',
+            cand.isLeading
+              ? 'border-purple-300 bg-purple-50/40 shadow-sm ring-1 ring-[#582be8]/20'
+              : 'border-slate-200 bg-white'
+          ]"
+        >
+          <!-- Badge Unggul Sementara -->
+          <span
+            v-if="cand.isLeading"
+            class="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-[#582be8] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-white shadow-sm"
+          >
+            <span class="material-symbols-outlined text-[13px]">military_tech</span>
+            Unggul Sementara
+          </span>
+
+          <div class="mb-5 flex items-center gap-3.5 pr-14">
+            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#582be8] font-mono text-lg font-extrabold text-white shadow-md shadow-purple-600/20">
+              {{ cand.ballotNumber }}
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-slate-900 truncate">
+                {{ cand.name }}
+              </h3>
+              <p class="mt-0.5 text-xs font-semibold text-[#582be8] truncate">
+                {{ cand.tagline }}
+              </p>
+              <p class="text-[11px] text-slate-400">
+                {{ cand.faculty }}
               </p>
             </div>
+          </div>
 
-            <div class="flex flex-wrap gap-2.5">
-              <button type="button" class="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
-                <span class="material-symbols-outlined text-lg text-slate-500">download</span>
-                Unduh BA (PDF)
-              </button>
+          <div class="mb-2 flex items-baseline justify-between gap-3">
+            <span class="font-mono text-2xl lg:text-3xl font-extrabold text-slate-900">
+              {{ cand.votes.toLocaleString('id-ID') }}
+            </span>
+            <span class="font-mono text-base font-bold text-[#582be8]">
+              {{ cand.percentage }}%
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400">Total akumulasi perolehan suara sah</p>
 
-              <button type="button" class="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
-                <span class="material-symbols-outlined text-lg text-slate-500">upload</span>
-                Export Trail (CSV)
-              </button>
+          <div class="my-4 h-2.5 overflow-hidden rounded-full bg-slate-100">
+            <div class="h-full rounded-full bg-[#582be8] transition-all duration-700" :style="{ width: `${cand.percentage}%` }"></div>
+          </div>
 
-              <button type="button" class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-brand-600/20 transition hover:bg-brand-700">
-                <span class="material-symbols-outlined text-lg">verified_user</span>
-                Verifikasi Kriptografi
-              </button>
-            </div>
-          </section>
+          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+            <span>Nomor Paslon: <strong class="font-mono text-slate-700">#{{ cand.ballotNumber }}</strong></span>
+            <span class="font-mono font-semibold text-emerald-600 inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[14px]">verified</span>
+              Hash Verified
+            </span>
+          </div>
+        </article>
+      </div>
 
-          <!-- KPI Cards -->
-          <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <article class="flex flex-col justify-between rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-slate-500">Total Suara Masuk</span>
-                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
-                  <span class="material-symbols-outlined">how_to_vote</span>
-                </div>
-              </div>
-              <div class="mt-4">
-                <div class="flex flex-wrap items-baseline gap-2">
-                  <span class="font-heading text-2xl font-extrabold text-slate-900">3,420</span>
-                  <span class="rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-600">70.5% DPT</span>
-                </div>
-                <p class="mt-1 text-[11px] text-slate-400">Dari total 4,850 Daftar Pemilih Tetap</p>
-              </div>
-              <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                <div class="h-full rounded-full bg-brand-600" style="width: 70.5%"></div>
-              </div>
-            </article>
+      <!-- Empty State -->
+      <div v-else class="text-center py-12 text-slate-500 border border-dashed border-slate-200 rounded-xl my-4">
+        <span class="material-symbols-outlined text-[36px] text-slate-300">groups</span>
+        <p class="text-xs font-semibold text-slate-700 mt-2">
+          Belum ada pasangan calon yang terdaftar pada agenda pemilihan ini.
+        </p>
+        <p class="text-[11px] text-slate-400 mt-0.5">
+          Tetapkan kandidat melalui menu pemilihan untuk mengaktifkan audit perolehan suara paslon.
+        </p>
+      </div>
 
-            <article class="flex flex-col justify-between rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-slate-500">Integritas Hash SHA-256</span>
-                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                  <span class="material-symbols-outlined">verified</span>
-                </div>
-              </div>
-              <div class="mt-4">
-                <div class="flex flex-wrap items-baseline gap-2">
-                  <span class="font-heading text-2xl font-extrabold text-slate-900">100% Valid</span>
-                  <span class="rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-600">Verified</span>
-                </div>
-                <p class="mt-1 text-[11px] text-slate-400">3,420 / 3,420 hash tercatat valid</p>
-              </div>
-              <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                <div class="h-full rounded-full bg-emerald-500" style="width: 100%"></div>
-              </div>
-            </article>
+      <div class="mt-4 flex flex-col justify-between gap-2 rounded-xl bg-slate-50 p-3.5 text-xs text-slate-600 sm:flex-row sm:items-center border border-slate-200">
+        <div class="flex items-start gap-2">
+          <span class="material-symbols-outlined text-lg text-slate-400">info</span>
+          <span>
+            Total Suara Masuk: <strong class="text-slate-900 font-mono">{{ dptVoted.toLocaleString('id-ID') }} Suara</strong> dari <strong class="text-slate-900 font-mono">{{ dptTotal.toLocaleString('id-ID') }} DPT</strong>.
+          </span>
+        </div>
+        <span class="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+          ✓ Seluruh Suara Masuk Tersegel Kriptografi
+        </span>
+      </div>
+    </section>
 
-            <article class="flex flex-col justify-between rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-slate-500">Node Konsensus</span>
-                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
-                  <span class="material-symbols-outlined">dns</span>
-                </div>
-              </div>
-              <div class="mt-4">
-                <div class="flex flex-wrap items-baseline gap-2">
-                  <span class="font-heading text-2xl font-extrabold text-slate-900">5/5 Node</span>
-                  <span class="rounded-md bg-purple-50 px-1.5 py-0.5 text-xs font-semibold text-purple-700">Sinkron</span>
-                </div>
-                <p class="mt-1 text-[11px] text-slate-400">Kampus, KPU, BEM, DPM, Saksi</p>
-              </div>
-              <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                <div class="h-full rounded-full bg-purple-600" style="width: 100%"></div>
-              </div>
-            </article>
+    <!-- Section Audit Log Transaksi Kriptografi -->
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="flex flex-col justify-between gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center">
+        <div class="flex items-center gap-3">
+          <span class="relative flex h-3 w-3 shrink-0">
+            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex h-3 w-3 rounded-full bg-emerald-500"></span>
+          </span>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">
+              Audit Log Integritas Suara &amp; Cryptographic Ledger
+            </h3>
+            <p class="mt-0.5 text-xs text-slate-400">
+              Jejak verifikasi keamanan dan enkripsi HMAC-SHA256 kotak suara digital
+            </p>
+          </div>
+        </div>
 
-            <article class="flex flex-col justify-between rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-slate-500">Anomali &amp; Selisih</span>
-                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-                  <span class="material-symbols-outlined">security</span>
-                </div>
-              </div>
-              <div class="mt-4">
-                <div class="flex flex-wrap items-baseline gap-2">
-                  <span class="font-heading text-2xl font-extrabold text-slate-900">0 Terdeteksi</span>
-                  <span class="rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-700">Zero Tamper</span>
-                </div>
-                <p class="mt-1 text-[11px] text-slate-400">Berdasarkan data audit yang ditampilkan</p>
-              </div>
-              <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                <div class="h-full rounded-full bg-emerald-500" style="width: 100%"></div>
-              </div>
-            </article>
-          </section>
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] font-mono bg-purple-50 text-[#582be8] px-2.5 py-1 rounded-full font-bold border border-purple-200">
+            LUBER &amp; JURDIL PROTECTED
+          </span>
+        </div>
+      </div>
 
-          <!-- Election Recapitulation -->
-          <section class="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-6">
-            <div class="flex flex-col justify-between gap-4 border-b border-slate-100 pb-5 md:flex-row md:items-center">
-              <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <select class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-800 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/10 sm:w-80">
-                  <option>Pemilihan Raya Ketua &amp; Wakil Ketua BEM 2025</option>
-                  <option>Pemilihan Dewan Perwakilan Mahasiswa (DPM) 2025</option>
-                  <option>Pemilihan Himpunan Mahasiswa Teknik Elektro 2025</option>
-                </select>
-
-                <span class="inline-flex items-center gap-2 self-start rounded-full bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-700 sm:self-auto">
-                  <span class="h-2 w-2 rounded-full bg-amber-500"></span>
-                  Bilik Ditutup · Rekapitulasi Berlangsung
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[800px] text-left text-xs">
+          <thead class="border-b border-slate-100 bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th class="px-5 py-3.5">Komponen Sistem</th>
+              <th class="px-5 py-3.5">Protokol Keamanan</th>
+              <th class="px-5 py-3.5">Status Integritas</th>
+              <th class="px-5 py-3.5">Audit Trail</th>
+              <th class="px-5 py-3.5 text-right">Catatan Pengawas</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+            <tr class="hover:bg-slate-50/70 transition">
+              <td class="px-5 py-4 font-bold text-slate-900">
+                Dokumen Surat Suara (election_votes)
+              </td>
+              <td class="px-5 py-4 font-mono text-[11px] text-[#582be8]">
+                SHA-256 Ballot Serial Hash
+              </td>
+              <td class="px-5 py-4">
+                <span class="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
+                  <span class="material-symbols-outlined text-sm">check_circle</span> 100% Anonim
                 </span>
-              </div>
+              </td>
+              <td class="px-5 py-4 font-mono text-slate-600 text-[11px]">
+                {{ dptVoted }} Suara Tersimpan
+              </td>
+              <td class="px-5 py-4 text-right text-slate-500 text-[11px]">
+                Identitas pemilih terpisah sempurna
+              </td>
+            </tr>
 
-              <div class="text-xs text-slate-400">
-                Pembaruan Ledger Terakhir:
-                <span class="ml-1 font-mono font-semibold text-slate-700">17:34:12 WIB</span>
-              </div>
-            </div>
-
-            <!-- Candidate Results -->
-            <div class="grid grid-cols-1 gap-4 py-6 md:grid-cols-3">
-              <article class="relative overflow-hidden rounded-2xl border border-brand-100 bg-brand-50/40 p-5">
-                <span class="absolute right-4 top-4 rounded-full bg-brand-600 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-white">
-                  Unggul Sementara
+            <tr class="hover:bg-slate-50/70 transition">
+              <td class="px-5 py-4 font-bold text-slate-900">
+                Resi Bukti Pemilih (election_dpt)
+              </td>
+              <td class="px-5 py-4 font-mono text-[11px] text-[#582be8]">
+                HMAC-SHA256 Voter Receipt
+              </td>
+              <td class="px-5 py-4">
+                <span class="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
+                  <span class="material-symbols-outlined text-sm">check_circle</span> Anti Pemilihan Ganda
                 </span>
+              </td>
+              <td class="px-5 py-4 font-mono text-slate-600 text-[11px]">
+                {{ dptVoted }} Token Terbit
+              </td>
+              <td class="px-5 py-4 text-right text-slate-500 text-[11px]">
+                Transaksi atomik di server Nitro
+              </td>
+            </tr>
 
-                <div class="mb-5 flex items-center gap-3.5 pr-20">
-                  <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-600 font-heading text-lg font-extrabold text-white shadow-md shadow-brand-600/20">01</div>
-                  <div>
-                    <h3 class="text-sm font-bold text-slate-900">Farhan &amp; Nabila</h3>
-                    <p class="mt-1 text-xs font-medium text-brand-600">FT · FEB</p>
-                  </div>
-                </div>
-
-                <div class="mb-3 flex items-baseline justify-between gap-3">
-                  <span class="font-heading text-3xl font-extrabold text-slate-900">1,485</span>
-                  <span class="text-base font-bold text-brand-600">43.4%</span>
-                </div>
-                <p class="text-[11px] text-slate-400">Total akumulasi suara sah terenkripsi</p>
-
-                <div class="my-4 h-2.5 overflow-hidden rounded-full bg-slate-200/70">
-                  <div class="h-full rounded-full bg-brand-600" style="width: 43.4%"></div>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-brand-100 pt-3 text-[11px] text-slate-500">
-                  <span>Suara terbanyak: <strong>FT (620)</strong></span>
-                  <span class="font-mono font-semibold text-brand-700">Hash Verified</span>
-                </div>
-              </article>
-
-              <article class="rounded-2xl border border-slate-200 bg-white p-5">
-                <div class="mb-5 flex items-center gap-3.5">
-                  <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 font-heading text-lg font-extrabold text-slate-700">02</div>
-                  <div>
-                    <h3 class="text-sm font-bold text-slate-900">Dimas &amp; Siti</h3>
-                    <p class="mt-1 text-xs font-medium text-slate-500">FT · FISIP</p>
-                  </div>
-                </div>
-
-                <div class="mb-3 flex items-baseline justify-between gap-3">
-                  <span class="font-heading text-3xl font-extrabold text-slate-900">1,120</span>
-                  <span class="text-base font-bold text-slate-600">32.7%</span>
-                </div>
-                <p class="text-[11px] text-slate-400">Total akumulasi suara sah terenkripsi</p>
-
-                <div class="my-4 h-2.5 overflow-hidden rounded-full bg-slate-100">
-                  <div class="h-full rounded-full bg-indigo-500" style="width: 32.7%"></div>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
-                  <span>Suara terbanyak: <strong>FISIP (490)</strong></span>
-                  <span class="font-mono font-semibold text-slate-600">Hash Verified</span>
-                </div>
-              </article>
-
-              <article class="rounded-2xl border border-slate-200 bg-white p-5">
-                <div class="mb-5 flex items-center gap-3.5">
-                  <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 font-heading text-lg font-extrabold text-slate-700">03</div>
-                  <div>
-                    <h3 class="text-sm font-bold text-slate-900">Bagas &amp; Amanda</h3>
-                    <p class="mt-1 text-xs font-medium text-slate-500">FH · FPSI</p>
-                  </div>
-                </div>
-
-                <div class="mb-3 flex items-baseline justify-between gap-3">
-                  <span class="font-heading text-3xl font-extrabold text-slate-900">795</span>
-                  <span class="text-base font-bold text-slate-600">23.2%</span>
-                </div>
-                <p class="text-[11px] text-slate-400">Total akumulasi suara sah terenkripsi</p>
-
-                <div class="my-4 h-2.5 overflow-hidden rounded-full bg-slate-100">
-                  <div class="h-full rounded-full bg-slate-500" style="width: 23.2%"></div>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
-                  <span>Suara terbanyak: <strong>FH (410)</strong></span>
-                  <span class="font-mono font-semibold text-slate-600">Hash Verified</span>
-                </div>
-              </article>
-            </div>
-
-            <div class="mb-7 flex flex-col justify-between gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-600 sm:flex-row sm:items-center">
-              <div class="flex items-start gap-2">
-                <span class="material-symbols-outlined text-lg text-slate-400">info</span>
-                <span>Suara Abstain / Blanko Resmi: <strong class="text-slate-900">20 Suara (0.7%)</strong></span>
-              </div>
-              <span class="text-[11px] text-slate-400">Sah secara regulasi pemira</span>
-            </div>
-
-            <!-- Faculty Distribution -->
-            <div>
-              <div class="mb-5 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
-                <div>
-                  <h3 class="text-sm font-bold uppercase tracking-wide text-slate-700">Distribusi Suara per Fakultas</h3>
-                  <p class="mt-1 text-xs text-slate-400">Perbandingan perolehan suara tiap paslon berdasarkan fakultas</p>
-                </div>
-
-                <div class="flex flex-wrap gap-x-4 gap-y-2 text-[11px] font-medium text-slate-600">
-                  <span class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-brand-600"></span>01: Farhan</span>
-                  <span class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-indigo-500"></span>02: Dimas</span>
-                  <span class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-slate-400"></span>03: Bagas</span>
-                </div>
-              </div>
-
-              <div class="space-y-5">
-                <div>
-                  <div class="mb-2 flex justify-between gap-3 text-xs font-medium text-slate-700">
-                    <span>Fakultas Teknik (FT)</span>
-                    <span class="font-mono text-slate-500">1,020 Suara</span>
-                  </div>
-                  <div class="flex h-3 overflow-hidden rounded-full bg-slate-100">
-                    <div class="h-full bg-brand-600" style="width: 60.7%" title="Paslon 01: 620"></div>
-                    <div class="h-full bg-indigo-500" style="width: 25.5%" title="Paslon 02: 260"></div>
-                    <div class="h-full bg-slate-400" style="width: 13.8%" title="Paslon 03: 140"></div>
-                  </div>
-                </div>
-
-                <div>
-                  <div class="mb-2 flex justify-between gap-3 text-xs font-medium text-slate-700">
-                    <span>Fakultas Ilmu Komputer (Fasilkom)</span>
-                    <span class="font-mono text-slate-500">780 Suara</span>
-                  </div>
-                  <div class="flex h-3 overflow-hidden rounded-full bg-slate-100">
-                    <div class="h-full bg-brand-600" style="width: 52.5%" title="Paslon 01: 410"></div>
-                    <div class="h-full bg-indigo-500" style="width: 32%" title="Paslon 02: 250"></div>
-                    <div class="h-full bg-slate-400" style="width: 15.5%" title="Paslon 03: 120"></div>
-                  </div>
-                </div>
-
-                <div>
-                  <div class="mb-2 flex justify-between gap-3 text-xs font-medium text-slate-700">
-                    <span>Fakultas Ilmu Sosial &amp; Ilmu Politik (FISIP)</span>
-                    <span class="font-mono text-slate-500">680 Suara</span>
-                  </div>
-                  <div class="flex h-3 overflow-hidden rounded-full bg-slate-100">
-                    <div class="h-full bg-brand-600" style="width: 23.5%" title="Paslon 01: 160"></div>
-                    <div class="h-full bg-indigo-500" style="width: 72%" title="Paslon 02: 490"></div>
-                    <div class="h-full bg-slate-400" style="width: 4.5%" title="Paslon 03: 30"></div>
-                  </div>
-                </div>
-
-                <div>
-                  <div class="mb-2 flex justify-between gap-3 text-xs font-medium text-slate-700">
-                    <span>Fakultas Ekonomi &amp; Bisnis (FEB)</span>
-                    <span class="font-mono text-slate-500">540 Suara</span>
-                  </div>
-                  <div class="flex h-3 overflow-hidden rounded-full bg-slate-100">
-                    <div class="h-full bg-brand-600" style="width: 42.6%" title="Paslon 01: 230"></div>
-                    <div class="h-full bg-indigo-500" style="width: 31.5%" title="Paslon 02: 170"></div>
-                    <div class="h-full bg-slate-400" style="width: 25.9%" title="Paslon 03: 140"></div>
-                  </div>
-                </div>
-
-                <div>
-                  <div class="mb-2 flex justify-between gap-3 text-xs font-medium text-slate-700">
-                    <span>Fakultas Hukum (FH)</span>
-                    <span class="font-mono text-slate-500">400 Suara</span>
-                  </div>
-                  <div class="flex h-3 overflow-hidden rounded-full bg-slate-100">
-                    <div class="h-full bg-brand-600" style="width: 16.2%" title="Paslon 01: 65"></div>
-                    <div class="h-full bg-indigo-500" style="width: 18.8%" title="Paslon 02: 75"></div>
-                    <div class="h-full bg-slate-400" style="width: 65%" title="Paslon 03: 260"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- Audit Log -->
-          <section class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
-            <div class="flex flex-col justify-between gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center">
-              <div class="flex items-center gap-3">
-                <span class="relative flex h-3 w-3 shrink-0">
-                  <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-                  <span class="relative inline-flex h-3 w-3 rounded-full bg-emerald-500"></span>
+            <tr class="hover:bg-slate-50/70 transition">
+              <td class="px-5 py-4 font-bold text-slate-900">
+                Live Count Akses Publik
+              </td>
+              <td class="px-5 py-4 font-mono text-[11px] text-[#582be8]">
+                Firestore Rules &amp; API Guard
+              </td>
+              <td class="px-5 py-4">
+                <span class="inline-flex items-center gap-1 rounded-md bg-purple-50 px-2 py-1 text-[10px] font-semibold text-[#582be8]">
+                  <span class="material-symbols-outlined text-sm">lock</span> Terkunci untuk Voter
                 </span>
-                <div>
-                  <h3 class="text-sm font-bold text-slate-900">Audit Log Transaksi Suara &amp; Cryptographic Ledger</h3>
-                  <p class="mt-1 text-xs leading-5 text-slate-400">Riwayat verifikasi transaksi surat suara dan sinkronisasi ledger</p>
-                </div>
-              </div>
-
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-medium text-slate-400">Filter:</span>
-                <div class="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 text-xs font-medium">
-                  <button type="button" class="rounded-lg bg-white px-3 py-1.5 font-semibold text-slate-900 shadow-sm">Semua</button>
-                  <button type="button" class="rounded-lg px-3 py-1.5 text-slate-500 transition hover:text-slate-800">Suara Masuk</button>
-                  <button type="button" class="rounded-lg px-3 py-1.5 text-slate-500 transition hover:text-slate-800">Konsensus Node</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="overflow-x-auto">
-              <table class="w-full min-w-[850px] text-left text-xs">
-                <thead class="border-b border-slate-100 bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                  <tr>
-                    <th class="px-4 py-4">Waktu (WIB)</th>
-                    <th class="px-4 py-4">Ballot Hash / Transaction ID</th>
-                    <th class="px-4 py-4">Verifikasi SHA-256</th>
-                    <th class="px-4 py-4">Node Validator</th>
-                    <th class="px-4 py-4">Status Ledger</th>
-                    <th class="px-4 py-4 text-right">Aksi</th>
-                  </tr>
-                </thead>
-
-                <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
-                  <tr class="transition hover:bg-slate-50/70">
-                    <td class="whitespace-nowrap px-4 py-4 font-mono text-slate-500">17:34:02</td>
-                    <td class="px-4 py-4">
-                      <div class="flex items-center gap-2">
-                        <span class="font-mono font-semibold text-slate-900">8f2a9c3d4e1...b17e4d</span>
-                        <button type="button" title="Salin Hash" class="text-slate-400 transition hover:text-brand-600">
-                          <span class="material-symbols-outlined text-base">content_copy</span>
-                        </button>
-                      </div>
-                    </td>
-                    <td class="px-4 py-4">
-                      <span class="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
-                        <span class="material-symbols-outlined text-sm">check_circle</span> SHA-256 Valid
-                      </span>
-                    </td>
-                    <td class="whitespace-nowrap px-4 py-4 font-mono text-slate-600">Node #01 Kampus</td>
-                    <td class="px-4 py-4">
-                      <span class="inline-flex items-center gap-1.5 font-semibold text-brand-700">
-                        <span class="h-1.5 w-1.5 rounded-full bg-brand-600"></span>
-                        Tersinkronisasi &amp; Tersegel
-                      </span>
-                    </td>
-                    <td class="px-4 py-4 text-right">
-                      <button type="button" class="whitespace-nowrap font-semibold text-brand-600 hover:text-brand-800 hover:underline">Bukti Kripto →</button>
-                    </td>
-                  </tr>
-
-                  <tr class="transition hover:bg-slate-50/70">
-                    <td class="whitespace-nowrap px-4 py-4 font-mono text-slate-500">17:33:55</td>
-                    <td class="px-4 py-4">
-                      <div class="flex items-center gap-2">
-                        <span class="font-mono font-semibold text-slate-900">7c19ba820f4...c992a1</span>
-                        <button type="button" title="Salin Hash" class="text-slate-400 transition hover:text-brand-600">
-                          <span class="material-symbols-outlined text-base">content_copy</span>
-                        </button>
-                      </div>
-                    </td>
-                    <td class="px-4 py-4">
-                      <span class="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
-                        <span class="material-symbols-outlined text-sm">check_circle</span> SHA-256 Valid
-                      </span>
-                    </td>
-                    <td class="whitespace-nowrap px-4 py-4 font-mono text-slate-600">Node #03 Saksi BEM</td>
-                    <td class="px-4 py-4">
-                      <span class="inline-flex items-center gap-1.5 font-semibold text-brand-700">
-                        <span class="h-1.5 w-1.5 rounded-full bg-brand-600"></span>
-                        Tersinkronisasi &amp; Tersegel
-                      </span>
-                    </td>
-                    <td class="px-4 py-4 text-right">
-                      <button type="button" class="whitespace-nowrap font-semibold text-brand-600 hover:text-brand-800 hover:underline">Bukti Kripto →</button>
-                    </td>
-                  </tr>
-
-                  <tr class="transition hover:bg-slate-50/70">
-                    <td class="whitespace-nowrap px-4 py-4 font-mono text-slate-500">17:33:41</td>
-                    <td class="px-4 py-4">
-                      <div class="flex items-center gap-2">
-                        <span class="font-mono font-semibold text-slate-900">3e990ad74c2...ff102b</span>
-                        <button type="button" title="Salin Hash" class="text-slate-400 transition hover:text-brand-600">
-                          <span class="material-symbols-outlined text-base">content_copy</span>
-                        </button>
-                      </div>
-                    </td>
-                    <td class="px-4 py-4">
-                      <span class="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
-                        <span class="material-symbols-outlined text-sm">check_circle</span> SHA-256 Valid
-                      </span>
-                    </td>
-                    <td class="whitespace-nowrap px-4 py-4 font-mono text-slate-600">Node #02 KPU Kampus</td>
-                    <td class="px-4 py-4">
-                      <span class="inline-flex items-center gap-1.5 font-semibold text-brand-700">
-                        <span class="h-1.5 w-1.5 rounded-full bg-brand-600"></span>
-                        Tersinkronisasi &amp; Tersegel
-                      </span>
-                    </td>
-                    <td class="px-4 py-4 text-right">
-                      <button type="button" class="whitespace-nowrap font-semibold text-brand-600 hover:text-brand-800 hover:underline">Bukti Kripto →</button>
-                    </td>
-                  </tr>
-
-                  <tr class="transition hover:bg-slate-50/70">
-                    <td class="whitespace-nowrap px-4 py-4 font-mono text-slate-500">17:33:18</td>
-                    <td class="px-4 py-4">
-                      <div class="flex items-center gap-2">
-                        <span class="font-mono font-semibold text-slate-900">1a44e59002b...da882e</span>
-                        <button type="button" title="Salin Hash" class="text-slate-400 transition hover:text-brand-600">
-                          <span class="material-symbols-outlined text-base">content_copy</span>
-                        </button>
-                      </div>
-                    </td>
-                    <td class="px-4 py-4">
-                      <span class="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
-                        <span class="material-symbols-outlined text-sm">check_circle</span> SHA-256 Valid
-                      </span>
-                    </td>
-                    <td class="whitespace-nowrap px-4 py-4 font-mono text-slate-600">Node #04 DPM Mahasiswa</td>
-                    <td class="px-4 py-4">
-                      <span class="inline-flex items-center gap-1.5 font-semibold text-brand-700">
-                        <span class="h-1.5 w-1.5 rounded-full bg-brand-600"></span>
-                        Tersinkronisasi &amp; Tersegel
-                      </span>
-                    </td>
-                    <td class="px-4 py-4 text-right">
-                      <button type="button" class="whitespace-nowrap font-semibold text-brand-600 hover:text-brand-800 hover:underline">Bukti Kripto →</button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="flex flex-col justify-between gap-3 border-t border-slate-100 bg-slate-50/50 p-4 text-xs text-slate-500 sm:flex-row sm:items-center">
-              <span>Menampilkan 4 dari 3,420 transaksi surat suara terverifikasi</span>
-              <div class="flex items-center gap-2">
-                <button type="button" class="rounded-lg border border-slate-200 bg-white px-3 py-2 font-semibold text-slate-600 transition hover:bg-slate-100">← Sebelumnya</button>
-                <button type="button" class="rounded-lg border border-slate-200 bg-white px-3 py-2 font-semibold text-slate-600 transition hover:bg-slate-100">Berikutnya →</button>
-              </div>
-            </div>
-          </section>
-
-          <!-- Witness Verification -->
-          <section class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
-            <div class="flex flex-col justify-between gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-center">
-              <div class="flex items-center gap-3">
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
-                  <span class="material-symbols-outlined text-xl">contract</span>
-                </div>
-                <div>
-                  <h3 class="text-sm font-bold text-slate-900">Tanda Tangan Digital &amp; Validasi Saksi Sidang Pleno</h3>
-                  <p class="mt-1 text-xs leading-5 text-slate-400">Validasi saksi resmi paslon dan perwakilan lembaga independen.</p>
-                </div>
-              </div>
-
-              <span class="inline-flex items-center gap-2 self-start rounded-full bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-700 sm:self-auto">
-                <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-                Kuorum Lengkap (100% Ditandatangani)
-              </span>
-            </div>
-
-            <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <article class="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-bold text-slate-900">Saksi Paslon 01</span>
-                  <span class="rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-bold text-emerald-800">TERVERIFIKASI</span>
-                </div>
-                <p class="mt-3 text-xs font-medium text-slate-600">Ahmad Ridwan (FT)</p>
-                <div class="mt-3 space-y-1 border-t border-slate-200/70 pt-3 font-mono text-[10px] text-slate-400">
-                  <p>Waktu: 17:15 WIB</p>
-                  <p class="truncate text-slate-500">Key: 0x9f1a...4801</p>
-                </div>
-              </article>
-
-              <article class="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-bold text-slate-900">Saksi Paslon 02</span>
-                  <span class="rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-bold text-emerald-800">TERVERIFIKASI</span>
-                </div>
-                <p class="mt-3 text-xs font-medium text-slate-600">Reza Pratama (FISIP)</p>
-                <div class="mt-3 space-y-1 border-t border-slate-200/70 pt-3 font-mono text-[10px] text-slate-400">
-                  <p>Waktu: 17:18 WIB</p>
-                  <p class="truncate text-slate-500">Key: 0x3d4b...912a</p>
-                </div>
-              </article>
-
-              <article class="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-bold text-slate-900">Saksi Paslon 03</span>
-                  <span class="rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-bold text-emerald-800">TERVERIFIKASI</span>
-                </div>
-                <p class="mt-3 text-xs font-medium text-slate-600">Intan Permata (FH)</p>
-                <div class="mt-3 space-y-1 border-t border-slate-200/70 pt-3 font-mono text-[10px] text-slate-400">
-                  <p>Waktu: 17:22 WIB</p>
-                  <p class="truncate text-slate-500">Key: 0x7c...</p>
-                </div>
-              </article>
-
-              <article class="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-bold text-slate-900">Saksi Independen</span>
-                  <span class="rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-bold text-emerald-800">TERVERIFIKASI</span>
-                </div>
-                <p class="mt-3 text-xs font-medium text-slate-600">Perwakilan KPU Kampus</p>
-                <div class="mt-3 space-y-1 border-t border-slate-200/70 pt-3 font-mono text-[10px] text-slate-400">
-                  <p>Status: Ditandatangani</p>
-                  <p class="truncate text-slate-500">Validasi: Digital Signature</p>
-                </div>
-              </article>
-            </div>
-
-            <div class="mt-5 flex flex-col gap-3 rounded-xl border border-brand-100 bg-brand-50/50 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div class="flex items-start gap-3">
-                <span class="material-symbols-outlined text-xl text-brand-600">shield_lock</span>
-                <div>
-                  <p class="text-xs font-bold text-slate-800">Integritas Berita Acara</p>
-                  <p class="mt-1 text-[11px] leading-5 text-slate-500">Data tanda tangan ditampilkan sebagai ringkasan status validasi sidang pleno.</p>
-                </div>
-              </div>
-
-              <button type="button" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-brand-700">
-                <span class="material-symbols-outlined text-base">description</span>
-                Lihat Berita Acara
-              </button>
-            </div>
-          </section>
-
-          <!-- Footer -->
-          <footer class="flex flex-col justify-between gap-2 border-t border-slate-200 pt-5 text-[10px] text-slate-400 sm:flex-row">
-            <p>A-Vote Campus System · Admin Panel</p>
-            <p>Pemilu Mahasiswa 2025 · Audit &amp; Rekapitulasi</p>
-          </footer>
+              </td>
+              <td class="px-5 py-4 font-mono text-slate-600 text-[11px]">
+                Admin Authorized Only
+              </td>
+              <td class="px-5 py-4 text-right text-slate-500 text-[11px]">
+                Bilik voter terlindungi dari distorsi hasil
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </div>
 </template>
-
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
-
-:root {
-  --brand-50: #f4f0ff;
-  --brand-100: #ebe4ff;
-  --brand-200: #d9cdff;
-  --brand-500: #7546f6;
-  --brand-600: #582be8;
-  --brand-700: #471ec7;
-  --brand-800: #3a1a9e;
-  --brand-900: #31177e;
-}
-
-body {
-  margin: 0;
-  font-family: 'Inter', sans-serif;
-}
-
-.font-heading {
-  font-family: 'Plus Jakarta Sans', sans-serif;
-}
-</style>

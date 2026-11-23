@@ -634,13 +634,12 @@ function copyToken() {
                   </button>
 
 
-                  <NuxtLink to="/voter/quick-count"
-                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#d3e4fe] px-6 py-3 text-sm font-semibold text-[#0b1c30] transition hover:bg-[#c9dcfa]">
-                    <span class="material-symbols-outlined text-[20px] text-[#4000c6]">
-                      monitoring
+                  <NuxtLink to="/voter/logout"
+                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 hover:bg-slate-200 px-6 py-3 text-sm font-semibold text-slate-700 transition">
+                    <span class="material-symbols-outlined text-[20px] text-slate-600">
+                      logout
                     </span>
-
-                    Pantau Hitung Cepat (Live Count)
+                    Selesai &amp; Keluar
                   </NuxtLink>
 
                 </div>
