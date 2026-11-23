@@ -71,7 +71,7 @@ export const DUMMY_STUDENTS_MASTER: StudentMaster[] = [
     academicStatus: 'Aktif (Reguler)',
     authStatus: 'OTP / SSO Aktif',
     authNote: 'Kredensial Siakad Terverifikasi',
-    phone: '0812-3456-7890',
+    phone: '6281234567890',
     registeredAt: '12 Agu 2022'
   },
   {
@@ -91,7 +91,7 @@ export const DUMMY_STUDENTS_MASTER: StudentMaster[] = [
     academicStatus: 'Aktif (Reguler)',
     authStatus: 'Kredensial Siap',
     authNote: 'Undangan Aktivasi Terkirim',
-    phone: '0857-1122-3344',
+    phone: '6285711223344',
     registeredAt: '15 Agu 2023'
   },
   {
@@ -111,7 +111,7 @@ export const DUMMY_STUDENTS_MASTER: StudentMaster[] = [
     academicStatus: 'Aktif (Reguler)',
     authStatus: 'OTP / SSO Aktif',
     authNote: 'Kredensial Siakad Terverifikasi',
-    phone: '0813-9988-7766',
+    phone: '6281399887766',
     registeredAt: '10 Agu 2021'
   },
   {
@@ -132,7 +132,7 @@ export const DUMMY_STUDENTS_MASTER: StudentMaster[] = [
     academicStatus: 'Aktif (Reguler)',
     authStatus: 'Belum Digenerate',
     authNote: 'Perlu Validasi Siakad',
-    phone: '0821-4455-6677',
+    phone: '6282144556677',
     registeredAt: '18 Agu 2024'
   },
   {
@@ -152,7 +152,7 @@ export const DUMMY_STUDENTS_MASTER: StudentMaster[] = [
     academicStatus: 'Aktif (Reguler)',
     authStatus: 'OTP / SSO Aktif',
     authNote: 'Kredensial Siakad Terverifikasi',
-    phone: '0812-7788-9900',
+    phone: '6281277889900',
     registeredAt: '12 Agu 2022'
   },
   {
@@ -172,7 +172,7 @@ export const DUMMY_STUDENTS_MASTER: StudentMaster[] = [
     academicStatus: 'Aktif (Reguler)',
     authStatus: 'Kredensial Siap',
     authNote: 'Undangan Aktivasi Terkirim',
-    phone: '0858-1234-5678',
+    phone: '6285812345678',
     registeredAt: '14 Agu 2023'
   },
   {
@@ -192,7 +192,7 @@ export const DUMMY_STUDENTS_MASTER: StudentMaster[] = [
     academicStatus: 'Aktif (Reguler)',
     authStatus: 'OTP / SSO Aktif',
     authNote: 'Kredensial Siakad Terverifikasi',
-    phone: '0812-8899-0011',
+    phone: '6281288990011',
     registeredAt: '19 Agu 2024'
   },
   {
@@ -213,7 +213,7 @@ export const DUMMY_STUDENTS_MASTER: StudentMaster[] = [
     academicStatus: 'Cuti Akademik',
     authStatus: 'Ditangguhkan',
     authNote: 'Akses Bilik Ditangguhkan',
-    phone: '0813-1122-4455',
+    phone: '6281311224455',
     registeredAt: '11 Agu 2021'
   },
   {
@@ -233,7 +233,7 @@ export const DUMMY_STUDENTS_MASTER: StudentMaster[] = [
     academicStatus: 'Aktif (Reguler)',
     authStatus: 'OTP / SSO Aktif',
     authNote: 'Kredensial Siakad Terverifikasi',
-    phone: '0812-9900-1122',
+    phone: '6281299001122',
     registeredAt: '10 Agu 2021'
   },
   {
@@ -253,7 +253,7 @@ export const DUMMY_STUDENTS_MASTER: StudentMaster[] = [
     academicStatus: 'Aktif (Reguler)',
     authStatus: 'Kredensial Siap',
     authNote: 'Kredensial Siakad Terverifikasi',
-    phone: '0857-4433-2211',
+    phone: '6285744332211',
     registeredAt: '11 Agu 2021'
   },
   {
@@ -273,7 +273,7 @@ export const DUMMY_STUDENTS_MASTER: StudentMaster[] = [
     academicStatus: 'Aktif (Reguler)',
     authStatus: 'OTP / SSO Aktif',
     authNote: 'Kredensial Siakad Terverifikasi',
-    phone: '0812-3344-5566',
+    phone: '6281233445566',
     registeredAt: '12 Agu 2021'
   },
   {
@@ -293,10 +293,35 @@ export const DUMMY_STUDENTS_MASTER: StudentMaster[] = [
     academicStatus: 'Aktif (Reguler)',
     authStatus: 'OTP / SSO Aktif',
     authNote: 'Kredensial Siakad Terverifikasi',
-    phone: '0813-5566-7788',
+    phone: '6281355667788',
     registeredAt: '15 Agu 2022'
   }
 ]
+
+// ─── Helper: Normalisasi Nomor Telepon Internasional (62...) ────────────────
+/**
+ * Menghapus karakter non-digit dan menormalisasi nomor ke format internasional tanpa tanda plus
+ * (misal "0812..." atau "+62812..." otomatis menjadi "62812...").
+ */
+export function normalizePhoneNumber(phone?: string | null): string | undefined {
+  if (!phone || typeof phone !== 'string') return undefined
+  let cleaned = phone.trim().replace(/[^\d+]/g, '')
+  if (!cleaned) return undefined
+
+  if (cleaned.startsWith('+')) {
+    cleaned = cleaned.substring(1)
+  }
+  if (cleaned.startsWith('0')) {
+    cleaned = '62' + cleaned.substring(1)
+  } else if (cleaned.startsWith('8')) {
+    cleaned = '62' + cleaned
+  }
+
+  // Panjang minimal nomor telepon seluler yang valid
+  if (cleaned.length < 8) return undefined
+
+  return cleaned
+}
 
 // ─── Helper: Validasi Format Tanggal Lahir (YYYY-MM-DD) ───────────────────────
 /**
@@ -365,7 +390,7 @@ export function normalizeFirestoreStudent(id: string, data: DocumentData): Stude
     academicStatus: data.academicStatus || 'Aktif (Reguler)',
     authStatus: data.authStatus || 'Kredensial Siap',
     authNote: data.authNote ? String(data.authNote).trim() : undefined,
-    phone: data.phone ? String(data.phone).trim() : undefined,
+    phone: data.phone ? normalizePhoneNumber(String(data.phone)) : undefined,
     birthDate,
     registeredAt: String(data.registeredAt || 'Hari ini'),
     legacyId: data.legacyId ? String(data.legacyId).trim() : undefined,
@@ -529,7 +554,7 @@ export const useStudentsMaster = () => {
       academicStatus: data.academicStatus || 'Aktif (Reguler)',
       authStatus: data.authStatus || 'Kredensial Siap',
       authNote: data.authNote ? data.authNote.trim() : 'Kredensial Baru Dibuat',
-      phone: data.phone ? data.phone.trim() : undefined,
+      phone: data.phone ? normalizePhoneNumber(data.phone) : undefined,
       birthDate: validBirthDate,
       registeredAt: data.registeredAt || todayFormatted,
       createdAt: now,
@@ -592,6 +617,11 @@ export const useStudentsMaster = () => {
       }
     }
 
+    let cleanPhone = currentStudent.phone
+    if (updates.phone !== undefined) {
+      cleanPhone = normalizePhoneNumber(updates.phone)
+    }
+
     // Proteksi: jangan izinkan perubahan NIM atau ID dokumen melalui edit biasa
     const updatedStudent: StudentMaster = {
       ...currentStudent,
@@ -600,6 +630,7 @@ export const useStudentsMaster = () => {
       nim: rawNim,
       name: rawName,
       initials,
+      phone: cleanPhone,
       birthDate: validBirthDate,
       updatedAt: now
     }
@@ -800,6 +831,7 @@ export const useStudentsMaster = () => {
     checkStudentInDpt,
     migrateDummyStudents,
     isValidBirthDate,
+    normalizePhoneNumber,
     DUMMY_STUDENTS_MASTER
   }
 

@@ -561,6 +561,57 @@ async function confirmRemoveVoter() {
   }
 }
 
+// ─── WhatsApp & Email Reminder Helpers ──────────────────────────────
+function getNormalizedVoterPhone(phone?: string | null): string {
+  if (!phone || typeof phone !== 'string') return ''
+  let cleaned = phone.trim().replace(/[^\d+]/g, '')
+  if (cleaned.startsWith('+')) {
+    cleaned = cleaned.substring(1)
+  }
+  if (cleaned.startsWith('0')) {
+    cleaned = '62' + cleaned.substring(1)
+  } else if (cleaned.startsWith('8')) {
+    cleaned = '62' + cleaned
+  }
+  return cleaned
+}
+
+function getWhatsAppReminderUrl(voter: ElectionVoterDetail): string {
+  const normalizedPhone = getNormalizedVoterPhone(voter.phone)
+  const electionTitle = currentElection.value?.name || currentElection.value?.title || 'PEMIRA Universitas Amikom Purwokerto'
+  const message =
+`Yth. Sdr/i ${voter.name},
+
+Kami dari Panitia PEMIRA Universitas Amikom Purwokerto ingin menginformasikan dan mengingatkan bahwa Anda telah terdaftar sebagai Pemilih Tetap (DPT) pada agenda "${electionTitle}".
+
+Berdasarkan pencatatan sistem, Anda tercatat belum menggunakan hak suara Anda. Mohon untuk segera menggunakan hak pilih Anda di bilik suara sebelum periode pemilihan resmi ditutup.
+
+Gunakan hak pilih Anda untuk menentukan masa depan kampus kita tercinta. Terima kasih atas perhatian dan partisipasi aktif Anda.
+
+Salam hormat,
+Panitia PEMIRA Universitas Amikom Purwokerto`
+
+  return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`
+}
+
+function getEmailReminderUrl(voter: ElectionVoterDetail): string {
+  const electionTitle = currentElection.value?.name || currentElection.value?.title || 'PEMIRA Universitas Amikom Purwokerto'
+  const subject = `[PENGINGAT PEMIRA] Hak Suara Anda pada ${electionTitle}`
+  const body =
+`Yth. Sdr/i ${voter.name},
+
+Kami dari Panitia PEMIRA Universitas Amikom Purwokerto ingin menginformasikan dan mengingatkan bahwa Anda telah terdaftar sebagai Pemilih Tetap (DPT) pada agenda "${electionTitle}".
+
+Berdasarkan pencatatan sistem, Anda tercatat belum menggunakan hak suara Anda. Mohon untuk segera menggunakan hak pilih Anda di bilik suara sebelum periode pemilihan resmi ditutup.
+
+Gunakan hak pilih Anda untuk menentukan masa depan kampus kita tercinta. Terima kasih atas perhatian dan partisipasi aktif Anda.
+
+Salam hormat,
+Panitia PEMIRA Universitas Amikom Purwokerto`
+
+  return `mailto:${voter.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+}
+
 // ─── Toast System ────────────────────────────────────────────────────
 const toastMessage = ref('')
 const showToast = ref(false)
@@ -2149,7 +2200,7 @@ async function confirmCloseElection() {
                 <th class="px-5 py-3.5">Status Hak Suara (Agenda Ini)</th>
                 <th class="px-5 py-3.5">Kesiapan Token</th>
                 <th class="px-5 py-3.5 text-right">Waktu Memilih</th>
-                <th class="px-5 py-3.5 text-center">Aksi</th>
+                <th class="px-5 py-3.5 text-center min-w-[170px]">Aksi</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -2186,7 +2237,12 @@ async function confirmCloseElection() {
                         </span>
                       </div>
                       <p class="font-mono text-[11px] text-[#582be8] font-semibold">NIM {{ v.nim }}</p>
-                      <p class="text-[11px] text-slate-400">{{ v.email }}</p>
+                      <p class="text-[11px] text-slate-400 flex items-center gap-1.5 flex-wrap">
+                        <span>{{ v.email }}</span>
+                        <span v-if="v.phone" class="font-mono text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded text-[10px] font-medium" :title="`No. WA: ${v.phone}`">
+                          {{ v.phone }}
+                        </span>
+                      </p>
                     </div>
                   </div>
                 </td>
@@ -2237,24 +2293,66 @@ async function confirmCloseElection() {
                   {{ v.votedAt || '-' }}
                 </td>
 
-                <!-- Aksi: Cabut Hak Suara -->
+                <!-- Aksi: Hubungi WA & Cabut Hak Suara -->
                 <td class="px-5 py-3.5 text-center">
-                  <button
-                    v-if="!v.hasVoted"
-                    type="button"
-                    @click="promptRemoveVoter(v)"
-                    title="Cabut Hak Suara dari Pemilihan Ini"
-                    class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
-                  >
-                    <span class="material-symbols-outlined text-[18px]">person_remove</span>
-                  </button>
-                  <span
-                    v-else
-                    title="Hak suara telah digunakan di bilik (tidak dapat dicabut sesuai audit suara)"
-                    class="p-1.5 text-slate-300 cursor-not-allowed inline-block"
-                  >
-                    <span class="material-symbols-outlined text-[18px]">lock</span>
-                  </span>
+                  <div class="flex items-center justify-center gap-1.5">
+                    <!-- Khusus Pemilih yang Belum Memilih (hasVoted === false) -->
+                    <template v-if="!v.hasVoted">
+                      <!-- 1. Jika No. WA Tersedia -->
+                      <a
+                        v-if="v.phone && getNormalizedVoterPhone(v.phone).length >= 8"
+                        :href="getWhatsAppReminderUrl(v)"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Kirim pesan pengingat ke WhatsApp pemilih"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shadow-sm shadow-emerald-600/20 transition cursor-pointer"
+                      >
+                        <span class="material-symbols-outlined text-[14px]">chat</span>
+                        Hubungi WA
+                      </a>
+
+                      <!-- 2. Jika No. WA Kosong (Tampilkan Disabled + Fallback Email jika ada) -->
+                      <template v-else>
+                        <button
+                          type="button"
+                          disabled
+                          title="Nomor WA belum diisi"
+                          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 text-[11px] font-semibold cursor-not-allowed opacity-60"
+                        >
+                          <span class="material-symbols-outlined text-[14px]">chat</span>
+                          Hubungi WA
+                        </button>
+                        <a
+                          v-if="v.email"
+                          :href="getEmailReminderUrl(v)"
+                          title="Nomor WA belum diisi • Hubungi via Email"
+                          class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer"
+                        >
+                          <span class="material-symbols-outlined text-[16px]">mail</span>
+                        </a>
+                      </template>
+
+                      <!-- Tombol Cabut Hak Suara -->
+                      <button
+                        type="button"
+                        @click="promptRemoveVoter(v)"
+                        title="Cabut Hak Suara dari Pemilihan Ini"
+                        class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
+                      >
+                        <span class="material-symbols-outlined text-[18px]">person_remove</span>
+                      </button>
+                    </template>
+
+                    <!-- Khusus Pemilih yang Sudah Memilih -->
+                    <span
+                      v-else
+                      title="Hak suara telah digunakan di bilik (tidak dapat dicabut sesuai audit suara)"
+                      class="p-1.5 text-slate-300 cursor-not-allowed inline-flex items-center gap-1 text-[11px]"
+                    >
+                      <span class="material-symbols-outlined text-[16px]">lock</span>
+                      <span class="text-[10px] font-mono text-slate-400">Tercoblos</span>
+                    </span>
+                  </div>
                 </td>
               </tr>
 

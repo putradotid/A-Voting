@@ -209,7 +209,8 @@ const addForm = ref({
   major: '',
   academicYear: '2024',
   semester: 2,
-  academicStatus: 'Aktif (Reguler)' as StudentMaster['academicStatus']
+  academicStatus: 'Aktif (Reguler)' as StudentMaster['academicStatus'],
+  phone: ''
 })
 const addError = ref('')
 
@@ -223,7 +224,8 @@ function openAddModal() {
     major: '',
     academicYear: '2024',
     semester: 2,
-    academicStatus: 'Aktif (Reguler)'
+    academicStatus: 'Aktif (Reguler)',
+    phone: ''
   }
   addError.value = ''
   showAddModal.value = true
@@ -276,6 +278,7 @@ async function submitAddForm() {
       academicStatus: addForm.value.academicStatus,
       authStatus: 'Kredensial Siap',
       authNote: 'Kredensial Baru Dibuat',
+      phone: addForm.value.phone?.trim() || undefined,
       birthDate: trimmedDob || undefined,
       registeredAt: 'Hari ini'
     })
@@ -288,6 +291,9 @@ async function submitAddForm() {
     isSubmitting.value = false
   }
 }
+
+// Alias untuk penyimpanan mahasiswa baru
+const saveNewStudent = submitAddForm
 
 // ─── Edit Student Modal State & Handlers ─────────────────────────────
 const showEditModal = ref(false)
@@ -1314,6 +1320,20 @@ function handleResetAuth(student: StudentMaster) {
                   v-model="addForm.email"
                   type="email"
                   placeholder="Contoh: sarah.a@student.ac.id"
+                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#582be8] focus:bg-white"
+                />
+              </div>
+
+              <!-- Nomor WhatsApp / HP -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block font-semibold text-slate-700">Nomor WhatsApp / HP</label>
+                  <span class="font-mono text-[10px] text-slate-400">Opsional</span>
+                </div>
+                <input
+                  v-model="addForm.phone"
+                  type="tel"
+                  placeholder="081234567890"
                   class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#582be8] focus:bg-white"
                 />
               </div>

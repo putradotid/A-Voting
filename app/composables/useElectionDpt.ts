@@ -61,6 +61,7 @@ export interface ElectionVoterDetail {
   initials: string
   avatarColor: string
   email: string
+  phone?: string
   faculty: string
   facultyCode: string
   major: string
@@ -583,6 +584,7 @@ export const useElectionDpt = () => {
           initials: student.initials,
           avatarColor: student.avatarColor,
           email: student.email,
+          phone: student?.phone || '',
           faculty: student.faculty,
           facultyCode: student.facultyCode,
           major: student.major,
@@ -618,6 +620,7 @@ export const useElectionDpt = () => {
           initials: '??',
           avatarColor: 'bg-rose-50 text-rose-700',
           email: `${cleanNim}@student.unresolved`,
+          phone: '',
           faculty: 'Data Master Belum Lengkap',
           facultyCode: 'UNKNOWN',
           major: 'Program Studi Belum Terdata',
@@ -1241,6 +1244,7 @@ export const useElectionDpt = () => {
     dptDatabase,
     getDptEntries,
     getVotersByElection,
+    getHydratedVotersByElection: getVotersByElection,
     isStudentInElectionDpt,
     assignStudentsToElection,
     removeStudentFromElection,
