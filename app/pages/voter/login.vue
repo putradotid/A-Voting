@@ -55,7 +55,7 @@ async function handleLogin() {
                 </span>
 
                 <span class="text-[11px] font-semibold text-[#582be8] uppercase tracking-wider">
-                  Pemira Mahasiswa 2025 Sedang Berlangsung
+                  PEMIRA Universitas Amikom Purwokerto 2026 Sedang Berlangsung
                 </span>
               </div>
 
@@ -71,8 +71,7 @@ async function handleLogin() {
               </h1>
 
               <p class="text-sm sm:text-base text-slate-600 leading-relaxed mt-4 max-w-lg">
-                Gunakan hak pilih Anda untuk memilih Ketua BEM dan
-                Anggota DPM Kampus periode 2025/2026.
+                Gunakan hak pilih Anda untuk memilih Presiden & Wakil Presiden BEM periode 2026.
               </p>
 
               <div class="mt-8 space-y-5">
@@ -249,7 +248,7 @@ async function handleLogin() {
 
               <div class="flex flex-col items-center text-center mt-7 gap-2">
                 <a href="#helpdesk" class="text-xs font-medium text-[#582be8] hover:underline">
-                  Butuh bantuan login? Hubungi Panitia KPU
+                  Butuh bantuan login? Hubungi Panitia PEMIRA
                 </a>
 
                 <a href="#admin" class="text-xs text-slate-500 hover:text-[#582be8] transition-colors">

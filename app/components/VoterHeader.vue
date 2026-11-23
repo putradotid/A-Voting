@@ -52,7 +52,7 @@ const { voter, logout } = useVoterSession()
               class="w-2 h-2 rounded-full bg-[#582be8] animate-pulse"
             ></span>
 
-            Pemilihan Raya BEM 2025
+            Pemilihan Raya BEM 2026
           </div>
 
           <div
@@ -60,7 +60,7 @@ const { voter, logout } = useVoterSession()
           >
             <span>🔒</span>
 
-            Enkripsi End-to-End Aktif
+            Keamanan Suara Aktif
           </div>
         </div>
       </div>

@@ -81,13 +81,13 @@ const initialize = async () => {
       videoRef.value.onloadedmetadata = () => {
         videoRef.value?.play()
         isLoading.value = false
-        statusMessage.value = 'Posisikan wajah Anda dan tatap kamera'
+        statusMessage.value = 'Posisikan wajah Anda tegak menghadap kamera'
         startTimeoutCountdown()
         startDetectionLoop()
       }
     }
   } catch (err: any) {
-    handleFailed('Gagal mengakses kamera atau memuat model biometrik.')
+    handleFailed('Gagal mengakses kamera atau memuat sistem verifikasi wajah.')
   }
 }
 
@@ -119,13 +119,13 @@ const startDetectionLoop = () => {
         // 1. Pastikan pengguna membuka mata normal terlebih dahulu
         if (!eyesOpenedFirst.value && avgEAR >= EAR_THRESHOLD_OPEN) {
           eyesOpenedFirst.value = true
-          statusMessage.value = 'Wajah terdeteksi. Silakan kedipkan mata Anda.'
+          statusMessage.value = 'Wajah terdeteksi. Silakan kedipkan mata Anda satu kali secara perlahan.'
         }
 
         // 2. Deteksi mata tertutup (EAR < 0.25)
         if (eyesOpenedFirst.value && !eyesClosed.value && avgEAR < EAR_THRESHOLD_CLOSED) {
           eyesClosed.value = true
-          statusMessage.value = 'Kedipan terdeteksi, buka mata kembali...'
+          statusMessage.value = 'Mata terpejam terdeteksi, silakan buka mata Anda kembali...'
         }
 
         // 3. Deteksi mata kembali terbuka (Siklus kedipan sempurna: Buka -> Tutup -> Buka)
@@ -136,7 +136,7 @@ const startDetectionLoop = () => {
       } else {
         currentEAR.value = null
         if (!eyesOpenedFirst.value) {
-          statusMessage.value = 'Arahkan wajah ke dalam lingkaran kamera'
+          statusMessage.value = 'Posisikan wajah Anda tepat di dalam lingkaran panduan'
         }
       }
     } catch (e) {
@@ -155,7 +155,7 @@ const startDetectionLoop = () => {
 const handleSuccess = () => {
   if (isFinished.value) return
   isFinished.value = true
-  statusMessage.value = 'Verifikasi Berhasil! Kedipan Dikonfirmasi.'
+  statusMessage.value = 'Verifikasi Berhasil! Anda siap masuk ke bilik suara.'
   cleanup()
   setTimeout(() => {
     emit('verified')
@@ -203,7 +203,7 @@ onBeforeUnmount(() => {
     <div class="w-full flex items-center justify-between mb-4">
       <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-semibold">
         <span class="w-2 h-2 rounded-full bg-purple-600 animate-ping"></span>
-        Deteksi Kehadiran Fisik
+        Verifikasi Kehadiran Wajah (Liveness Check)
       </div>
       <div class="text-xs font-mono font-bold" :class="timeLeft <= 10 ? 'text-rose-600 animate-pulse' : 'text-slate-500'">
         ⏱️ {{ timeLeft }}s

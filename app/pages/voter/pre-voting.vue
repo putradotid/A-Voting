@@ -65,7 +65,7 @@ const handleProceed = () => {
           class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-50 text-[#582be8] font-mono font-semibold">
           <span class="w-1.5 h-1.5 rounded-full bg-[#582be8] animate-ping"></span>
 
-          SIAKAD AUTHENTICATED
+          Identitas Terverifikasi
         </div>
 
         <span class="text-slate-300">•</span>
@@ -134,7 +134,7 @@ const handleProceed = () => {
               </span>
 
               <span class="block text-sm font-semibold truncate">
-                Autentikasi SIAKAD
+                Verifikasi Data Pemilih
               </span>
             </div>
           </div>
@@ -191,7 +191,7 @@ const handleProceed = () => {
               </span>
 
               <span class="block text-sm font-semibold text-slate-500 truncate">
-                Bukti Kriptografis
+                Bukti Suara Digital
               </span>
             </div>
           </div>
@@ -216,8 +216,8 @@ const handleProceed = () => {
             class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-[10px] font-mono font-semibold mb-5">
             ✓
 
-            Keputusan KPU Mahasiswa
-            No. 04/KPU-M/PEMIRA/2025
+            Keputusan Panitia PEMIRA
+            No. 01/PEMIRA/2026
           </div>
 
           <h1 class="text-3xl lg:text-4xl font-bold tracking-tight text-slate-900 mb-3">
@@ -226,9 +226,9 @@ const handleProceed = () => {
           </h1>
 
           <p class="text-base lg:text-lg text-slate-500 leading-relaxed mb-6">
-            Sesuai Keputusan Komisi Pemilihan Umum Mahasiswa
-            (KPU-M) Tahun 2025. Mohon baca, cermati, dan setujui
-            pedoman integritas pemilu sebelum membuka surat suara
+            Sesuai Keputusan Panitia PEMIRA Universitas Amikom Purwokerto
+            Tahun 2026. Mohon baca, cermati, dan setujui
+            pedoman integritas pemilihan sebelum membuka surat suara
             elektronik resmi Anda.
           </p>
 
@@ -302,7 +302,7 @@ const handleProceed = () => {
 
             <span
               class="hidden sm:inline-flex px-3 py-1 rounded-full bg-slate-100 text-[10px] font-mono text-[#582be8]">
-              Pasal 12 PKPU-M
+              Peraturan Panitia PEMIRA
             </span>
 
           </div>
@@ -357,8 +357,8 @@ const handleProceed = () => {
                 </div>
 
                 <p class="text-sm text-slate-500 leading-relaxed mt-1">
-                  Pilihan Anda dienkripsi secara asimetris di
-                  peramban (client-side). Panitia KPU, saksi paslon,
+                  Pilihan Anda dilindungi secara aman di
+                  peramban (client-side). Panitia PEMIRA, saksi paslon,
                   dan administrator basis data tidak dapat
                   mengaitkan identitas diri Anda dengan paslon
                   yang Anda pilih.
@@ -415,10 +415,10 @@ const handleProceed = () => {
                 </div>
 
                 <p class="text-sm text-slate-500 leading-relaxed mt-1">
-                  Akses login menggunakan kredensial SIAKAD
+                  Akses login menggunakan kredensial verifikasi data pemilih
                   bersifat privat. Menyerahkan akun kepada tim
                   sukses, pasangan calon, atau pihak ketiga
-                  merupakan pelanggaran pidana kampus.
+                  merupakan pelanggaran tata tertib pemilihan.
                 </p>
               </div>
             </div>
@@ -646,7 +646,7 @@ const handleProceed = () => {
               <p class="text-xs text-slate-500 leading-relaxed mt-1">
                 Perhitungan suara diproyeksikan langsung di Gedung
                 Student Center lantai 3 serta ditayangkan secara
-                langsung melalui kanal resmi YouTube KPU-M.
+                langsung melalui kanal resmi YouTube PEMIRA Amikom.
               </p>
 
             </div>
@@ -742,7 +742,7 @@ const handleProceed = () => {
             <a href="tel:+6281299887766"
               class="flex items-center justify-between gap-3 p-2 rounded-lg bg-slate-50 text-[#582be8] hover:bg-purple-50 transition text-[10px] font-mono">
               <span>
-                ☎ Hotline WhatsApp KPU:
+                ☎ Hotline WhatsApp Panitia PEMIRA:
               </span>
 
               <span class="font-bold">
@@ -804,7 +804,7 @@ const handleProceed = () => {
             <span class="text-sm text-slate-500 leading-relaxed">
               Saya menyatakan dengan sadar bahwa saya telah membaca,
               memahami, dan menyetujui seluruh ketentuan tata tertib
-              Pemilihan Raya Mahasiswa 2025. Saya menggunakan hak
+              Pemilihan Raya Mahasiswa 2026. Saya menggunakan hak
               suara ini secara langsung, bebas, rahasia, jujur, adil,
               tanpa paksaan, dan bersedia menerima sanksi apabila
               melanggar peraturan perundang-undangan yang berlaku.
@@ -819,7 +819,7 @@ const handleProceed = () => {
             to="/voter/login"
             class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-50 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition font-semibold text-sm"
           >
-            ← Kembali ke Autentikasi
+            ← Kembali ke Verifikasi Data
           </NuxtLink>
 
           <!-- Right -->
@@ -863,7 +863,7 @@ const handleProceed = () => {
             <template #fallback>
               <div class="p-8 bg-white rounded-3xl shadow-xl flex flex-col items-center">
                 <div class="w-10 h-10 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-                <p class="text-xs text-slate-500 font-medium">Menyiapkan kamera biometrik...</p>
+                <p class="text-xs text-slate-500 font-medium">Menyiapkan kamera verifikasi kehadiran...</p>
               </div>
             </template>
           </ClientOnly>

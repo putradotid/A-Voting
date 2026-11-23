@@ -124,7 +124,7 @@
               <span
                 class="font-mono text-[11px] font-semibold uppercase tracking-wider"
               >
-                Pemira BEM & DPM 2025
+                PEMIRA BEM Universitas Amikom Purwokerto 2026
               </span>
 
             </div>
@@ -178,7 +178,7 @@
               </span>
 
               <span class="font-semibold text-[#4000c6]">
-                24 Okt 2025, 14:35:12 WIB
+                2026, 14:35:12 WIB
               </span>
 
             </div>
@@ -476,12 +476,12 @@
               </span>
 
               <h4 class="text-base font-semibold">
-                Layanan Aduan & Panwaslu Kampus
+                Layanan Aduan & Posko Pengawas PEMIRA
               </h4>
 
               <p class="mt-0.5 text-xs text-[#484456]">
                 Gedung Student Center Lt. 2,
-                Ruang Sekretariat KPU Mahasiswa
+                Ruang Sekretariat Panitia PEMIRA
               </p>
 
             </div>

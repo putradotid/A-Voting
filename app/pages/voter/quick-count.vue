@@ -39,7 +39,7 @@ const currentDateFormatted = computed(() => {
         Akses Hitung Cepat (Live Count) Dibatasi
       </h1>
       <p class="text-sm text-slate-600 max-w-xl mx-auto leading-relaxed mb-8">
-        Sesuai dengan ketentuan dan tata tertib Panitia Pemilihan Raya (PEMIRA) Universitas Amikom Purwokerto, akses pemantauan hasil perhitungan suara sementara (Live Count) <strong>hanya dapat dipantau oleh Panitia Pengawas Pemilihan (PPH) dan Saksi Resmi</strong> selama masa pemungutan suara berlangsung.
+        Sesuai dengan ketentuan dan tata tertib Panitia Pemilihan Raya (PEMIRA) Universitas Amikom Purwokerto, akses pemantauan hasil perhitungan suara sementara (Live Count) <strong>hanya dapat dipantau oleh Panitia PEMIRA dan Saksi Resmi</strong> selama masa pemungutan suara berlangsung.
       </p>
 
       <!-- Information Cards -->

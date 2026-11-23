@@ -161,7 +161,7 @@ async function handleConfirmVote() {
         <div
           class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-50 text-[#582be8] font-mono font-semibold">
           <span class="w-1.5 h-1.5 rounded-full bg-[#582be8] animate-ping"></span>
-          SIAKAD AUTHENTICATED
+          Identitas Terverifikasi
         </div>
 
         <span class="text-slate-300">•</span>
@@ -223,7 +223,7 @@ async function handleConfirmVote() {
               </span>
 
               <span class="block text-sm font-semibold truncate">
-                Autentikasi SIAKAD
+                Verifikasi Data Pemilih
               </span>
             </div>
           </div>
@@ -279,7 +279,7 @@ async function handleConfirmVote() {
               </span>
 
               <span class="block text-sm font-semibold text-slate-500 truncate">
-                Bukti Kriptografis
+                Bukti Suara Digital
               </span>
             </div>
           </div>
@@ -304,7 +304,7 @@ async function handleConfirmVote() {
               </span>
 
               <span class="text-sm text-slate-500">
-                #PEMIRA-2025-A8
+                #PEMIRA-2026-A8
               </span>
             </div>
 
@@ -313,7 +313,7 @@ async function handleConfirmVote() {
             </h2>
 
             <p class="mt-1 text-slate-600">
-              Pemilihan Raya Ketua & Wakil Ketua BEM 2025
+              Pemilihan Raya Presiden & Wakil Presiden BEM 2026
             </p>
           </div>
 
@@ -383,7 +383,7 @@ async function handleConfirmVote() {
             </svg>
           </div>
           <h3 class="text-base font-bold text-slate-800">Memuat Surat Suara Digital...</h3>
-          <p class="text-xs text-slate-500 mt-1">Mengambil daftar pasangan calon terverifikasi KPU dari server.</p>
+          <p class="text-xs text-slate-500 mt-1">Mengambil daftar pasangan calon terverifikasi Panitia PEMIRA dari server.</p>
         </div>
 
         <!-- State 2: Gagal Memuat Kandidat -->
@@ -449,7 +449,7 @@ async function handleConfirmVote() {
                     <span
                       class="mt-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
                       <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                      Terverifikasi KPU
+                      Terverifikasi Panitia PEMIRA
                     </span>
                   </div>
                 </div>
@@ -620,11 +620,11 @@ async function handleConfirmVote() {
 
         <div class="mb-6">
           <h2 class="text-xl font-bold">
-            Jaminan Keamanan &amp; Kriptografis
+            Jaminan Keamanan Suara
           </h2>
 
           <p class="mt-1 text-sm text-slate-500">
-            Suara Anda dilindungi dengan mekanisme kriptografis.
+            Suara Anda dilindungi dengan sistem keamanan digital.
           </p>
         </div>
 
@@ -661,7 +661,7 @@ async function handleConfirmVote() {
             </h3>
 
             <p class="mt-2 text-sm text-slate-500">
-              Setiap suara memiliki bukti kriptografis unik.
+              Setiap suara memiliki bukti suara digital unik.
             </p>
           </div>
 
@@ -780,7 +780,7 @@ async function handleConfirmVote() {
                     Visi &amp; Misi Paslon {{ activeVisiMisiCandidate.number }}
                   </h3>
                   <p class="text-xs text-slate-500">
-                    {{ activeVisiMisiCandidate.facultyBadge }} • Pemilihan Raya BEM 2025
+                    {{ activeVisiMisiCandidate.facultyBadge }} • Pemilihan Raya BEM 2026
                   </p>
                 </div>
               </div>
@@ -941,7 +941,7 @@ async function handleConfirmVote() {
                 Konfirmasi Kunci Suara
               </h3>
               <p class="text-xs text-slate-500 mt-1">
-                Pastikan pilihan Anda sudah benar sebelum dikunci secara kriptografis.
+                Pastikan pilihan Anda sudah benar sebelum suara dikirim dan dikunci.
               </p>
             </div>
 

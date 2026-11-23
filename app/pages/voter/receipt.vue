@@ -20,7 +20,7 @@ const voterFaculty = computed(() => {
 })
 const formattedVotedAt = computed(() => {
   const ts = receipt.value?.votedAt
-  if (!ts) return 'Terverifikasi Resmi KPU-M'
+  if (!ts) return 'Terverifikasi Resmi Panitia PEMIRA'
   try {
     const d = new Date(ts)
     return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + ' • ' +
@@ -83,7 +83,7 @@ function copyToken() {
               <span class="material-symbols-outlined text-[14px]">
                 lock
               </span>
-              Enkripsi End-to-End Aktif
+              Keamanan Suara Aktif
             </div>
 
           </div>
@@ -143,7 +143,7 @@ function copyToken() {
               <div class="flex flex-wrap items-center gap-2">
 
                 <span class="text-base font-semibold leading-tight">
-                  Suara Anda Telah Berhasil Dicatat & Tersegel Kriptografis
+                  Suara Anda Telah Berhasil Dicatat & Tersegel Aman
                 </span>
 
                 <span
@@ -155,8 +155,8 @@ function copyToken() {
               </div>
 
               <span class="mt-0.5 text-xs text-[#484456]">
-                Protokol Demokrasi Kriptografis Mahasiswa •
-                Sesi Resmi KPU-M 2025
+                Protokol Demokrasi Digital Mahasiswa •
+                Sesi Resmi Panitia PEMIRA 2026
               </span>
 
             </div>
@@ -243,7 +243,7 @@ function copyToken() {
                 </span>
 
                 <span class="truncate text-sm font-semibold">
-                  Autentikasi SIAKAD
+                  Verifikasi Data Pemilih
                 </span>
 
                 <span class="text-[11px] font-medium text-[#4000c6]">
@@ -323,7 +323,7 @@ function copyToken() {
                 </span>
 
                 <span class="truncate text-sm font-semibold">
-                  Bukti Kriptografis
+                  Bukti Suara Digital
                 </span>
 
                 <span class="flex items-center gap-1 text-[11px] font-semibold text-[#e9ddff]">
@@ -396,7 +396,7 @@ function copyToken() {
                     </span>
 
                     <span class="font-mono text-xs font-semibold">
-                      KPU-M 2025/CERT-892
+                      PEMIRA 2026/CERT-892
                     </span>
                   </div>
 
@@ -457,7 +457,7 @@ function copyToken() {
                           <span class="material-symbols-outlined text-[13px]">
                             domain_verification
                           </span>
-                          SSO Siakad
+                          Data Pemilih Terverifikasi
                         </span>
 
                       </div>
@@ -545,7 +545,7 @@ function copyToken() {
                         </span>
 
                         <span class="truncate text-xs font-medium">
-                          Saksi Independen DPM & BEM KM
+                          Saksi Independen & Pengawas PEMIRA
                         </span>
 
                       </div>
@@ -671,7 +671,7 @@ function copyToken() {
                 Sistem memutus korelasi langsung antara identitas NIM
                 Anda dan nomor urut paslon terpilih.
 
-                Bahkan administrator server, KPU-M, maupun rektorat
+                Bahkan administrator server, Panitia PEMIRA, maupun pihak mana pun
                 tidak memiliki kunci untuk membongkar siapa paslon
                 yang Anda pilih.
               </div>
@@ -713,7 +713,7 @@ function copyToken() {
                   </span>
 
                   <p class="text-xs leading-normal text-[#484456]">
-                    Tercatat permanen di blok #2025-PEMIRA-01.
+                    Tercatat permanen di blok #2026-PEMIRA-01.
                     Data tidak dapat disunting, diubah, maupun dihapus
                     sepihak.
                   </p>
@@ -803,7 +803,7 @@ function copyToken() {
                 </span>
 
                 <h3 class="text-base font-bold">
-                  Jadwal Sidang Pleno KPU-M
+                  Jadwal Sidang Pleno Panitia PEMIRA
                 </h3>
 
               </div>
@@ -890,7 +890,7 @@ function copyToken() {
                   </span>
 
                   <span class="font-mono">
-                    Helpdesk KPU: +62 812-9988-7766
+                    Helpdesk Panitia PEMIRA: +62 812-9988-7766
                   </span>
                 </div>
 
