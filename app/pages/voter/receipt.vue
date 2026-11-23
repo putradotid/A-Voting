@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import QrcodeVue from 'qrcode.vue'
 import { useVoterSession } from '~/composables/useVoterSession'
 
 definePageMeta({
@@ -560,40 +561,24 @@ function copyToken() {
 
                   <div class="flex items-center gap-4">
 
-                    <div class="rounded-xl bg-white p-2.5 shadow-md">
-
-                      <svg class="h-20 w-20" fill="currentColor" viewBox="0 0 100 100">
-
-                        <rect fill="#4000c6" height="30" rx="3" width="30" x="0" y="0"></rect>
-                        <rect fill="#ffffff" height="18" width="18" x="6" y="6"></rect>
-                        <rect fill="#4000c6" height="10" width="10" x="10" y="10"></rect>
-
-                        <rect fill="#4000c6" height="30" rx="3" width="30" x="70" y="0"></rect>
-                        <rect fill="#ffffff" height="18" width="18" x="76" y="6"></rect>
-                        <rect fill="#4000c6" height="10" width="10" x="80" y="10"></rect>
-
-                        <rect fill="#4000c6" height="30" rx="3" width="30" x="0" y="70"></rect>
-                        <rect fill="#ffffff" height="18" width="18" x="6" y="76"></rect>
-                        <rect fill="#4000c6" height="10" width="10" x="10" y="80"></rect>
-
-                        <rect fill="#384055" height="14" width="6" x="36" y="8"></rect>
-                        <rect fill="#384055" height="6" width="14" x="48" y="4"></rect>
-                        <rect fill="#4000c6" height="6" width="18" x="42" y="18"></rect>
-                        <rect fill="#384055" height="6" width="14" x="8" y="38"></rect>
-                        <rect fill="#4000c6" height="14" width="6" x="20" y="48"></rect>
-                        <rect fill="#4000c6" height="8" rx="1" width="8" x="36" y="36"></rect>
-                        <rect fill="#384055" height="6" width="12" x="52" y="36"></rect>
-                        <rect fill="#4000c6" height="16" width="16" x="48" y="48"></rect>
-                        <rect fill="#384055" height="6" width="14" x="70" y="40"></rect>
-                        <rect fill="#4000c6" height="16" width="8" x="86" y="44"></rect>
-                        <rect fill="#384055" height="6" width="10" x="72" y="66"></rect>
-                        <rect fill="#4000c6" height="24" width="8" x="88" y="70"></rect>
-                        <rect fill="#4000c6" height="8" width="18" x="40" y="70"></rect>
-                        <rect fill="#384055" height="6" width="22" x="36" y="84"></rect>
-                        <rect fill="#4000c6" height="12" width="14" x="64" y="82"></rect>
-
-                      </svg>
-
+                    <div class="rounded-xl bg-white p-3 shadow-md flex items-center justify-center shrink-0">
+                      <ClientOnly>
+                        <QrcodeVue
+                          v-if="receiptToken && receiptToken !== 'TOKEN-SEDANG-DIVERIFIKASI'"
+                          :value="receiptToken"
+                          :size="84"
+                          level="M"
+                          render-as="svg"
+                        />
+                        <div v-else class="h-20 w-20 flex items-center justify-center text-[10px] text-slate-400 bg-slate-50 rounded">
+                          QR Memuat...
+                        </div>
+                        <template #fallback>
+                          <div class="h-20 w-20 bg-slate-100 animate-pulse rounded flex items-center justify-center text-[10px] text-slate-400">
+                            QR Memuat...
+                          </div>
+                        </template>
+                      </ClientOnly>
                     </div>
 
 
@@ -604,13 +589,13 @@ function copyToken() {
                       </span>
 
                       <span class="mt-1 text-xs leading-normal text-[#484456]">
-                        Pindai melalui kamera HP atau aplikasi Panwaslu
+                        Pindai melalui kamera HP atau scanner Panitia PEMIRA
                         untuk memeriksa status rekaman suara Anda pada
-                        audit trail publik tanpa memaparkan pilihan paslon.
+                        sistem tanpa memaparkan pilihan paslon Anda.
                       </span>
 
-                      <span class="mt-2 text-[11px] font-medium text-[#4000c6]">
-                        Validasi: KPU-UNIV-VOTE-2025-OK
+                      <span class="mt-2 text-[11px] font-mono font-medium text-[#4000c6]">
+                        Status: RESI DIGITAL RESMI TERDAFTAR
                       </span>
 
                     </div>

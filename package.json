@@ -14,7 +14,9 @@
     "face-api.js": "^0.22.2",
     "firebase": "^13.0.0",
     "firebase-admin": "^14.5.0",
+    "html5-qrcode": "^2.3.8",
     "nuxt": "^4.5.2",
+    "qrcode.vue": "^3.11.1",
     "tailwindcss": "^4.3.3",
     "vue": "^3.5.43",
     "vue-router": "^5.3.1"
