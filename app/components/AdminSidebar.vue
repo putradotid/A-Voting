@@ -196,6 +196,33 @@ const isRouteActive = (path: string) => {
         <span>Audit &amp; Rekapitulasi</span>
       </NuxtLink>
 
+      <!-- Verifikasi Resi -->
+      <NuxtLink
+        to="/admin/verify-receipt"
+        :class="[
+          'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition',
+          isRouteActive('/admin/verify-receipt')
+            ? 'font-semibold bg-purple-50 text-[#582be8] border border-purple-100 shadow-sm'
+            : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+        ]"
+      >
+        <svg
+          :class="['w-5 h-5', isRouteActive('/admin/verify-receipt') ? 'text-[#582be8]' : 'text-slate-400']"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          />
+        </svg>
+
+        <span>Verifikasi Resi</span>
+      </NuxtLink>
+
       <!-- Configuration -->
       <div
         class="pt-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider px-3 mb-2"

@@ -119,7 +119,7 @@ const isLogoutDisabled = computed(() => {
 
           <input
             type="text"
-            placeholder="Cari NIK, pemilih, atau ID pemilihan..."
+            placeholder="Cari NIM, pemilih, atau ID pemilihan..."
             class="w-full pl-9 pr-4 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-[#582be8] transition"
           />
         </div>
