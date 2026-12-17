@@ -127,7 +127,17 @@ export const useVoterSession = () => {
   /**
    * Mengakhiri sesi pemilih via POST /api/voter/logout.
    */
-  async function logout(): Promise<void> {
+  async function logout(options?: { redirectTo?: string | false } | Event): Promise<void> {
+    const hasCustomRedirect = Boolean(
+      options &&
+      typeof options === 'object' &&
+      'redirectTo' in options &&
+      !(options instanceof Event)
+    )
+    const redirectTarget = hasCustomRedirect
+      ? (options as { redirectTo?: string | false }).redirectTo
+      : '/voter/login'
+
     loading.value = true
     try {
       const token = getClientCsrfToken()
@@ -143,8 +153,9 @@ export const useVoterSession = () => {
       csrfToken.value = null
       isInitialized.value = false
       loading.value = false
-      if (import.meta.client) {
-        await navigateTo('/voter/login')
+      useState<boolean>('liveness_verified', () => false).value = false
+      if (import.meta.client && redirectTarget !== false) {
+        await navigateTo(redirectTarget || '/voter/login')
       }
     }
   }

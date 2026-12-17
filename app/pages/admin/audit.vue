@@ -9,7 +9,7 @@ import {
   type Unsubscribe
 } from 'firebase/firestore'
 import { useElections, normalizeFirestoreElection, type Election } from '~/composables/useElections'
-import { useElectionCandidates } from '~/composables/useElectionCandidates'
+import { useElectionCandidates, normalizeFirestoreParticipation } from '~/composables/useElectionCandidates'
 
 definePageMeta({
   layout: 'admin',
@@ -174,15 +174,24 @@ function setupParticipationsListener(electionId?: string) {
     const q = query(collection(db, 'candidate_participations'), where('electionId', '==', electionId))
     unsubParticipations = onSnapshot(q, (snapshot) => {
       snapshot.docChanges().forEach((change) => {
-        const data = change.doc.data()
         const docId = change.doc.id
         const idx = electionCandidateParticipationsDatabase.value.findIndex(p => p.id === docId)
+
+        if (change.type === 'removed') {
+          if (idx !== -1) {
+            electionCandidateParticipationsDatabase.value.splice(idx, 1)
+          }
+          return
+        }
+
+        const normalized = normalizeFirestoreParticipation(docId, change.doc.data())
         if (idx !== -1) {
           electionCandidateParticipationsDatabase.value[idx] = {
             ...electionCandidateParticipationsDatabase.value[idx],
-            votesCount: typeof data.votesCount === 'number' ? data.votesCount : 0,
-            ballotNumber: data.ballotNumber || electionCandidateParticipationsDatabase.value[idx].ballotNumber
+            ...normalized
           }
+        } else {
+          electionCandidateParticipationsDatabase.value.push(normalized)
         }
       })
       updateTimestamp()

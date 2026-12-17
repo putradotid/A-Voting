@@ -14,6 +14,7 @@ service cloud.firestore {
 
     // Memastikan email pengguna termasuk dalam whitelist admin yang diizinkan
     // PENTING: Ganti placeholder di bawah dengan email akun admin Firebase aktual Anda
+    // Sinkronkan dengan NUXT_PUBLIC_ADMIN_EMAILS di .env
     function isAuthorizedAdmin() {
       return isAuthenticated()
         && request.auth.token.email != null

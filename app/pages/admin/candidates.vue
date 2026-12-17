@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useElections } from '~/composables/useElections'
 import type {
   ElectionCandidate,
   CandidateType,
@@ -11,7 +12,8 @@ definePageMeta({
   middleware: 'admin-auth',
 })
 
-// ─── Shared Candidates Composable ────────────────────────────────────
+// ─── Shared Elections & Candidates Composables ───────────────────────
+const { elections: electionsDatabase, fetchElections } = useElections()
 const {
   masterCandidatesDatabase,
   masterCandidatesLoading,
@@ -30,6 +32,7 @@ const {
   getCandidatesByElection,
   getCandidateStats,
   isBallotNumberAvailable,
+  assignCandidatesToElection,
   updateCandidateParticipation,
   addCandidate,
   updateCandidate,
@@ -39,6 +42,7 @@ const {
 
 onMounted(async () => {
   await Promise.all([
+    fetchElections(),
     fetchMasterCandidates(),
     fetchCandidateParticipations()
   ])
@@ -48,24 +52,24 @@ function getCandidateParticipationsList(candidateId: string) {
   return getMasterCandidateParticipations(candidateId)
 }
 
-// ─── Master Daftar Pemilihan (Mapping Referensi) ─────────────────────
-const electionsList = [
+// ─── Daftar Pemilihan Dinamis dari Firestore ─────────────────────────
+const electionsList = computed(() => [
   { id: 'all', name: 'Semua Agenda Pemilihan', shortName: 'Semua Agenda', code: 'ALL-ELECTIONS' },
-  { id: 'PEM-2025-01', name: 'Pemilihan Raya Ketua & Wakil BEM 2025', shortName: 'BEM 2025', code: 'PEMIRA-BEM-2025' },
-  { id: 'PEM-2025-02', name: 'DPM Fakultas Teknik 2025', shortName: 'DPM FT 2025', code: 'PEMIRA-DPMFT-2025' },
-  { id: 'PEM-2025-03', name: 'HMIF Informatika 2025', shortName: 'HMIF 2025', code: 'PEMIRA-HMIF-2025' },
-  { id: 'PEM-2025-04', name: 'HMM Manajemen 2025', shortName: 'HMM 2025', code: 'PEMIRA-HMM-2025' },
-  { id: 'PEM-2024-09', name: 'BEM Fakultas Hukum 2024/2025', shortName: 'BEM FH 2024', code: 'PEMIRA-BEMFH-2024' },
-  { id: 'PEM-2025-05', name: 'BEM Fakultas Ekonomika & Bisnis 2025', shortName: 'BEM FEB 2025', code: 'PEMIRA-BEMFEB-2025' }
-]
+  ...electionsDatabase.value.map(e => ({
+    id: e.id,
+    name: e.name || e.title || e.id,
+    shortName: e.name || e.title || e.id,
+    code: e.id
+  }))
+])
 
 function getElectionName(electionId: string): string {
-  const found = electionsList.find(e => e.id === electionId)
+  const found = electionsList.value.find(e => e.id === electionId)
   return found?.name || electionId
 }
 
 function getElectionCode(electionId: string): string {
-  const found = electionsList.find(e => e.id === electionId)
+  const found = electionsList.value.find(e => e.id === electionId)
   return found?.code || electionId
 }
 
@@ -288,7 +292,7 @@ function openCreateCandidateModal() {
   candidateForm.value = {
     ...defaultCandidateForm(),
     electionId: targetElection,
-    type: targetElection === 'PEM-2025-02' ? 'single' : 'pair',
+    type: electionsList.value.find(e => e.id === targetElection)?.name?.toLowerCase().includes('dpm') ? 'single' : 'pair',
     ballotNumber: suggestedBallot
   }
   showCandidateModal.value = true
@@ -500,7 +504,7 @@ async function saveCandidateForm() {
       // 2. Update keikutsertaan / nomor urut jika terikat pemilihan
       if (f.electionId !== 'none') {
         if (editingParticipationId.value) {
-          const partRes = updateCandidateParticipation(editingParticipationId.value, {
+          const partRes = await updateCandidateParticipation(editingParticipationId.value, {
             ballotNumber: cleanBallot,
             status: f.status
           })
@@ -509,20 +513,25 @@ async function saveCandidateForm() {
             return
           }
         } else {
-          // Sebelumnya master standby, sekarang didaftarkan ke pemilihan
-          const newPart: ElectionCandidateParticipation = {
-            id: `cand-${f.electionId.toLowerCase()}-${Date.now().toString().slice(-4)}`,
-            electionId: f.electionId,
-            candidateId: editingMasterId.value,
-            ballotNumber: cleanBallot,
-            status: f.status,
-            isInBallot: f.status === 'Terverifikasi KPU',
-            votesCount: 0,
-            createdAt: new Date().toISOString()
+          // Sebelumnya master standby, sekarang didaftarkan secara permanen ke Cloud Firestore
+          const assignRes = await assignCandidatesToElection(f.electionId, [editingMasterId.value], f.status)
+          if (!assignRes.success || assignRes.participations.length === 0) {
+            candidateFormError.value = assignRes.message || 'Gagal mendaftarkan kandidat ke agenda pemilihan di Firestore.'
+            return
           }
-          electionCandidateParticipationsDatabase.value.push(newPart)
+          const createdPart = assignRes.participations[0]
+          if (cleanBallot && createdPart && createdPart.ballotNumber !== cleanBallot) {
+            const numRes = await updateCandidateParticipation(createdPart.id, {
+              ballotNumber: cleanBallot,
+              status: f.status
+            })
+            if (!numRes.success) {
+              candidateFormError.value = numRes.message
+              return
+            }
+          }
         }
-        triggerToast(`Profil master kandidat "${f.name}" berhasil diperbarui di Firestore dan nomor paslon aktif pada sesi ini.`)
+        triggerToast(`Profil master kandidat "${f.name}" berhasil diperbarui dan disimpan pada pemilihan ini di Firestore.`)
       } else {
         triggerToast(`Data profil master kandidat "${f.name}" berhasil diperbarui di Firestore.`)
       }

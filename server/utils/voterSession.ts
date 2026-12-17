@@ -24,6 +24,10 @@ const SESSION_MAX_AGE_SECONDS = 30 * 60
  * Mendapatkan secret key untuk tanda tangan kriptografis HMAC.
  * Menolak keras penggunaan secret default pada lingkungan production.
  */
+export function getVoterSessionSecret(): string {
+  return getSecretKey()
+}
+
 function getSecretKey(): string {
   let secret: string | undefined
 

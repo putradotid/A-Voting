@@ -40,19 +40,13 @@
         </span>
 
         <div class="flex items-center gap-4">
-          <NuxtLink
-            to="/voter/audit"
-            class="text-xs text-slate-500 hover:text-[#582be8] transition"
-          >
-            Protokol Audit
-          </NuxtLink>
+          <span class="text-xs text-slate-500">
+            Protokol Audit Terverifikasi
+          </span>
 
-          <NuxtLink
-            to="/voter/audit"
-            class="text-xs text-slate-500 hover:text-[#582be8] transition"
-          >
-            Integritas Data
-          </NuxtLink>
+          <span class="text-xs text-slate-500">
+            Integritas Data Terenkripsi
+          </span>
         </div>
       </div>
     </div>

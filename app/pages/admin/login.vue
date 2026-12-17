@@ -79,7 +79,7 @@ const handleLogin = async () => {
                 </p>
               </div>
 
-              <!-- Network Integrity Card -->
+              <!-- System Security Architecture Card -->
               <div
                 class="bg-white border border-purple-100/80 rounded-xl p-4 sm:p-5 mt-6 shadow-sm"
               >
@@ -99,9 +99,9 @@ const handleLogin = async () => {
                       <h2
                         class="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wide leading-tight"
                       >
-                        Integritas Jaringan Node
+                        Protokol Keamanan Panel
                         <br />
-                        KPU
+                        Panitia PEMIRA
                       </h2>
                     </div>
                   </div>
@@ -109,12 +109,12 @@ const handleLogin = async () => {
                   <div
                     class="bg-[#e9e4ff] text-[#582be8] px-3 py-2 rounded-lg text-xs font-bold leading-tight"
                   >
-                    <span class="block">5/5</span>
-                    <span class="block">SINKRON</span>
+                    <span class="block">FIREBASE</span>
+                    <span class="block">VERIFIED</span>
                   </div>
                 </div>
 
-                <!-- Byzantine -->
+                <!-- Role Verification -->
                 <div
                   class="mt-4 bg-[#f3f6ff] rounded-lg p-3 flex items-center justify-between gap-3"
                 >
@@ -125,7 +125,7 @@ const handleLogin = async () => {
                       <span
                         class="text-[10px] font-bold text-[#582be8]"
                       >
-                        100%
+                        RBAC
                       </span>
                     </div>
 
@@ -133,13 +133,13 @@ const handleLogin = async () => {
                       <h3
                         class="text-xs sm:text-sm font-bold text-slate-900"
                       >
-                        Byzantine Fault Tolerant
+                        Otorisasi Panitia Terbatas
                       </h3>
 
                       <p
                         class="text-[11px] sm:text-xs text-slate-500 font-mono mt-0.5"
                       >
-                        Blok Genesis #2025-PEMIRA-01
+                        Firebase Auth + Whitelist Admin
                       </p>
                     </div>
                   </div>
@@ -156,7 +156,7 @@ const handleLogin = async () => {
                   class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3"
                 >
 
-                  <!-- MFA -->
+                  <!-- Auth Protection -->
                   <div
                     class="bg-[#f3f6ff] rounded-lg p-3.5"
                   >
@@ -168,22 +168,22 @@ const handleLogin = async () => {
                       <h3
                         class="text-xs font-bold uppercase tracking-wide"
                       >
-                        Protokol MFA
+                        Proteksi Sesi
                       </h3>
                     </div>
 
                     <p
                       class="text-xs sm:text-sm text-slate-600 leading-relaxed"
                     >
-                      FIDO2 WebAuthn &amp;
+                      Token ID Firebase &amp;
                       <br class="hidden sm:block" />
-                      Time-based OTP
+                      Firestore Rules
                       <br class="hidden sm:block" />
-                      terikat sesi.
+                      tervalidasi server.
                     </p>
                   </div>
 
-                  <!-- Zero Tamper -->
+                  <!-- Anonymity Guarantee -->
                   <div
                     class="bg-[#f3f6ff] rounded-lg p-3.5"
                   >
@@ -195,43 +195,23 @@ const handleLogin = async () => {
                       <h3
                         class="text-xs font-bold uppercase tracking-wide"
                       >
-                        Zero-Tamper
+                        Asas LUBER
                         <br />
-                        Trail
+                        Terjaga
                       </h3>
                     </div>
 
                     <p
                       class="text-xs sm:text-sm text-slate-600 leading-relaxed"
                     >
-                      Setiap penekanan
+                      Suara pemilih terpisah
                       <br class="hidden sm:block" />
-                      tombol tercatat di
+                      dari identitas &amp;
                       <br class="hidden sm:block" />
-                      ledger permanen.
+                      resi HMAC-SHA256.
                     </p>
                   </div>
 
-                </div>
-
-                <!-- Auto Lock -->
-                <div
-                  class="flex items-start gap-2.5 mt-4 px-2 text-slate-600"
-                >
-                  <span
-                    class="text-[#582be8] text-sm mt-0.5"
-                  >
-                    ◷
-                  </span>
-
-                  <p
-                    class="text-[11px] sm:text-xs font-mono leading-relaxed"
-                  >
-                    Auto-lock 15 menit
-                    inaktivitas | Subnet
-                    <br class="hidden sm:block" />
-                    Kampus Terdaftar
-                  </p>
                 </div>
               </div>
 
@@ -416,13 +396,6 @@ const handleLogin = async () => {
                       Ingat saya
                     </span>
                   </label>
-
-                  <a
-                    href="#forgot-password"
-                    class="text-xs sm:text-sm font-medium text-[#582be8] hover:underline"
-                  >
-                    Lupa password?
-                  </a>
                 </div>
 
                 <!-- Login Button -->
@@ -445,37 +418,6 @@ const handleLogin = async () => {
                 </button>
 
               </form>
-
-              <!-- Divider -->
-              <div
-                class="flex items-center gap-4 my-7"
-              >
-                <div
-                  class="flex-1 h-px bg-purple-100"
-                ></div>
-
-                <span
-                  class="text-xs text-slate-400"
-                >
-                  atau
-                </span>
-
-                <div
-                  class="flex-1 h-px bg-purple-100"
-                ></div>
-              </div>
-
-              <!-- OTP -->
-              <button
-                type="button"
-                class="w-full h-12 bg-white hover:bg-purple-50 text-[#582be8] border border-purple-300 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all duration-200"
-              >
-                <span class="text-lg">⚿</span>
-
-                <span>
-                  Login dengan OTP
-                </span>
-              </button>
 
               <!-- Security Info -->
               <div

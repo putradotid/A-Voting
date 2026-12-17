@@ -39,6 +39,13 @@ function copyToken() {
     setTimeout(() => { isCopied.value = false }, 2000)
   }
 }
+
+const isLoggingOut = ref(false)
+async function handleFinishAndLogout() {
+  if (isLoggingOut.value) return
+  isLoggingOut.value = true
+  await logout({ redirectTo: '/voter/logout' })
+}
 </script>
 
 <template>
@@ -52,7 +59,7 @@ function copyToken() {
         <!-- LOGO -->
         <div class="flex items-center gap-6">
 
-          <a href="/voter/booth" class="group flex items-center gap-2">
+          <NuxtLink to="/voter/receipt" class="group flex items-center gap-2">
             <img
               src="/A-voting%20logo.png"
               alt="A-Vote Logo"
@@ -68,7 +75,7 @@ function copyToken() {
                 Sovereign Trust
               </span>
             </div>
-          </a>
+          </NuxtLink>
 
           <div class="hidden items-center gap-2 border-l border-[#c9c3d9]/30 pl-4 lg:flex">
 
@@ -619,13 +626,17 @@ function copyToken() {
                   </button>
 
 
-                  <NuxtLink to="/voter/logout"
-                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 hover:bg-slate-200 px-6 py-3 text-sm font-semibold text-slate-700 transition">
+                  <button
+                    type="button"
+                    :disabled="isLoggingOut"
+                    @click="handleFinishAndLogout"
+                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 hover:bg-slate-200 px-6 py-3 text-sm font-semibold text-slate-700 transition cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                  >
                     <span class="material-symbols-outlined text-[20px] text-slate-600">
                       logout
                     </span>
-                    Selesai &amp; Keluar
-                  </NuxtLink>
+                    {{ isLoggingOut ? 'Mengakhiri Sesi...' : 'Selesai & Keluar' }}
+                  </button>
 
                 </div>
 
@@ -965,13 +976,13 @@ function copyToken() {
 
           <div class="hidden items-center gap-4 sm:flex">
 
-            <a href="#" class="text-xs text-[#484456] hover:text-[#4000c6]">
-              Protokol Audit
-            </a>
+            <span class="text-xs text-[#484456]">
+              Protokol Audit Terverifikasi
+            </span>
 
-            <a href="#" class="text-xs text-[#484456] hover:text-[#4000c6]">
-              Integritas Data
-            </a>
+            <span class="text-xs text-[#484456]">
+              Integritas Data Terenkripsi
+            </span>
 
           </div>
 

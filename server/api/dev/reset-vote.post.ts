@@ -2,6 +2,13 @@ import { getAdminFirestore } from '../../utils/firebaseAdmin'
 import { resolveActiveElectionId } from '../../utils/activeElection'
 
 export default defineEventHandler(async (event) => {
+  if (process.env.NODE_ENV === 'production' || !import.meta.dev) {
+    throw createError({
+      statusCode: 404,
+      statusMessage: 'Not Found'
+    })
+  }
+
   const body = await readBody(event).catch(() => ({}))
   const rawNim = String(body?.nim || '2108101001').trim()
   const cleanNim = rawNim.replace(/[^a-zA-Z0-9.-]/g, '')
@@ -79,7 +86,7 @@ export default defineEventHandler(async (event) => {
   await targetRef.update({
     hasVoted: false,
     votedAt: null,
-    receiptToken: null,
+    voterReceiptToken: null,
     updatedAt: new Date().toISOString()
   })
 
