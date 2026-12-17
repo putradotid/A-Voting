@@ -1,14 +1,3 @@
-<script setup lang="ts">
-import { onMounted } from 'vue'
-import { useVoterSession } from '~/composables/useVoterSession'
-
-const { logout } = useVoterSession()
-
-onMounted(() => {
-  void logout({ redirectTo: false })
-})
-</script>
-
 <template>
   <div class="min-h-screen bg-[#f8f9ff] text-[#0b1c30]">
 
@@ -351,6 +340,80 @@ onMounted(() => {
         </section>
 
 
+        <!-- BALLOT RECEIPT EMAIL -->
+        <section
+          class="mb-8 w-full max-w-3xl rounded-xl bg-[#eff4ff] p-6 shadow-sm"
+        >
+
+          <div class="flex flex-col items-start gap-4 sm:flex-row">
+
+            <div
+              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#d3e4fe] text-[#4000c6]"
+            >
+              <span class="material-symbols-outlined text-[24px]">
+                mark_email_read
+              </span>
+            </div>
+
+
+            <div class="flex-1">
+
+              <div
+                class="mb-1 flex flex-wrap items-center justify-between gap-1"
+              >
+
+                <h3 class="text-base font-semibold">
+                  Lupa Mengunduh Tanda Terima?
+                </h3>
+
+                <span
+                  class="rounded bg-[#e6deff] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#1b0062]"
+                >
+                  Terkirim Otomatis
+                </span>
+
+              </div>
+
+
+              <p
+                class="mb-3 text-sm leading-relaxed text-[#484456]"
+              >
+                Bukti stempel suara digital
+                <span class="font-mono font-medium text-[#0b1c30]">
+                  (Ballot Receipt Cryptographic Hash)
+                </span>
+                telah dikirimkan ke alamat email resmi kampus Anda:
+
+                <span class="font-mono font-semibold text-[#4000c6]">
+                  a***@mhs.kampus.ac.id
+                </span>
+
+                sebagai arsip digital mandiri.
+              </p>
+
+
+              <div
+                class="flex items-center gap-2 text-sm font-medium text-red-600"
+              >
+
+                <span class="material-symbols-outlined text-[16px]">
+                  warning
+                </span>
+
+                <span>
+                  Penting: Jangan pernah membagikan token hash audit
+                  atau tanda terima rahasia ini kepada pihak manapun.
+                </span>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
         <!-- NAVIGATION -->
         <div
           class="mb-12 flex w-full max-w-3xl flex-col items-center justify-center gap-3 sm:flex-row"
@@ -375,22 +438,22 @@ onMounted(() => {
         <!-- STUDENT PORTAL -->
         <div class="mb-12 text-center">
 
-          <NuxtLink
-            to="/voter/login"
+          <a
+            href="#"
             class="group inline-flex items-center gap-1 text-sm font-medium text-[#4000c6] transition-colors hover:text-[#4600d7]"
           >
 
             <span>
-              Masuk Kembali ke Login Pemilih
+              Masuk Kembali ke Portal Mahasiswa
             </span>
 
             <span
               class="material-symbols-outlined text-[16px] transition-transform group-hover:translate-x-0.5"
             >
-              arrow_forward
+              open_in_new
             </span>
 
-          </NuxtLink>
+          </a>
 
         </div>
 

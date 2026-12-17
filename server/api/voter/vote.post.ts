@@ -1,7 +1,6 @@
 import { getAdminFirestore } from '../../utils/firebaseAdmin'
 import {
   getVoterSessionFromCookie,
-  getVoterSessionSecret,
   setVoterSessionCookie,
   validateCsrfToken,
   type VoterSessionPayload
@@ -89,7 +88,7 @@ export default defineEventHandler(async (event) => {
   const candidateRef = db.collection('candidate_participations').doc(candidateId)
   const electionRef = db.collection('elections').doc(activeElectionId)
 
-  const sessionSecret = getVoterSessionSecret()
+  const sessionSecret = process.env.VOTER_SESSION_SECRET || 'a-voting-dev-secret-key-minimum-32-chars-for-local-testing-only'
 
   try {
     const transactionResult = await db.runTransaction(async (transaction) => {
@@ -154,12 +153,28 @@ export default defineEventHandler(async (event) => {
         }
       }
 
-      // c. Pencegahan Double Voting (409 Conflict)
+      // c. Penanganan Idempoten: Cek Apakah Pemilih Sudah Memilih
       if (dptData.hasVoted === true) {
-        throw createError({
-          statusCode: 409,
-          statusMessage: 'Anda sudah menggunakan hak pilih pada pemilihan ini.'
-        })
+        // Pemulihan Permintaan Idempoten:
+        // Jika suara sudah tercatat, kembalikan tanda terima yang ada TANPA mencatat suara kedua
+        // dan TANPA menambah counter apa pun!
+        const existingToken = typeof dptData.voterReceiptToken === 'string' ? dptData.voterReceiptToken.trim() : ''
+        if (!existingToken) {
+          console.error('[AUDIT_INTEGRITY] Anomali data terdeteksi: Dokumen DPT bertanda hasVoted=true namun voterReceiptToken kosong.')
+          throw createError({
+            statusCode: 409,
+            statusMessage: 'Status hak suara Anda telah tercatat sebelumnya, namun bukti tanda terima mengalami inkonsistensi data. Silakan hubungi Panitia Pemilihan (KPU-M).'
+          })
+        }
+
+        console.info('[API /api/voter/vote] Permintaan idempoten terdeteksi. Mengembalikan tanda terima yang sudah ada.')
+        return {
+          alreadyVoted: true,
+          receiptToken: existingToken,
+          votedAt: dptData.votedAt || new Date().toISOString(),
+          electionId: session.electionId,
+          electionName: session.electionName
+        }
       }
 
       // d. Validasi Keabsahan Kandidat pada Database Firestore

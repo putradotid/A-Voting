@@ -247,13 +247,13 @@ async function handleLogin() {
               </form>
 
               <div class="flex flex-col items-center text-center mt-7 gap-2">
-                <p class="text-xs text-slate-500">
-                  Butuh bantuan login? Hubungi Sekretariat Panitia PEMIRA Universitas Amikom Purwokerto.
-                </p>
+                <a href="#helpdesk" class="text-xs font-medium text-[#582be8] hover:underline">
+                  Butuh bantuan login? Hubungi Panitia PEMIRA
+                </a>
 
-                <NuxtLink to="/admin/login" class="text-xs font-medium text-[#582be8] hover:underline transition-colors">
+                <a href="#admin" class="text-xs text-slate-500 hover:text-[#582be8] transition-colors">
                   Login sebagai Admin / Panitia
-                </NuxtLink>
+                </a>
               </div>
 
               <div class="mt-8 bg-purple-50 border border-purple-100 rounded-xl p-3.5 flex items-start gap-3">

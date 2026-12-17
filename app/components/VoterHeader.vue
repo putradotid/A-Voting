@@ -17,7 +17,7 @@ const { voter, logout } = useVoterSession()
       <!-- Brand -->
       <div class="flex items-center gap-6">
         <NuxtLink
-          :to="voter?.hasVoted ? '/voter/receipt' : '/voter/pre-voting'"
+          to="/voter"
           class="flex items-center gap-2"
         >
           <img

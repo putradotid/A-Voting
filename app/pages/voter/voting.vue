@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useVoterSession } from '~/composables/useVoterSession'
 
 definePageMeta({
@@ -23,7 +23,6 @@ interface CandidatePerson {
 interface Candidate {
   id: string
   number: string
-  type: 'pair' | 'single'
   title: string
   fullName: string
   facultyBadge: string
@@ -36,56 +35,17 @@ interface Candidate {
   programKerja: ProgramKerjaItem[]
 }
 
-interface ActiveElectionMeta {
-  id: string
-  name: string
-  startDate: string
-  endDate: string
-  status: string
-}
-
 // State Pasangan Calon Resmi dari Server (Tanpa Mockup Fallback)
 const serverCandidates = ref<Candidate[]>([])
-const electionMeta = ref<ActiveElectionMeta | null>(null)
 const loadingCandidates = ref(true)
 const candidateLoadError = ref<string | null>(null)
-
-const displayElectionId = computed(() => electionMeta.value?.id || voter.value?.electionId || 'PEMIRA')
-const displayElectionName = computed(() => electionMeta.value?.name || voter.value?.electionName || 'Pemilihan Raya Mahasiswa')
-const hasPairCandidate = computed(() => activeCandidates.value.some(c => c.type !== 'single'))
-
-const nowTick = ref(Date.now())
-let countdownTimer: ReturnType<typeof setInterval> | null = null
-
-const countdownText = computed(() => {
-  const rawEnd = electionMeta.value?.endDate
-  if (!rawEnd) return 'Sesuai Jadwal Panitia'
-  const normalizedEnd = /^\d{4}-\d{2}-\d{2}$/.test(rawEnd) ? `${rawEnd}T23:59:59` : rawEnd
-  const endMs = new Date(normalizedEnd).getTime()
-  if (Number.isNaN(endMs)) return 'Sesuai Jadwal Panitia'
-  const diffMs = endMs - nowTick.value
-  if (diffMs <= 0) return 'Periode Berakhir'
-  const totalSeconds = Math.floor(diffMs / 1000)
-  const days = Math.floor(totalSeconds / 86400)
-  const hours = Math.floor((totalSeconds % 86400) / 3600)
-  const minutes = Math.floor((totalSeconds % 3600) / 60)
-  const seconds = totalSeconds % 60
-  const pad = (n: number) => String(n).padStart(2, '0')
-  if (days > 0) {
-    return `${days} Hari ${pad(hours)} Jam ${pad(minutes)} Menit ${pad(seconds)} Detik`
-  }
-  return `${pad(hours)} Jam ${pad(minutes)} Menit ${pad(seconds)} Detik`
-})
 
 async function fetchCandidates() {
   loadingCandidates.value = true
   candidateLoadError.value = null
   selectedCandidateId.value = null
   try {
-    const res = await $fetch<{ success: boolean; electionId?: string; election?: ActiveElectionMeta; candidates: Candidate[] }>('/api/voter/candidates')
-    if (res.election) {
-      electionMeta.value = res.election
-    }
+    const res = await $fetch<{ success: boolean; candidates: Candidate[] }>('/api/voter/candidates')
     if (res.success && Array.isArray(res.candidates)) {
       serverCandidates.value = res.candidates
     } else {
@@ -102,16 +62,6 @@ async function fetchCandidates() {
 
 onMounted(() => {
   fetchCandidates()
-  countdownTimer = setInterval(() => {
-    nowTick.value = Date.now()
-  }, 1000)
-})
-
-onUnmounted(() => {
-  if (countdownTimer) {
-    clearInterval(countdownTimer)
-    countdownTimer = null
-  }
 })
 
 // Hanya menggunakan kandidat yang terverifikasi dari server
@@ -353,8 +303,8 @@ async function handleConfirmVote() {
                 SESI AKTIF
               </span>
 
-              <span class="text-sm text-slate-500 font-mono">
-                #{{ displayElectionId }}
+              <span class="text-sm text-slate-500">
+                #PEMIRA-2026-A8
               </span>
             </div>
 
@@ -363,7 +313,7 @@ async function handleConfirmVote() {
             </h2>
 
             <p class="mt-1 text-slate-600">
-              {{ displayElectionName }}
+              Pemilihan Raya Presiden & Wakil Presiden BEM 2026
             </p>
           </div>
 
@@ -373,7 +323,7 @@ async function handleConfirmVote() {
             </p>
 
             <p class="text-2xl font-bold text-purple-700">
-              {{ countdownText }}
+              04 Jam 24 Menit 50 Detik
             </p>
 
             <p class="text-xs text-slate-500">
@@ -415,11 +365,11 @@ async function handleConfirmVote() {
 
         <div class="mb-6">
           <h2 class="text-xl font-bold">
-            {{ hasPairCandidate ? 'Pasangan Calon Ketua & Wakil Ketua' : 'Daftar Calon Terverifikasi' }}
+            Pasangan Calon Ketua &amp; Wakil Ketua BEM
           </h2>
 
           <p class="mt-1 text-sm text-slate-500">
-            Pilih salah satu kandidat resmi pada agenda pemilihan ini.
+            Pilih salah satu pasangan calon berikut.
           </p>
         </div>
 
@@ -545,7 +495,7 @@ async function handleConfirmVote() {
               <div class="space-y-2">
                 <div class="rounded-xl bg-slate-50 p-3 border border-slate-100">
                   <p class="text-[10px] font-bold uppercase text-[#582be8]">
-                    {{ candidate.type === 'single' ? 'Calon Ketua' : 'Calon Ketua BEM' }}
+                    Calon Ketua BEM
                   </p>
                   <p class="mt-1 text-sm font-bold text-slate-800">
                     {{ candidate.ketua.name }}
@@ -554,10 +504,7 @@ async function handleConfirmVote() {
                     NIM {{ candidate.ketua.nim }} • {{ candidate.ketua.prodi }}
                   </p>
                 </div>
-                <div
-                  v-if="candidate.type !== 'single'"
-                  class="rounded-xl bg-slate-50 p-3 border border-slate-100"
-                >
+                <div class="rounded-xl bg-slate-50 p-3 border border-slate-100">
                   <p class="text-[10px] font-bold uppercase text-purple-700">
                     Calon Wakil Ketua BEM
                   </p>
@@ -833,7 +780,7 @@ async function handleConfirmVote() {
                     Visi &amp; Misi Paslon {{ activeVisiMisiCandidate.number }}
                   </h3>
                   <p class="text-xs text-slate-500">
-                    {{ activeVisiMisiCandidate.facultyBadge }} • {{ displayElectionName }}
+                    {{ activeVisiMisiCandidate.facultyBadge }} • Pemilihan Raya BEM 2026
                   </p>
                 </div>
               </div>
@@ -870,23 +817,13 @@ async function handleConfirmVote() {
               </div>
 
               <!-- Profil Calon Ketua & Wakil Ketua -->
-              <div
-                :class="[
-                  'grid grid-cols-1 gap-3',
-                  activeVisiMisiCandidate.type !== 'single' ? 'sm:grid-cols-2' : ''
-                ]"
-              >
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-100">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-[#582be8]">
-                    {{ activeVisiMisiCandidate.type === 'single' ? 'Calon Ketua' : 'Calon Ketua BEM' }}
-                  </span>
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-[#582be8]">Calon Ketua BEM</span>
                   <p class="mt-1 text-sm font-bold text-slate-800">{{ activeVisiMisiCandidate.ketua.name }}</p>
                   <p class="text-xs text-slate-500 mt-0.5">NIM {{ activeVisiMisiCandidate.ketua.nim }} • {{ activeVisiMisiCandidate.ketua.prodi }}</p>
                 </div>
-                <div
-                  v-if="activeVisiMisiCandidate.type !== 'single'"
-                  class="rounded-xl bg-slate-50 p-3.5 border border-slate-100"
-                >
+                <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-100">
                   <span class="text-[10px] font-bold uppercase tracking-wider text-purple-700">Calon Wakil Ketua BEM</span>
                   <p class="mt-1 text-sm font-bold text-slate-800">{{ activeVisiMisiCandidate.wakil.name }}</p>
                   <p class="text-xs text-slate-500 mt-0.5">NIM {{ activeVisiMisiCandidate.wakil.nim }} • {{ activeVisiMisiCandidate.wakil.prodi }}</p>
