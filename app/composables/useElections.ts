@@ -9,6 +9,16 @@ import {
   type DocumentData
 } from 'firebase/firestore'
 
+export interface DeleteElectionPreview {
+  electionId: string
+  title: string
+  status: string
+  dptCount: number
+  candidateCount: number
+  votesCount: number
+  isActiveInPortal: boolean
+}
+
 export type ElectionStatus = 'Draft' | 'Terjadwal' | 'Berlangsung' | 'Selesai'
 
 export interface Election {
@@ -681,53 +691,113 @@ export const useElections = () => {
     return { success: true, message: 'Pemilihan berhasil diperbarui.', data: updated }
   }
 
-  async function deleteElection(id: string): Promise<{ success: boolean; message: string }> {
-    const election = getElectionById(id)
-    if (!election) {
-      return { success: false, message: 'Pemilihan tidak ditemukan.' }
+  async function getAdminBearerToken(): Promise<string> {
+    const { user, waitUntilReady } = useAdminAuth()
+    await waitUntilReady()
+    const currentUser = user.value
+    if (!currentUser) {
+      throw new Error('Sesi admin tidak ditemukan. Silakan login ulang terlebih dahulu.')
+    }
+    const token = await currentUser.getIdToken()
+    if (!token) {
+      throw new Error('Token autentikasi admin tidak tersedia.')
+    }
+    return token
+  }
+
+  function extractDeleteApiError(err: any, fallback: string): string {
+    return (
+      err?.data?.statusMessage ||
+      err?.data?.message ||
+      err?.statusMessage ||
+      err?.message ||
+      fallback
+    )
+  }
+
+  async function previewDeleteElection(
+    id: string
+  ): Promise<{ success: boolean; data?: DeleteElectionPreview; message?: string }> {
+    const electionId = String(id || '').trim()
+    if (!electionId) {
+      return { success: false, message: 'ID pemilihan tidak valid.' }
     }
 
-    if (election.status !== 'Draft') {
+    try {
+      const token = await getAdminBearerToken()
+      const data = await $fetch<DeleteElectionPreview>('/api/admin/delete-election', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`
+        },
+        body: {
+          electionId,
+          mode: 'preview'
+        }
+      })
+
+      return { success: true, data }
+    } catch (err: any) {
+      console.error('[useElections] Gagal memuat preview penghapusan pemilihan:', err)
       return {
         success: false,
-        message: `Pemilihan berstatus "${election.status}" tidak dapat dihapus. Hanya pemilihan berstatus Draft yang dapat dihapus.`
+        message: extractDeleteApiError(err, 'Gagal memuat rincian data pemilihan.')
       }
     }
+  }
 
-    const db = getDb()
-    if (db) {
-      try {
-        const docRef = doc(db, 'elections', id)
-        await deleteDoc(docRef)
-      } catch (err: any) {
-        console.error('[useElections] Gagal menghapus draft pemilihan dari Firestore:', err)
-        const msg = err.code === 'permission-denied'
-          ? 'Gagal menghapus dari Firestore: Akses ditolak (Permission Denied).'
-          : (err.message || 'Terjadi kesalahan saat menghapus draft pemilihan.')
-        return { success: false, message: msg }
+  async function deleteElection(
+    id: string,
+    confirmText = 'HAPUS'
+  ): Promise<{ success: boolean; message: string; clearedActivePortal?: boolean }> {
+    const electionId = String(id || '').trim()
+    if (!electionId) {
+      return { success: false, message: 'ID pemilihan tidak valid.' }
+    }
+
+    const election = getElectionById(electionId)
+
+    try {
+      const token = await getAdminBearerToken()
+      const response = await $fetch<{
+        success: boolean
+        electionId: string
+        deleted: { dptCount: number; candidateCount: number; votesCount: number }
+        clearedActivePortal: boolean
+      }>('/api/admin/delete-election', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`
+        },
+        body: {
+          electionId,
+          mode: 'delete',
+          confirmText
+        }
+      })
+
+      const idx = elections.value.findIndex(e => e.id === electionId)
+      if (idx !== -1) {
+        elections.value.splice(idx, 1)
+      }
+
+      if (response?.clearedActivePortal || activeElectionId.value === electionId) {
+        activeElectionId.value = null
+      }
+
+      const label = election?.name || electionId
+      return {
+        success: true,
+        message: `Agenda pemilihan "${label}" berhasil dihapus permanen.`,
+        clearedActivePortal: Boolean(response?.clearedActivePortal)
+      }
+    } catch (err: any) {
+      console.error('[useElections] Gagal menghapus pemilihan:', err)
+      return {
+        success: false,
+        message: extractDeleteApiError(err, 'Terjadi kesalahan saat menghapus pemilihan.')
       }
     }
-
-    const idx = elections.value.findIndex(e => e.id === id)
-    if (idx !== -1) {
-      elections.value.splice(idx, 1)
-    }
-
-    // Clear active status if this was the active election
-    if (activeElectionId.value === id) {
-      activeElectionId.value = null
-      if (db) {
-        try {
-          const docRef = doc(db, 'system_settings', 'active_election')
-          await setDoc(docRef, {
-            activeElectionId: null,
-            updatedAt: new Date().toISOString()
-          }, { merge: true })
-        } catch {}
-      }
-    }
-
-    return { success: true, message: `Draft pemilihan "${election.name}" berhasil dihapus.` }
   }
 
   return {
@@ -748,6 +818,7 @@ export const useElections = () => {
     generateElectionId,
     addElection,
     updateElection,
+    previewDeleteElection,
     deleteElection
   }
 }

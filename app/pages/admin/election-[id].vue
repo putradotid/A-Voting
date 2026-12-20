@@ -1055,11 +1055,17 @@ function promptDeleteDraft() {
   showDeleteDraftModal.value = true
 }
 
-function confirmDeleteDraft() {
+async function handleElectionDeleted(payload: { electionId: string; message: string; clearedActivePortal: boolean }) {
+  showDeleteDraftModal.value = false
+  triggerToast(payload.message || 'Agenda pemilihan berhasil dihapus.')
+  await router.push('/admin/elections')
+}
+
+async function confirmDeleteDraft() {
   if (!currentElection.value) return
   const idToDelete = currentElection.value.id
   const nameToDelete = currentElection.value.name
-  const res = deleteElection(idToDelete)
+  const res = await deleteElection(idToDelete)
   if (!res.success) {
     deleteDraftError.value = res.message
     triggerToast(`Gagal: ${res.message}`)
@@ -1067,7 +1073,7 @@ function confirmDeleteDraft() {
   }
   showDeleteDraftModal.value = false
   triggerToast(res.message || `Draft pemilihan "${nameToDelete}" berhasil dihapus.`)
-  router.push('/admin/elections')
+  await router.push('/admin/elections')
 }
 
 const showCloseElectionModal = ref(false)
@@ -1209,6 +1215,18 @@ async function confirmCloseElection() {
         >
           <span class="material-symbols-outlined text-[16px] text-slate-500">edit</span>
           <span>Edit Agenda</span>
+        </button>
+
+        <button
+          type="button"
+          @click="promptDeleteDraft"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-red-600 bg-white border border-red-200 rounded-xl hover:bg-red-50 hover:text-red-700 shadow-sm transition cursor-pointer"
+          title="Hapus Pemilihan"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+          <span>Hapus</span>
         </button>
 
         <NuxtLink
@@ -2633,15 +2651,16 @@ async function confirmCloseElection() {
         </p>
 
         <div class="flex flex-wrap items-center gap-3 pt-2">
-          <!-- Tombol Hapus Draft: Hanya tampil jika status Draft -->
+          <!-- Tombol Hapus Pemilihan: Berlaku untuk seluruh status dengan modal rincian data -->
           <button
-            v-if="currentElection.status === 'Draft'"
             type="button"
             @click="promptDeleteDraft"
             class="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-sm shadow-red-600/25 transition inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <span class="material-symbols-outlined text-[16px]">delete</span>
-            Hapus Draft Pemilihan
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            {{ currentElection.status === 'Draft' ? 'Hapus Draft Pemilihan' : 'Hapus Pemilihan' }}
           </button>
 
           <!-- Tombol Tutup Pemilihan: Hanya tampil jika status Berlangsung -->
@@ -3958,49 +3977,13 @@ async function confirmCloseElection() {
     </Teleport>
 
     <!-- ══════════════════════════════════════════════════════════════════
-         MODAL: KONFIRMASI HAPUS DRAFT PEMILIHAN
+         MODAL: KONFIRMASI HAPUS AGENDA PEMILIHAN
     ═══════════════════════════════════════════════════════════════════ -->
-    <Teleport to="body">
-      <Transition name="modal-fade">
-        <div v-if="showDeleteDraftModal && currentElection" class="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" @click="showDeleteDraftModal = false"></div>
-
-          <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md border border-slate-200 overflow-hidden">
-            <div class="p-6 text-center">
-              <div class="w-14 h-14 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4">
-                <span class="material-symbols-outlined text-[30px]">delete_forever</span>
-              </div>
-
-              <h3 class="text-base font-bold text-slate-900">Hapus Draft Pemilihan?</h3>
-              <p class="text-xs text-slate-500 mt-2 leading-relaxed">
-                Apakah Anda yakin ingin menghapus draft agenda <strong class="text-slate-900">{{ currentElection.name }}</strong> (<span class="font-mono text-slate-700 font-semibold">#{{ currentElection.id }}</span>)? Tindakan ini bersifat permanen dan data pemilihan akan dihapus dari sistem.
-              </p>
-
-              <div v-if="deleteDraftError" class="mt-3 p-3 bg-red-50 rounded-xl border border-red-200 text-xs text-red-700 text-left">
-                {{ deleteDraftError }}
-              </div>
-            </div>
-
-            <div class="px-6 pb-6 flex items-center gap-3">
-              <button
-                type="button"
-                @click="showDeleteDraftModal = false"
-                class="flex-1 px-4 py-2.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                @click="confirmDeleteDraft"
-                class="flex-1 px-4 py-2.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-md shadow-red-600/25 transition cursor-pointer"
-              >
-                Ya, Hapus Draft
-              </button>
-            </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
+    <DeleteElectionModal
+      v-model="showDeleteDraftModal"
+      :election="currentElection ? { id: currentElection.id, name: currentElection.name, status: currentElection.status } : null"
+      @deleted="handleElectionDeleted"
+    />
 
     <!-- ══════════════════════════════════════════════════════════════════
          MODAL: KONFIRMASI TUTUP PEMILIHAN (SELESAI)
