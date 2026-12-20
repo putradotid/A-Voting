@@ -51,12 +51,10 @@ function getCandidateParticipationsList(candidateId: string) {
 // ─── Master Daftar Pemilihan (Mapping Referensi) ─────────────────────
 const electionsList = [
   { id: 'all', name: 'Semua Agenda Pemilihan', shortName: 'Semua Agenda', code: 'ALL-ELECTIONS' },
-  { id: 'PEM-2025-01', name: 'Pemilihan Raya Ketua & Wakil BEM 2025', shortName: 'BEM 2025', code: 'PEMIRA-BEM-2025' },
-  { id: 'PEM-2025-02', name: 'DPM Fakultas Teknik 2025', shortName: 'DPM FT 2025', code: 'PEMIRA-DPMFT-2025' },
-  { id: 'PEM-2025-03', name: 'HMIF Informatika 2025', shortName: 'HMIF 2025', code: 'PEMIRA-HMIF-2025' },
-  { id: 'PEM-2025-04', name: 'HMM Manajemen 2025', shortName: 'HMM 2025', code: 'PEMIRA-HMM-2025' },
-  { id: 'PEM-2024-09', name: 'BEM Fakultas Hukum 2024/2025', shortName: 'BEM FH 2024', code: 'PEMIRA-BEMFH-2024' },
-  { id: 'PEM-2025-05', name: 'BEM Fakultas Ekonomika & Bisnis 2025', shortName: 'BEM FEB 2025', code: 'PEMIRA-BEMFEB-2025' }
+  { id: 'BEM', name: 'BEM', shortName: 'BEM', code: 'BEM' },
+  { id: 'HMPS', name: 'HMPS', shortName: 'HMPS', code: 'HMPS' },
+  { id: 'Intermedia', name: 'Intermedia', shortName: 'Intermedia', code: 'Intermedia' },
+  { id: 'Olahraga', name: 'Olahraga', shortName: 'Olahraga', code: 'Olahraga' }
 ]
 
 function getElectionName(electionId: string): string {
@@ -1207,7 +1205,7 @@ async function confirmDeleteCandidate() {
                 >
                   <option value="none">Simpan sebagai Master Data Saja (Tanpa terikat Pemilihan)</option>
                   <option v-for="e in electionsList.filter(x => x.id !== 'all')" :key="e.id" :value="e.id">
-                    {{ e.name }} ({{ e.id }})
+                    {{ e.name }}
                   </option>
                 </select>
                 <p class="text-[10px] text-slate-400 mt-1">
@@ -1306,11 +1304,11 @@ async function confirmDeleteCandidate() {
                 </div>
 
                 <div>
-                  <label class="block font-semibold text-slate-700 mb-1">Partai / Koalisi / Departemen</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Departemen / Jurusan</label>
                   <input
                     v-model="candidateForm.coalition"
                     type="text"
-                    placeholder="Departemen TI / Koalisi Mahasiswa"
+                    placeholder="Contoh: Informatika"
                     class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-[#582be8] outline-none"
                   />
                 </div>
@@ -1333,18 +1331,11 @@ async function confirmDeleteCandidate() {
 
                 <div>
                   <label class="block font-semibold text-slate-700 mb-1">Warna Representasi Calon</label>
-                  <div class="flex items-center gap-2">
-                    <input
-                      v-model="candidateForm.color"
-                      type="color"
-                      class="h-9 w-12 rounded-lg border border-slate-200 cursor-pointer p-0.5"
-                    />
-                    <input
-                      v-model="candidateForm.color"
-                      type="text"
-                      class="flex-1 px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs outline-none"
-                    />
-                  </div>
+                  <input
+                    v-model="candidateForm.color"
+                    type="color"
+                    class="h-10 w-16 rounded-xl border border-slate-200 bg-white cursor-pointer p-1"
+                  />
                 </div>
               </div>
 
