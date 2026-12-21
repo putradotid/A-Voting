@@ -52,6 +52,9 @@ const {
 const isClientReady = ref(false)
 const nowMs = ref<number>(Date.now())
 
+// State Mobile Sidebar Drawer (dibagikan dengan AdminSidebar.vue)
+const isMobileSidebarOpen = useState<boolean>('admin-mobile-sidebar-open', () => false)
+
 // State Notifikasi Popover
 const isNotifOpen = ref(false)
 const activeNotifTab = ref<'warnings' | 'votes'>('warnings')
@@ -204,9 +207,20 @@ function parseFirestoreTimestampMs(val: any): number | null {
 
 function toggleNotifPopover() {
   isNotifOpen.value = !isNotifOpen.value
-  if (isNotifOpen.value && activeNotifTab.value === 'votes') {
-    unreadLiveVotes.value = 0
+  if (isNotifOpen.value) {
+    isMobileSidebarOpen.value = false
+    if (activeNotifTab.value === 'votes') {
+      unreadLiveVotes.value = 0
+    }
   }
+}
+
+function toggleMobileSidebar() {
+  const nextState = !isMobileSidebarOpen.value
+  if (nextState) {
+    closeNotifPopover()
+  }
+  isMobileSidebarOpen.value = nextState
 }
 
 function selectNotifTab(tab: 'warnings' | 'votes') {
@@ -369,6 +383,12 @@ function setupActiveDptListener(electionId: string | null | undefined) {
   }
 }
 
+watch(isMobileSidebarOpen, (open) => {
+  if (open) {
+    closeNotifPopover()
+  }
+})
+
 watch(
   () => route.fullPath,
   () => {
@@ -433,6 +453,7 @@ onUnmounted(() => {
 
 const handleLogout = async () => {
   if (isLogoutDisabled.value) return
+  isMobileSidebarOpen.value = false
   closeNotifPopover()
   cleanupElectionsListener()
   cleanupActiveDptListener()
@@ -472,26 +493,52 @@ const isLogoutDisabled = computed(() => {
     class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm"
   >
     <div
-      class="px-4 sm:px-6 py-3 flex items-center justify-between"
+      class="px-3 sm:px-6 py-3 flex items-center justify-between gap-2"
     >
       <!-- Brand -->
-      <div class="flex items-center gap-4 lg:gap-6">
-        <NuxtLink to="/admin/dashboard" class="flex items-center gap-2.5">
+      <div class="flex items-center gap-1.5 sm:gap-4 lg:gap-6 min-w-0">
+        <!-- Mobile Menu Button -->
+        <button
+          type="button"
+          @click="toggleMobileSidebar"
+          :aria-expanded="isMobileSidebarOpen"
+          aria-controls="admin-mobile-sidebar"
+          aria-label="Buka menu navigasi"
+          title="Menu"
+          class="md:hidden inline-flex items-center justify-center w-9 h-9 -ml-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition shrink-0 cursor-pointer"
+        >
+          <svg
+            class="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M4 6h16M4 12h16M4 18h16"
+            />
+          </svg>
+        </button>
+
+        <NuxtLink to="/admin/dashboard" class="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <img
             src="/A-voting%20logo.png"
             alt="A-Vote Logo"
-            class="w-9 h-9 object-contain shrink-0"
+            class="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0"
           />
 
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 min-w-0">
             <span
-              class="text-xl font-bold tracking-tight text-[#582be8]"
+              class="text-lg sm:text-xl font-bold tracking-tight text-[#582be8] whitespace-nowrap"
             >
               A-Vote
             </span>
 
             <span
-              class="text-xs px-2 py-0.5 rounded-md font-semibold bg-purple-50 text-purple-700 border border-purple-200"
+              class="hidden sm:inline-flex text-xs px-2 py-0.5 rounded-md font-semibold bg-purple-50 text-purple-700 border border-purple-200"
             >
               Admin
             </span>
@@ -542,7 +589,7 @@ const isLogoutDisabled = computed(() => {
       </div>
 
       <!-- User -->
-      <div class="flex items-center gap-3 sm:gap-4">
+      <div class="flex items-center gap-2 sm:gap-4 shrink-0">
         <!-- Notification Popover Container -->
         <div ref="notifContainerRef" class="relative">
           <button
