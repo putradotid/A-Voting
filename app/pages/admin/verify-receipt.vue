@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount, onUnmounted } from 'vue'
 import { useAdminAuth } from '~/composables/useAdminAuth'
 import { useElections } from '~/composables/useElections'
 
@@ -9,16 +9,10 @@ definePageMeta({
 })
 
 const { user } = useAdminAuth()
-const { elections, fetchElections } = useElections()
+const { elections, activeElectionId, fetchElections, fetchActiveElection } = useElections()
 
-// ─── Scanner & Verifikasi Resi State ─────────────────────────────────────────
-const scannerMode = ref<'camera' | 'manual'>('camera')
-const manualReceiptInput = ref('')
-const selectedElectionId = ref<string>('')
-const isScanning = ref(false)
-const isVerifying = ref(false)
-const scannerError = ref<string | null>(null)
-let html5QrCodeInstance: any = null
+// ─── Types ───────────────────────────────────────────────────────────────────
+type VerificationOutcome = 'valid' | 'not_found' | 'invalid_format' | 'error'
 
 interface VerificationResponseData {
   electionId: string
@@ -32,71 +26,776 @@ interface VerificationResponseData {
 interface VerificationResult {
   checked: boolean
   valid: boolean
+  outcome: VerificationOutcome
   message?: string
+  rawPreview?: string
+  checkedElectionId?: string
   data?: VerificationResponseData
 }
 
+interface ParsedReceiptToken {
+  ok: boolean
+  token?: string
+  reason?: string
+  preview?: string
+}
+
+// ─── Scanner & Verifikasi Resi State ─────────────────────────────────────────
+const scannerMode = ref<'camera' | 'manual'>('camera')
+const manualReceiptInput = ref('')
+// Default '' = Semua Agenda Pemilihan agar seluruh resi sah lintas agenda langsung terbaca
+const selectedElectionId = ref<string>('')
+
+const isScanning = ref(false)
+const isStartingCamera = ref(false)
+const isProcessingImage = ref(false)
+const isVerifying = ref(false)
+const isScanLocked = ref(false)
+
+const scannerError = ref<string | null>(null)
+const scannerErrorCode = ref<string | null>(null)
+const activeCameraLabel = ref<string | null>(null)
+const lastCheckedToken = ref<string>('')
 const verificationResult = ref<VerificationResult | null>(null)
 
-async function startCameraScanner() {
-  if (!import.meta.client) return
-  scannerError.value = null
+const videoRef = ref<HTMLVideoElement | null>(null)
+const fileInputRef = ref<HTMLInputElement | null>(null)
 
-  try {
-    const { Html5Qrcode } = await import('html5-qrcode')
-    if (!html5QrCodeInstance) {
-      html5QrCodeInstance = new Html5Qrcode('qr-reader-container')
-    }
+// ─── Internal Runtime Handles (Zero Vue Reactivity Overhead) ─────────────────
+let activeMediaStream: MediaStream | null = null
+let activeCameraSessionId = 0
+let scanLoopTimer: ReturnType<typeof setTimeout> | null = null
+let isComponentUnmounted = false
+let scanTickCount = 0
 
-    await html5QrCodeInstance.start(
-      { facingMode: 'environment' },
-      {
-        fps: 10,
-        qrbox: { width: 250, height: 250 }
-      },
-      async (decodedText: string) => {
-        // Berhasil memindai QR code
-        manualReceiptInput.value = decodedText
-        await stopCameraScanner()
-        await verifyReceiptToken(decodedText)
-      },
-      () => {
-        // Frame scan failure diabaikan saat scanning
-      }
-    )
-    isScanning.value = true
-  } catch (err: any) {
-    console.error('[VerifyReceipt] Gagal memulai kamera scanner:', err)
-    scannerError.value = 'Tidak dapat mengakses perangkat kamera. Pastikan izin kamera telah diizinkan pada browser atau gunakan mode input teks manual.'
-    isScanning.value = false
-  }
+let scanCanvas: HTMLCanvasElement | null = null
+let flipCanvas: HTMLCanvasElement | null = null
+let invertCanvas: HTMLCanvasElement | null = null
+
+let nativeBarcodeDetector: any | null | undefined = undefined
+let html5FileDecoder: any | null = null
+let fileDecoderQueue: Promise<string | null> = Promise.resolve(null)
+
+// ─── Token Extraction & Normalization ────────────────────────────────────────
+const HEX_64_REGEX = /^[0-9a-f]{64}$/i
+const GENERAL_TOKEN_REGEX = /^[a-zA-Z0-9_-]{16,128}$/
+
+function truncateSafePreview(raw: string, maxLen = 64): string {
+  const compact = raw.replace(/\s+/g, ' ').trim()
+  if (compact.length <= maxLen) return compact
+  return `${compact.slice(0, maxLen)}...`
 }
 
-async function stopCameraScanner() {
-  if (html5QrCodeInstance && isScanning.value) {
+function normalizeCandidateToken(candidate: string): string | null {
+  const cleaned = candidate.replace(/[\u200B-\u200D\uFEFF]/g, '').trim()
+  if (!cleaned) return null
+  if (HEX_64_REGEX.test(cleaned)) {
+    return cleaned.toLowerCase()
+  }
+  if (GENERAL_TOKEN_REGEX.test(cleaned)) {
+    return cleaned
+  }
+  return null
+}
+
+function extractReceiptToken(rawText: string, strictMode = true): ParsedReceiptToken {
+  const trimmed = String(rawText || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim()
+  if (!trimmed) {
+    return { ok: false, reason: 'Kode resi / isi QR Code kosong.' }
+  }
+
+  const preview = truncateSafePreview(trimmed)
+
+  // 1. Format utama A-Vote (receipt.vue): string hex HMAC-SHA256 64 karakter murni
+  if (HEX_64_REGEX.test(trimmed)) {
+    return { ok: true, token: trimmed.toLowerCase() }
+  }
+
+  // 2. Format JSON (mis. {"receiptToken":"..."} atau {"token":"..."} atau {"hash":"..."})
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
     try {
-      await html5QrCodeInstance.stop()
-      await html5QrCodeInstance.clear()
+      const parsed = JSON.parse(trimmed)
+      const jsonCandidate = parsed?.receiptToken || parsed?.voterReceiptToken || parsed?.token || parsed?.hash
+      if (typeof jsonCandidate === 'string') {
+        const normalized = normalizeCandidateToken(jsonCandidate)
+        if (normalized) {
+          return { ok: true, token: normalized }
+        }
+      }
+      return {
+        ok: false,
+        reason: 'Payload JSON pada QR Code tidak memiliki field token/hash resi yang sah.',
+        preview
+      }
     } catch {
-      // Abaikan error saat stop
+      // Lanjut ke pengecekan lain jika bukan JSON valid
     }
-    isScanning.value = false
+  }
+
+  // 3. Format URL atau query string berparameter (?token=... / ?hash=... / ?receiptToken=...)
+  if (/^https?:\/\//i.test(trimmed) || /(?:^|[?&])(?:receiptToken|token|hash)=/i.test(trimmed)) {
+    try {
+      if (/^https?:\/\//i.test(trimmed)) {
+        const url = new URL(trimmed)
+        const paramToken =
+          url.searchParams.get('receiptToken') ||
+          url.searchParams.get('token') ||
+          url.searchParams.get('hash')
+        if (paramToken) {
+          const normalized = normalizeCandidateToken(paramToken)
+          if (normalized) {
+            return { ok: true, token: normalized }
+          }
+        }
+      }
+    } catch {
+      // Abaikan parse error URL, lanjut ke regex query param
+    }
+
+    const match = trimmed.match(/(?:^|[?&])(?:receiptToken|token|hash)=([a-zA-Z0-9_-]+)/i)
+    if (match?.[1]) {
+      const normalized = normalizeCandidateToken(match[1])
+      if (normalized) {
+        return { ok: true, token: normalized }
+      }
+    }
+
+    if (strictMode) {
+      return {
+        ok: false,
+        reason: 'QR Code berisi tautan web umum tanpa parameter token atau hash resi suara.',
+        preview
+      }
+    }
+  }
+
+  // 4. Tolak konten QR standar non-resi (Wi-Fi, vCard, mailto, tel, kalimat berspasi)
+  if (/^(WIFI:|BEGIN:VCARD|mailto:|tel:|sms:)/i.test(trimmed) || /\s/.test(trimmed)) {
+    if (strictMode) {
+      return {
+        ok: false,
+        reason: 'Konten QR Code bukan format token bukti suara A-Vote.',
+        preview
+      }
+    }
+  }
+
+  // 5. Token alfanumerik kontigu umum (mis. token uji manual/legacy >= 16 karakter)
+  const generalNormalized = normalizeCandidateToken(trimmed)
+  if (generalNormalized) {
+    return { ok: true, token: generalNormalized }
+  }
+
+  if (!strictMode) {
+    // Pada input teks manual, izinkan pengujian karakter non-kosong ke endpoint agar bisa diuji valid/invalid-nya
+    return { ok: true, token: trimmed }
+  }
+
+  return {
+    ok: false,
+    reason: 'Format QR Code tidak sesuai struktur token resi PEMIRA (HMAC-SHA256 64 karakter heksadesimal).',
+    preview
   }
 }
 
-async function verifyReceiptToken(tokenToVerify?: string) {
-  const token = (tokenToVerify || manualReceiptInput.value).trim()
-  if (!token) {
-    scannerError.value = 'Silakan masukkan atau scan kode bukti suara (receipt token) terlebih dahulu.'
+// ─── Native BarcodeDetector + Html5Qrcode Image Fallback ─────────────────────
+async function getNativeBarcodeDetector(): Promise<any | null> {
+  if (nativeBarcodeDetector !== undefined) {
+    return nativeBarcodeDetector
+  }
+  if (!import.meta.client || typeof (window as any).BarcodeDetector === 'undefined') {
+    nativeBarcodeDetector = null
+    return null
+  }
+  try {
+    const DetectorCtor = (window as any).BarcodeDetector
+    if (typeof DetectorCtor.getSupportedFormats === 'function') {
+      const formats: string[] = await DetectorCtor.getSupportedFormats()
+      if (!formats.includes('qr_code')) {
+        nativeBarcodeDetector = null
+        return null
+      }
+    }
+    nativeBarcodeDetector = new DetectorCtor({ formats: ['qr_code'] })
+    return nativeBarcodeDetector
+  } catch {
+    nativeBarcodeDetector = null
+    return null
+  }
+}
+
+async function getHtml5FileDecoder(): Promise<any | null> {
+  if (html5FileDecoder) {
+    return html5FileDecoder
+  }
+  if (!import.meta.client) return null
+  const hostEl = document.getElementById('qr-file-decoder-host')
+  if (!hostEl) return null
+
+  const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import('html5-qrcode')
+  html5FileDecoder = new Html5Qrcode('qr-file-decoder-host', {
+    formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+    useBarCodeDetectorIfSupported: false,
+    verbose: false
+  })
+  return html5FileDecoder
+}
+
+function getOrCreateCanvas(current: HTMLCanvasElement | null, width: number, height: number): HTMLCanvasElement {
+  const canvas = current || document.createElement('canvas')
+  if (canvas.width !== width) canvas.width = width
+  if (canvas.height !== height) canvas.height = height
+  return canvas
+}
+
+function renderSourceToCanvas(
+  target: HTMLCanvasElement,
+  source: CanvasImageSource,
+  srcW: number,
+  srcH: number,
+  options: { flipX?: boolean; invert?: boolean; padding?: number } = {}
+) {
+  const padding = options.padding ?? 0
+  const drawW = target.width - padding * 2
+  const drawH = target.height - padding * 2
+  const ctx = target.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return
+
+  ctx.save()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, target.width, target.height)
+
+  if (options.invert && 'filter' in ctx) {
+    ctx.filter = 'invert(1)'
+  }
+  if (options.flipX) {
+    ctx.translate(target.width, 0)
+    ctx.scale(-1, 1)
+  }
+
+  ctx.drawImage(source, 0, 0, srcW, srcH, padding, padding, drawW, drawH)
+  ctx.restore()
+}
+
+function canvasToPngFile(canvas: HTMLCanvasElement): Promise<File | null> {
+  return new Promise((resolve) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          resolve(null)
+          return
+        }
+        resolve(new File([blob], 'qr-frame.jpg', { type: 'image/jpeg' }))
+      },
+      'image/jpeg',
+      0.92
+    )
+  })
+}
+
+function decodeCanvasViaFallback(canvas: HTMLCanvasElement): Promise<string | null> {
+  const run = async (): Promise<string | null> => {
+    if (isComponentUnmounted) return null
+    const decoder = await getHtml5FileDecoder()
+    if (!decoder) return null
+    const file = await canvasToPngFile(canvas)
+    if (!file) return null
+    try {
+      const text = await decoder.scanFile(file, false)
+      return text ? String(text) : null
+    } catch {
+      return null
+    }
+  }
+  const next = fileDecoderQueue.then(run, run)
+  fileDecoderQueue = next.catch(() => null)
+  return next
+}
+
+async function decodeFromVisualSource(
+  source: CanvasImageSource,
+  srcW: number,
+  srcH: number,
+  includeExtendedPasses: boolean
+): Promise<string | null> {
+  const maxDim = 1080
+  const scale = Math.min(1, maxDim / Math.max(srcW, srcH))
+  const drawW = Math.max(120, Math.round(srcW * scale))
+  const drawH = Math.max(120, Math.round(srcH * scale))
+  const padding = 24
+  const canvasW = drawW + padding * 2
+  const canvasH = drawH + padding * 2
+
+  scanCanvas = getOrCreateCanvas(scanCanvas, canvasW, canvasH)
+  renderSourceToCanvas(scanCanvas, source, srcW, srcH, { padding })
+
+  const detector = await getNativeBarcodeDetector()
+  if (detector) {
+    // Pass 1: Normal (0°, 90°, 180°, 270° otomatis oleh BarcodeDetector)
+    try {
+      const normalHits = await detector.detect(scanCanvas)
+      if (normalHits?.[0]?.rawValue) {
+        return String(normalHits[0].rawValue)
+      }
+    } catch {
+      // Lanjut pass berikutnya
+    }
+
+    // Pass 2: Flip horizontal (mengatasi mirror webcam/selfie)
+    flipCanvas = getOrCreateCanvas(flipCanvas, canvasW, canvasH)
+    renderSourceToCanvas(flipCanvas, source, srcW, srcH, { flipX: true, padding })
+    try {
+      const flipHits = await detector.detect(flipCanvas)
+      if (flipHits?.[0]?.rawValue) {
+        return String(flipHits[0].rawValue)
+      }
+    } catch {
+      // Lanjut pass berikutnya
+    }
+
+    // Pass 3 (berkala / saat upload): Inversi warna (dark mode invert)
+    if (includeExtendedPasses) {
+      invertCanvas = getOrCreateCanvas(invertCanvas, canvasW, canvasH)
+      renderSourceToCanvas(invertCanvas, source, srcW, srcH, { invert: true, padding })
+      try {
+        const invertHits = await detector.detect(invertCanvas)
+        if (invertHits?.[0]?.rawValue) {
+          return String(invertHits[0].rawValue)
+        }
+      } catch {
+        // Lanjut ke ZXing fallback
+      }
+    }
+  }
+
+  // Fallback ZXing (untuk Firefox/Safari atau saat BarcodeDetector tidak mendeteksi sudut tertentu)
+  if (!detector || includeExtendedPasses) {
+    const zxingNormal = await decodeCanvasViaFallback(scanCanvas)
+    if (zxingNormal) return zxingNormal
+
+    flipCanvas = getOrCreateCanvas(flipCanvas, canvasW, canvasH)
+    renderSourceToCanvas(flipCanvas, source, srcW, srcH, { flipX: true, padding })
+    const zxingFlip = await decodeCanvasViaFallback(flipCanvas)
+    if (zxingFlip) return zxingFlip
+
+    if (includeExtendedPasses) {
+      invertCanvas = getOrCreateCanvas(invertCanvas, canvasW, canvasH)
+      renderSourceToCanvas(invertCanvas, source, srcW, srcH, { invert: true, padding })
+      const zxingInvert = await decodeCanvasViaFallback(invertCanvas)
+      if (zxingInvert) return zxingInvert
+    }
+  }
+
+  return null
+}
+
+// ─── Camera Lifecycle & Error Handling ───────────────────────────────────────
+function clearScanLoopTimer() {
+  if (scanLoopTimer) {
+    clearTimeout(scanLoopTimer)
+    scanLoopTimer = null
+  }
+}
+
+function stopMediaStream(stream: MediaStream | null) {
+  if (!stream) return
+  for (const track of stream.getTracks()) {
+    try {
+      track.stop()
+    } catch {
+      // Abaikan error saat menghentikan track
+    }
+  }
+}
+
+function stopCameraScanner() {
+  activeCameraSessionId++
+  clearScanLoopTimer()
+  stopMediaStream(activeMediaStream)
+  activeMediaStream = null
+
+  if (videoRef.value) {
+    try {
+      videoRef.value.pause()
+      videoRef.value.srcObject = null
+    } catch {
+      // Abaikan error video reset
+    }
+  }
+
+  isScanning.value = false
+  isStartingCamera.value = false
+  activeCameraLabel.value = null
+}
+
+function formatCameraError(err: any): { code: string; message: string } {
+  const errName = String(err?.name || 'CameraError')
+  const rawMsg = String(err?.message || err || '')
+  const normalized = `${errName} ${rawMsg}`.toLowerCase()
+
+  if (
+    errName === 'NotAllowedError' ||
+    errName === 'PermissionDeniedError' ||
+    normalized.includes('permission denied') ||
+    normalized.includes('notallowederror')
+  ) {
+    return {
+      code: errName === 'CameraError' ? 'NotAllowedError' : errName,
+      message: 'Izin kamera ditolak oleh pengguna atau browser. Aktifkan izin kamera pada pengaturan situs browser, atau gunakan Unggah Gambar QR / mode Input Hash.'
+    }
+  }
+
+  if (
+    errName === 'NotFoundError' ||
+    errName === 'DevicesNotFoundError' ||
+    normalized.includes('requested device not found')
+  ) {
+    return {
+      code: errName === 'CameraError' ? 'NotFoundError' : errName,
+      message: 'Perangkat kamera tidak ditemukan pada HP atau komputer ini. Gunakan opsi Unggah Gambar QR atau Input Hash manual.'
+    }
+  }
+
+  if (
+    errName === 'NotReadableError' ||
+    errName === 'TrackStartError' ||
+    normalized.includes('could not start video source')
+  ) {
+    return {
+      code: errName === 'CameraError' ? 'NotReadableError' : errName,
+      message: 'Kamera sedang digunakan oleh aplikasi lain atau tidak bisa diakses sistem. Tutup aplikasi kamera lain lalu coba kembali.'
+    }
+  }
+
+  if (
+    errName === 'OverconstrainedError' ||
+    errName === 'ConstraintNotSatisfiedError'
+  ) {
+    return {
+      code: errName === 'CameraError' ? 'OverconstrainedError' : errName,
+      message: 'Resolusi atau mode kamera tidak kompatibel dengan perangkat ini, dan kamera cadangan juga gagal dimulai.'
+    }
+  }
+
+  if (errName === 'SecurityError' || normalized.includes('secure context') || normalized.includes('only secure origins')) {
+    return {
+      code: errName === 'CameraError' ? 'SecurityError' : errName,
+      message: 'Akses kamera diblokir karena koneksi tidak aman (wajib HTTPS atau localhost). Buka melalui HTTPS atau gunakan Unggah Gambar QR / Input Hash.'
+    }
+  }
+
+  if (errName === 'AbortError') {
+    return {
+      code: 'AbortError',
+      message: 'Inisialisasi kamera terhenti sebelum stream aktif. Silakan tekan Mulai Kamera Scanner kembali.'
+    }
+  }
+
+  return {
+    code: errName,
+    message: rawMsg
+      ? `Tidak dapat mengakses kamera (${rawMsg}). Gunakan Unggah Gambar QR atau mode Input Hash.`
+      : 'Tidak dapat mengakses perangkat kamera. Gunakan Unggah Gambar QR atau mode Input Hash.'
+  }
+}
+
+function isFallbackEligibleCameraError(err: any): boolean {
+  const name = String(err?.name || '')
+  return [
+    'OverconstrainedError',
+    'ConstraintNotSatisfiedError',
+    'NotFoundError',
+    'DevicesNotFoundError'
+  ].includes(name)
+}
+
+async function acquireCameraStreamWithFallback(): Promise<MediaStream> {
+  const candidateConstraints: MediaStreamConstraints[] = [
+    {
+      audio: false,
+      video: {
+        facingMode: 'environment',
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      }
+    },
+    {
+      audio: false,
+      video: { facingMode: 'environment' }
+    },
+    {
+      audio: false,
+      video: {
+        facingMode: 'user',
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      }
+    },
+    {
+      audio: false,
+      video: true
+    }
+  ]
+
+  let lastError: any = null
+  for (const constraints of candidateConstraints) {
+    try {
+      return await navigator.mediaDevices.getUserMedia(constraints)
+    } catch (err: any) {
+      lastError = err
+      if (!isFallbackEligibleCameraError(err)) {
+        throw err
+      }
+    }
+  }
+
+  throw lastError || new Error('Semua konfigurasi kamera gagal dimulai.')
+}
+
+function scheduleNextScanTick(delayMs = 180) {
+  clearScanLoopTimer()
+  if (!isScanning.value || isScanLocked.value || isVerifying.value || isComponentUnmounted) {
+    return
+  }
+  scanLoopTimer = setTimeout(runCameraScanFrame, delayMs)
+}
+
+async function runCameraScanFrame() {
+  if (!isScanning.value || isScanLocked.value || isVerifying.value || isComponentUnmounted) {
     return
   }
 
-  isVerifying.value = true
-  scannerError.value = null
-  verificationResult.value = null
+  const videoEl = videoRef.value
+  if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth || !videoEl.videoHeight) {
+    scheduleNextScanTick(180)
+    return
+  }
+
+  scanTickCount++
+  const includeExtendedPasses = scanTickCount % 3 === 0
 
   try {
-    // Ambil Firebase ID Token dari sesi admin yang sedang aktif
+    const decodedText = await decodeFromVisualSource(
+      videoEl,
+      videoEl.videoWidth,
+      videoEl.videoHeight,
+      includeExtendedPasses
+    )
+    if (decodedText && !isScanLocked.value && !isComponentUnmounted) {
+      await handleDecodedQrPayload(decodedText)
+      return
+    }
+  } catch {
+    // Frame tunggal gagal diparse -> lanjut ke frame berikutnya
+  }
+
+  scheduleNextScanTick(180)
+}
+
+async function startCameraScanner() {
+  if (!import.meta.client || isStartingCamera.value || isScanning.value) return
+
+  scannerError.value = null
+  scannerErrorCode.value = null
+  isScanLocked.value = false
+
+  if (!window.isSecureContext) {
+    scannerErrorCode.value = 'SecurityError'
+    scannerError.value = 'Akses kamera diblokir karena koneksi tidak aman (wajib HTTPS atau localhost). Buka melalui HTTPS atau gunakan Unggah Gambar QR / Input Hash.'
+    return
+  }
+
+  if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+    scannerErrorCode.value = 'NotSupportedError'
+    scannerError.value = 'Browser atau perangkat tidak mendukung API kamera (getUserMedia). Gunakan opsi Unggah Gambar QR atau Input Hash.'
+    return
+  }
+
+  isStartingCamera.value = true
+  const sessionId = ++activeCameraSessionId
+  scanTickCount = 0
+
+  try {
+    const stream = await acquireCameraStreamWithFallback()
+
+    // Batalkan bila user menutup/berpindah tab/unmount saat dialog izin masih terbuka
+    if (sessionId !== activeCameraSessionId || isComponentUnmounted || scannerMode.value !== 'camera') {
+      stopMediaStream(stream)
+      return
+    }
+
+    const videoEl = videoRef.value
+    if (!videoEl) {
+      stopMediaStream(stream)
+      throw new Error('Elemen video scanner tidak siap.')
+    }
+
+    activeMediaStream = stream
+    videoEl.srcObject = stream
+    videoEl.muted = true
+    videoEl.playsInline = true
+
+    await new Promise<void>((resolve) => {
+      if (videoEl.readyState >= 1) {
+        resolve()
+        return
+      }
+      const onMeta = () => {
+        videoEl.removeEventListener('loadedmetadata', onMeta)
+        resolve()
+      }
+      videoEl.addEventListener('loadedmetadata', onMeta, { once: true })
+    })
+
+    await videoEl.play()
+
+    if (sessionId !== activeCameraSessionId || isComponentUnmounted || scannerMode.value !== 'camera') {
+      stopCameraScanner()
+      return
+    }
+
+    const track = stream.getVideoTracks()[0]
+    const settings = track?.getSettings?.()
+    if (settings?.facingMode === 'environment') {
+      activeCameraLabel.value = 'Kamera Belakang'
+    } else if (settings?.facingMode === 'user') {
+      activeCameraLabel.value = 'Kamera Depan'
+    } else if (track?.label) {
+      activeCameraLabel.value = track.label
+    } else {
+      activeCameraLabel.value = 'Kamera Aktif'
+    }
+
+    isScanning.value = true
+    scheduleNextScanTick(150)
+  } catch (err: any) {
+    console.error('[VerifyReceipt] Gagal memulai kamera scanner:', err)
+    stopCameraScanner()
+    const formatted = formatCameraError(err)
+    scannerErrorCode.value = formatted.code
+    scannerError.value = formatted.message
+  } finally {
+    if (sessionId === activeCameraSessionId) {
+      isStartingCamera.value = false
+    }
+  }
+}
+
+function switchScannerMode(mode: 'camera' | 'manual') {
+  if (scannerMode.value === mode) return
+  scannerError.value = null
+  scannerErrorCode.value = null
+  if (mode === 'manual') {
+    stopCameraScanner()
+  }
+  scannerMode.value = mode
+}
+
+// ─── QR Payload Handler & File Upload Fallback ───────────────────────────────
+async function handleDecodedQrPayload(rawText: string) {
+  if (isScanLocked.value || isVerifying.value) return
+  isScanLocked.value = true
+  stopCameraScanner()
+
+  const parsed = extractReceiptToken(rawText, true)
+  if (!parsed.ok || !parsed.token) {
+    lastCheckedToken.value = ''
+    verificationResult.value = {
+      checked: true,
+      valid: false,
+      outcome: 'invalid_format',
+      message: parsed.reason || 'Format isi QR Code tidak dikenali sebagai token resi suara A-Vote.',
+      rawPreview: parsed.preview || truncateSafePreview(rawText)
+    }
+    return
+  }
+
+  manualReceiptInput.value = parsed.token
+  await verifyReceiptToken(parsed.token)
+}
+
+function triggerQrImagePicker() {
+  scannerError.value = null
+  scannerErrorCode.value = null
+  fileInputRef.value?.click()
+}
+
+async function handleQrImageUpload(event: Event) {
+  const inputEl = event.target as HTMLInputElement | null
+  const file = inputEl?.files?.[0]
+  if (!file) return
+
+  stopCameraScanner()
+  scannerError.value = null
+  scannerErrorCode.value = null
+  isProcessingImage.value = true
+  isScanLocked.value = false
+
+  let objectUrl: string | null = null
+  try {
+    objectUrl = URL.createObjectURL(file)
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const imageEl = new Image()
+      imageEl.onload = () => resolve(imageEl)
+      imageEl.onerror = () => reject(new Error('File gambar tidak dapat dimuat.'))
+      imageEl.src = objectUrl!
+    })
+
+    const decoded = await decodeFromVisualSource(
+      img,
+      img.naturalWidth || img.width,
+      img.naturalHeight || img.height,
+      true
+    )
+
+    if (!decoded) {
+      verificationResult.value = {
+        checked: true,
+        valid: false,
+        outcome: 'invalid_format',
+        message: 'QR Code tidak terdeteksi pada gambar yang dipilih. Pastikan gambar jelas, terang, dan tidak terpotong.'
+      }
+      return
+    }
+
+    await handleDecodedQrPayload(decoded)
+  } catch (err: any) {
+    scannerErrorCode.value = String(err?.name || 'ImageScanError')
+    scannerError.value = err?.message || 'Gagal membaca QR Code dari file gambar.'
+  } finally {
+    if (objectUrl) {
+      URL.revokeObjectURL(objectUrl)
+    }
+    if (inputEl) {
+      inputEl.value = ''
+    }
+    isProcessingImage.value = false
+  }
+}
+
+// ─── Verification API Call ───────────────────────────────────────────────────
+async function verifyReceiptToken(tokenOverride?: string, electionIdOverride?: string) {
+  if (isVerifying.value) return
+
+  const rawInput = tokenOverride ?? manualReceiptInput.value
+  const parsed = extractReceiptToken(rawInput, false)
+
+  if (!parsed.ok || !parsed.token) {
+    scannerError.value = parsed.reason || 'Silakan masukkan atau scan kode bukti suara (receipt token) terlebih dahulu.'
+    scannerErrorCode.value = null
+    return
+  }
+
+  const token = parsed.token
+  const targetElectionId = electionIdOverride !== undefined ? electionIdOverride : selectedElectionId.value
+
+  isVerifying.value = true
+  scannerError.value = null
+  scannerErrorCode.value = null
+  lastCheckedToken.value = token
+
+  try {
     const idToken = await user.value?.getIdToken()
     if (!idToken) {
       throw new Error('Sesi autentikasi admin tidak ditemukan. Silakan login ulang.')
@@ -109,48 +808,100 @@ async function verifyReceiptToken(tokenToVerify?: string) {
       },
       body: {
         receiptToken: token,
-        electionId: selectedElectionId.value || undefined
+        electionId: targetElectionId || undefined
       }
     })
 
-    verificationResult.value = {
-      checked: true,
-      valid: res.valid,
-      message: res.message,
-      data: res.data
+    if (res?.valid && res?.data) {
+      verificationResult.value = {
+        checked: true,
+        valid: true,
+        outcome: 'valid',
+        message: res.message,
+        checkedElectionId: targetElectionId,
+        data: res.data
+      }
+    } else {
+      verificationResult.value = {
+        checked: true,
+        valid: false,
+        outcome: 'not_found',
+        message: res?.message || 'Kode bukti suara tidak ditemukan atau tidak sah.',
+        checkedElectionId: targetElectionId
+      }
     }
   } catch (err: any) {
     verificationResult.value = {
       checked: true,
       valid: false,
-      message: err.data?.message || err.message || 'Terjadi kesalahan sistem saat memverifikasi kode resi suara.'
+      outcome: 'error',
+      message: err?.data?.message || err?.statusMessage || err?.message || 'Terjadi kesalahan sistem saat memverifikasi kode resi suara.',
+      checkedElectionId: targetElectionId
     }
   } finally {
     isVerifying.value = false
   }
 }
 
-function resetVerification() {
-  manualReceiptInput.value = ''
-  verificationResult.value = null
-  scannerError.value = null
+async function retryAcrossAllElections() {
+  if (!lastCheckedToken.value) return
+  selectedElectionId.value = ''
+  await verifyReceiptToken(lastCheckedToken.value, '')
 }
 
-onMounted(async () => {
-  await fetchElections()
-  const active = elections.value.find(e => e.status === 'Berlangsung')
-  if (active) {
-    selectedElectionId.value = active.id
+async function rescanQr() {
+  verificationResult.value = null
+  scannerError.value = null
+  scannerErrorCode.value = null
+  isScanLocked.value = false
+  lastCheckedToken.value = ''
+  if (scannerMode.value === 'camera') {
+    await startCameraScanner()
   }
+}
+
+function resetVerification() {
+  stopCameraScanner()
+  manualReceiptInput.value = ''
+  lastCheckedToken.value = ''
+  verificationResult.value = null
+  scannerError.value = null
+  scannerErrorCode.value = null
+  isScanLocked.value = false
+}
+
+// ─── Lifecycle ───────────────────────────────────────────────────────────────
+onMounted(async () => {
+  await Promise.all([
+    fetchElections(),
+    fetchActiveElection()
+  ])
 })
 
-onUnmounted(async () => {
-  await stopCameraScanner()
+onBeforeUnmount(() => {
+  isComponentUnmounted = true
+  stopCameraScanner()
+})
+
+onUnmounted(() => {
+  isComponentUnmounted = true
+  stopCameraScanner()
+  if (html5FileDecoder) {
+    try {
+      html5FileDecoder.clear()
+    } catch {
+      // Abaikan cleanup error
+    }
+    html5FileDecoder = null
+  }
 })
 </script>
 
 <template>
   <div class="mx-auto flex max-w-[1600px] flex-col gap-6">
+    <!-- Hidden host khusus fallback file decoder agar terpisah 100% dari DOM Vue -->
+    <div id="qr-file-decoder-host" class="hidden" aria-hidden="true"></div>
+
     <!-- Page Heading -->
     <section class="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
       <div>
@@ -185,27 +936,27 @@ onUnmounted(async () => {
     ══════════════════════════════════════════════════════════════════ -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <!-- Kolom Kiri: Scanner Kamera / Input Teks -->
-      <section class="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 flex flex-col justify-between">
+      <section class="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-6 flex flex-col justify-between">
         <div>
-          <!-- Header Card Scanner -->
-          <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
-            <div>
+          <!-- Header Card Scanner (Responsif Mobile 360px & Desktop) -->
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-4 border-b border-slate-100 mb-5">
+            <div class="min-w-0">
               <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                <span class="material-symbols-outlined text-[#582be8]">qr_code_scanner</span>
-                Pindai Resi Bukti Suara
+                <span class="material-symbols-outlined text-[#582be8] shrink-0">qr_code_scanner</span>
+                <span>Pindai Resi Bukti Suara</span>
               </h2>
-              <p class="text-xs text-slate-500 mt-0.5">
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">
                 Verifikasi keabsahan bukti pencoblosan pemilih terhadap database DPT.
               </p>
             </div>
 
             <!-- Mode Selector Switcher -->
-            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+            <div class="grid grid-cols-2 sm:inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-full sm:w-auto shrink-0">
               <button
                 type="button"
-                @click="scannerMode = 'camera'"
+                @click="switchScannerMode('camera')"
                 :class="[
-                  'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap',
+                  'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap text-center',
                   scannerMode === 'camera'
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-500 hover:text-slate-800'
@@ -215,9 +966,9 @@ onUnmounted(async () => {
               </button>
               <button
                 type="button"
-                @click="scannerMode = 'manual'; stopCameraScanner()"
+                @click="switchScannerMode('manual')"
                 :class="[
-                  'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap',
+                  'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap text-center',
                   scannerMode === 'manual'
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-500 hover:text-slate-800'
@@ -229,35 +980,90 @@ onUnmounted(async () => {
           </div>
 
           <!-- Error Alert Banner -->
-          <div v-if="scannerError" class="mb-4 p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-start gap-2">
-            <span class="material-symbols-outlined text-[18px] text-red-600 shrink-0">error</span>
-            <span>{{ scannerError }}</span>
+          <div v-if="scannerError" class="mb-4 p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-start gap-2.5">
+            <span class="material-symbols-outlined text-[18px] text-red-600 shrink-0 mt-0.5">error</span>
+            <div class="min-w-0 flex-1 space-y-1">
+              <p class="leading-relaxed">{{ scannerError }}</p>
+              <span
+                v-if="scannerErrorCode"
+                class="inline-block px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-mono text-[10px]"
+              >
+                {{ scannerErrorCode }}
+              </span>
+            </div>
           </div>
 
           <!-- MODE A: CAMERA SCANNER -->
           <div v-show="scannerMode === 'camera'" class="flex flex-col items-center">
             <div class="w-full max-w-sm rounded-2xl overflow-hidden border border-slate-200 bg-slate-950 p-2 relative shadow-inner">
-              <div id="qr-reader-container" class="w-full aspect-square rounded-xl overflow-hidden flex items-center justify-center bg-black">
-                <div v-if="!isScanning" class="text-center p-6 text-slate-400">
-                  <span class="material-symbols-outlined text-[48px] text-slate-600">videocam_off</span>
-                  <p class="text-xs font-semibold mt-2 text-slate-300">Kamera Scanner Nonaktif</p>
-                  <p class="text-[11px] text-slate-500 mt-1">Tekan tombol di bawah untuk mengaktifkan kamera pemindai QR Code resi.</p>
-                </div>
-              </div>
+              <div class="w-full aspect-square sm:aspect-[4/3] rounded-xl overflow-hidden relative flex items-center justify-center bg-black">
+                <video
+                  ref="videoRef"
+                  playsinline
+                  muted
+                  autoplay
+                  :class="[
+                    'absolute inset-0 w-full h-full object-cover transition-opacity duration-200',
+                    isScanning ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                  ]"
+                ></video>
 
-              <!-- Scanning Overlay Line -->
-              <div v-if="isScanning" class="absolute inset-x-8 top-1/2 -translate-y-1/2 h-0.5 bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse pointer-events-none"></div>
+                <!-- Standby Placeholder (Saudara terpisah dari stream, tidak pernah dimutasi decoder) -->
+                <div v-if="!isScanning" class="relative z-10 text-center p-6 text-slate-400">
+                  <span
+                    v-if="isStartingCamera || isProcessingImage"
+                    class="material-symbols-outlined text-[44px] text-purple-400 animate-spin"
+                  >
+                    progress_activity
+                  </span>
+                  <span v-else class="material-symbols-outlined text-[48px] text-slate-600">videocam_off</span>
+                  <p class="text-xs font-semibold mt-2 text-slate-200">
+                    {{
+                      isStartingCamera
+                        ? 'Menghubungkan Kamera...'
+                        : isProcessingImage
+                          ? 'Membaca QR dari Gambar...'
+                          : 'Kamera Scanner Nonaktif'
+                    }}
+                  </p>
+                  <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                    {{
+                      isStartingCamera
+                        ? 'Izinkan akses kamera pada pop-up browser bila diminta.'
+                        : 'Tekan tombol di bawah untuk mengaktifkan kamera pemindai atau unggah foto QR Code resi.'
+                    }}
+                  </p>
+                </div>
+
+                <!-- Indikator Status & Guide saat Kamera Aktif -->
+                <template v-if="isScanning">
+                  <div class="absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 text-white text-[11px] font-semibold border border-white/15 backdrop-blur-sm">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Memindai QR...</span>
+                    <span v-if="activeCameraLabel" class="text-[10px] text-slate-300 font-normal hidden sm:inline">
+                      &bull; {{ activeCameraLabel }}
+                    </span>
+                  </div>
+
+                  <!-- Reticle Panduan -->
+                  <div class="absolute inset-6 sm:inset-8 border-2 border-white/35 rounded-2xl pointer-events-none"></div>
+                  <div class="absolute inset-x-10 top-1/2 -translate-y-1/2 h-0.5 bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse pointer-events-none"></div>
+                </template>
+              </div>
             </div>
 
-            <div class="mt-4 flex items-center gap-3 w-full max-w-sm">
+            <!-- Action Controls -->
+            <div class="mt-4 flex flex-col gap-2.5 w-full max-w-sm">
               <button
                 v-if="!isScanning"
                 type="button"
+                :disabled="isStartingCamera || isVerifying || isProcessingImage"
                 @click="startCameraScanner"
-                class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#582be8] hover:bg-[#471ec7] text-white text-xs font-bold shadow-md shadow-purple-600/20 transition cursor-pointer"
+                class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#582be8] hover:bg-[#471ec7] text-white text-xs font-bold shadow-md shadow-purple-600/20 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <span class="material-symbols-outlined text-[18px]">photo_camera</span>
-                Mulai Kamera Scanner
+                <span v-if="isStartingCamera" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+                <span v-else class="material-symbols-outlined text-[18px]">photo_camera</span>
+                {{ isStartingCamera ? 'Menghubungkan Kamera...' : 'Mulai Kamera Scanner' }}
               </button>
 
               <button
@@ -269,9 +1075,50 @@ onUnmounted(async () => {
                 <span class="material-symbols-outlined text-[18px]">videocam_off</span>
                 Hentikan Kamera
               </button>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  :disabled="isStartingCamera || isVerifying || isProcessingImage"
+                  @click="triggerQrImagePicker"
+                  class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                >
+                  <span class="material-symbols-outlined text-[17px]">upload_file</span>
+                  {{ isProcessingImage ? 'Memproses...' : 'Unggah Gambar QR' }}
+                </button>
+
+                <button
+                  v-if="isScanLocked || verificationResult"
+                  type="button"
+                  :disabled="isVerifying || isStartingCamera"
+                  @click="rescanQr"
+                  class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-[#582be8] border border-purple-200 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                >
+                  <span class="material-symbols-outlined text-[17px]">refresh</span>
+                  Pindai Ulang
+                </button>
+              </div>
+
+              <input
+                ref="fileInputRef"
+                type="file"
+                accept="image/*"
+                class="hidden"
+                @change="handleQrImageUpload"
+              />
             </div>
-            <p class="text-[11px] text-slate-400 mt-2 text-center">
-              Arahkan kamera ke stempel QR Code pada resi bukti suara pemilih.
+
+            <!-- Token Terbaca Singkat -->
+            <div
+              v-if="lastCheckedToken"
+              class="mt-3 w-full max-w-sm px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex items-center justify-between gap-2"
+            >
+              <span class="font-semibold text-slate-500 shrink-0">Token terbaca:</span>
+              <span class="font-mono text-slate-800 truncate">{{ lastCheckedToken }}</span>
+            </div>
+
+            <p class="text-[11px] text-slate-400 mt-2 text-center leading-relaxed">
+              Arahkan kamera ke QR Code resi (mendukung posisi normal, terbalik, maupun pantulan), atau unggah foto screenshot QR jika webcam kurang fokus.
             </p>
           </div>
 
@@ -284,7 +1131,7 @@ onUnmounted(async () => {
               <textarea
                 v-model="manualReceiptInput"
                 rows="4"
-                placeholder="Tempel string token HMAC-SHA256 pemilih di sini..."
+                placeholder="Tempel string token HMAC-SHA256 pemilih (atau URL verifikasi QR) di sini..."
                 class="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-800 placeholder:text-slate-400 outline-none focus:border-[#582be8] focus:bg-white resize-none"
               ></textarea>
               <p class="text-[10px] text-slate-400 mt-1">
@@ -292,7 +1139,7 @@ onUnmounted(async () => {
               </p>
             </div>
 
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 :disabled="isVerifying || !manualReceiptInput.trim()"
@@ -317,14 +1164,15 @@ onUnmounted(async () => {
 
         <!-- Filter Agenda Pemilihan -->
         <div class="mt-6 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
-          <span class="font-semibold text-slate-600">Filter Agenda Pemilihan:</span>
+          <label for="verify-election-filter" class="font-semibold text-slate-600 shrink-0">Filter Agenda Pemilihan:</label>
           <select
+            id="verify-election-filter"
             v-model="selectedElectionId"
-            class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 outline-none focus:border-[#582be8] cursor-pointer"
+            class="w-full sm:w-auto sm:max-w-[300px] px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 outline-none focus:border-[#582be8] cursor-pointer truncate"
           >
             <option value="">Semua Agenda Pemilihan</option>
             <option v-for="e in elections" :key="e.id" :value="e.id">
-              {{ e.name }} ({{ e.status }})
+              {{ e.name }} ({{ e.status }}{{ e.id === activeElectionId ? ' • Aktif di Portal' : '' }})
             </option>
           </select>
         </div>
@@ -337,15 +1185,18 @@ onUnmounted(async () => {
           <span class="material-symbols-outlined text-[48px] text-[#582be8] animate-spin">progress_activity</span>
           <h3 class="text-sm font-bold text-slate-900 mt-4">Memverifikasi Resi di Cloud Firestore...</h3>
           <p class="text-xs text-slate-400 mt-1">Mencocokkan tanda tangan HMAC-SHA256 terhadap dokumen DPT terotorisasi.</p>
+          <p v-if="lastCheckedToken" class="mt-3 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 font-mono text-[11px] text-slate-600 max-w-full truncate">
+            {{ lastCheckedToken }}
+          </p>
         </div>
 
         <!-- 2. Kondisi Sukses: RESI SAH & TERCATAT -->
         <div
-          v-else-if="verificationResult?.checked && verificationResult?.valid && verificationResult?.data"
+          v-else-if="verificationResult?.checked && verificationResult?.outcome === 'valid' && verificationResult?.data"
           class="rounded-2xl border-2 border-emerald-500 bg-white shadow-lg overflow-hidden"
         >
           <!-- Banner Header Hijau -->
-          <div class="bg-emerald-600 p-5 text-white flex items-center justify-between">
+          <div class="bg-emerald-600 p-5 text-white flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm shrink-0">
                 <span class="material-symbols-outlined text-[24px]">verified</span>
@@ -400,61 +1251,151 @@ onUnmounted(async () => {
               </p>
             </div>
 
-            <div class="pt-2 flex justify-end">
+            <div class="pt-2 flex flex-wrap justify-end gap-2">
               <button
                 type="button"
                 @click="resetVerification"
-                class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer"
+                class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer"
               >
-                Pindai Resi Lainnya
+                Bersihkan
+              </button>
+              <button
+                type="button"
+                @click="rescanQr"
+                class="px-4 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl transition cursor-pointer"
+              >
+                {{ scannerMode === 'camera' ? 'Pindai Ulang' : 'Pindai Resi Lainnya' }}
               </button>
             </div>
           </div>
         </div>
 
-        <!-- 3. Kondisi Gagal: RESI TIDAK VALID -->
+        <!-- 3A. Kondisi Format QR Tidak Dikenali -->
         <div
-          v-else-if="verificationResult?.checked && !verificationResult?.valid"
-          class="rounded-2xl border-2 border-rose-500 bg-white shadow-lg overflow-hidden"
+          v-else-if="verificationResult?.checked && verificationResult?.outcome === 'invalid_format'"
+          class="rounded-2xl border-2 border-amber-500 bg-white shadow-lg overflow-hidden"
         >
-          <!-- Banner Header Merah -->
-          <div class="bg-rose-600 p-5 text-white flex items-center justify-between">
+          <div class="bg-amber-600 p-5 text-white flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm shrink-0">
-                <span class="material-symbols-outlined text-[24px]">cancel</span>
+                <span class="material-symbols-outlined text-[24px]">warning</span>
               </div>
               <div>
-                <span class="text-[10px] font-mono uppercase tracking-wider text-rose-100">Audit Verifikasi Ditolak</span>
-                <h3 class="text-base font-extrabold tracking-tight">RESI TIDAK VALID ATAU TIDAK SAH</h3>
+                <span class="text-[10px] font-mono uppercase tracking-wider text-amber-100">Validasi Format QR</span>
+                <h3 class="text-base font-extrabold tracking-tight">FORMAT QR TIDAK DIKENALI</h3>
               </div>
             </div>
-            <span class="px-2.5 py-1 rounded-full bg-white text-rose-800 text-[10px] font-extrabold font-mono">
-              INVALID
+            <span class="px-2.5 py-1 rounded-full bg-white text-amber-800 text-[10px] font-extrabold font-mono">
+              NON-TOKEN
             </span>
           </div>
 
           <div class="p-6 space-y-4 text-xs">
-            <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 leading-relaxed">
-              <p class="font-bold mb-1">Penyebab Kegagalan:</p>
-              <p>{{ verificationResult?.message || 'Kode bukti suara tidak ditemukan pada daftar pemilih yang telah menggunakan hak suara.' }}</p>
+            <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 leading-relaxed">
+              <p class="font-bold mb-1">Keterangan:</p>
+              <p>{{ verificationResult.message }}</p>
             </div>
 
-            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-[11px] leading-relaxed space-y-1.5">
-              <p class="font-bold text-slate-800">Kemungkinan Masalah:</p>
-              <ul class="list-disc list-inside space-y-1 text-slate-500">
-                <li>Token hash salah ketik atau terpotong saat disalin.</li>
-                <li>Mahasiswa terkait belum menyelesaikan proses pencoblosan di bilik suara.</li>
-                <li>Resi suara berasal dari agenda pemilihan lain (periksa dropdown filter pemilihan).</li>
-              </ul>
+            <div v-if="verificationResult.rawPreview">
+              <span class="text-[10px] uppercase text-slate-400 font-semibold">Potongan Isi QR yang Terbaca</span>
+              <p class="mt-1 p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px] text-slate-700 break-all">
+                {{ verificationResult.rawPreview }}
+              </p>
             </div>
 
             <div class="pt-2 flex justify-end">
               <button
                 type="button"
-                @click="resetVerification"
+                @click="rescanQr"
                 class="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition cursor-pointer"
               >
-                Coba Pindai Ulang
+                Pindai Ulang
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3B. Kondisi Token Tidak Ditemukan atau Error Verifikasi -->
+        <div
+          v-else-if="verificationResult?.checked && (verificationResult?.outcome === 'not_found' || verificationResult?.outcome === 'error')"
+          class="rounded-2xl border-2 border-rose-500 bg-white shadow-lg overflow-hidden"
+        >
+          <!-- Banner Header Merah -->
+          <div class="bg-rose-600 p-5 text-white flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm shrink-0">
+                <span class="material-symbols-outlined text-[24px]">cancel</span>
+              </div>
+              <div>
+                <span class="text-[10px] font-mono uppercase tracking-wider text-rose-100">
+                  {{ verificationResult.outcome === 'error' ? 'Kendala Koneksi / Otorisasi' : 'Audit Verifikasi Ditolak' }}
+                </span>
+                <h3 class="text-base font-extrabold tracking-tight">
+                  {{ verificationResult.outcome === 'error' ? 'GAGAL MEMVERIFIKASI RESI' : 'TOKEN TIDAK DITEMUKAN' }}
+                </h3>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-white text-rose-800 text-[10px] font-extrabold font-mono">
+              {{ verificationResult.outcome === 'error' ? 'ERROR' : 'NOT FOUND' }}
+            </span>
+          </div>
+
+          <div class="p-6 space-y-4 text-xs">
+            <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 leading-relaxed">
+              <p class="font-bold mb-1">
+                {{ verificationResult.outcome === 'error' ? 'Pesan Kesalahan:' : 'Penyebab Kegagalan:' }}
+              </p>
+              <p>{{ verificationResult?.message || 'Kode bukti suara tidak ditemukan pada daftar pemilih yang telah menggunakan hak suara.' }}</p>
+            </div>
+
+            <div v-if="lastCheckedToken">
+              <span class="text-[10px] uppercase text-slate-400 font-semibold">Token yang Diperiksa</span>
+              <p class="mt-1 p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px] text-slate-700 break-all">
+                {{ lastCheckedToken }}
+              </p>
+            </div>
+
+            <!-- Saran khusus bila Filter Agenda sedang membatasi pencarian -->
+            <div
+              v-if="verificationResult.outcome === 'not_found' && verificationResult.checkedElectionId"
+              class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px]"
+            >
+              <p class="leading-relaxed">
+                Pencarian tadi dibatasi ke agenda <span class="font-mono font-bold">#{{ verificationResult.checkedElectionId }}</span>. Coba periksa di semua agenda pemilihan.
+              </p>
+              <button
+                type="button"
+                @click="retryAcrossAllElections"
+                class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold whitespace-nowrap cursor-pointer shrink-0 transition"
+              >
+                Cari di Semua Agenda
+              </button>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-[11px] leading-relaxed space-y-1.5">
+              <p class="font-bold text-slate-800">Kemungkinan Masalah:</p>
+              <ul class="list-disc list-inside space-y-1 text-slate-500">
+                <li>Resi berasal dari agenda pemilihan berbeda (ubah dropdown Filter Agenda ke <strong>Semua Agenda Pemilihan</strong>).</li>
+                <li>Token hash salah ketik, terpotong saat disalin, atau tidak berasal dari sistem A-Vote.</li>
+                <li>Mahasiswa terkait belum menyelesaikan proses pencoblosan di bilik suara.</li>
+              </ul>
+            </div>
+
+            <div class="pt-2 flex flex-wrap justify-end gap-2">
+              <button
+                v-if="verificationResult.outcome === 'error' && lastCheckedToken"
+                type="button"
+                @click="verifyReceiptToken(lastCheckedToken)"
+                class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer"
+              >
+                Coba Verifikasi Lagi
+              </button>
+              <button
+                type="button"
+                @click="rescanQr"
+                class="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition cursor-pointer"
+              >
+                Pindai Ulang
               </button>
             </div>
           </div>
@@ -466,8 +1407,8 @@ onUnmounted(async () => {
             <span class="material-symbols-outlined text-[36px]">qr_code_scanner</span>
           </div>
           <h3 class="text-sm font-bold text-slate-900">Siap Memindai Resi Bukti Suara</h3>
-          <p class="text-xs text-slate-400 mt-1 max-w-sm">
-            Gunakan kamera untuk memindai QR Code pada resi mahasiswa, atau tempel string token HMAC-SHA256 untuk memverifikasi keaslian pencoblosan.
+          <p class="text-xs text-slate-400 mt-1 max-w-sm leading-relaxed">
+            Gunakan kamera untuk memindai QR Code pada resi mahasiswa, unggah gambar QR, atau tempel string token HMAC-SHA256 untuk memverifikasi keaslian pencoblosan.
           </p>
           <div class="mt-6 flex flex-wrap items-center justify-center gap-2 text-[10px] font-mono text-slate-400">
             <span class="px-2.5 py-1 bg-slate-50 rounded-lg border border-slate-200">HMAC-SHA256</span>
