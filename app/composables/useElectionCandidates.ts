@@ -153,7 +153,7 @@ export function normalizeFirestoreCandidate(id: string, data: DocumentData): Mas
         { name: 'Dukungan Mahasiswa Sah', status: 'valid' }
       ]
 
-  let status: CandidateVerificationStatus = 'Terverifikasi KPU'
+  let status: CandidateVerificationStatus = 'Menunggu Berkas'
   if (
     data.status === 'Terverifikasi KPU' ||
     data.status === 'Menunggu Berkas' ||
@@ -1130,7 +1130,7 @@ export const useElectionCandidates = () => {
         tagline: data.tagline.trim(),
         coalition: data.coalition.trim() || (data.type === 'pair' ? 'Koalisi Paslon' : 'Independen'),
         color: data.color || '#582be8',
-        status: data.status || 'Terverifikasi KPU',
+        status: data.status || 'Menunggu Berkas',
         photo: data.photo.trim() || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
         visi: data.visi.trim() || 'Mewujudkan kepemimpinan mahasiswa yang berintegritas dan berdampak nyata.',
         misi: data.misi.length > 0 ? data.misi : ['Digitalisasi layanan administrasi kemahasiswaan.'],
@@ -1551,6 +1551,8 @@ export const useElectionCandidates = () => {
       }
     }
 
+    const resolvedStatus: CandidateVerificationStatus = data.status || 'Menunggu Berkas'
+
     let masterId = data.candidateId
     if (!masterId) {
       const masterRes = await addMasterCandidate({
@@ -1562,6 +1564,7 @@ export const useElectionCandidates = () => {
         photo: data.photo,
         color: data.color,
         coalition: data.coalition,
+        status: resolvedStatus,
         visi: data.visi,
         misi: data.misi,
         pillars: data.pillars,
@@ -1577,7 +1580,7 @@ export const useElectionCandidates = () => {
       return { success: false, message: 'Kandidat ini sudah terdaftar pada agenda pemilihan tersebut.' }
     }
 
-    const isInBallot = data.status === 'Terverifikasi KPU'
+    const isInBallot = resolvedStatus === 'Terverifikasi KPU'
     const partDocId = `${data.electionId}_${masterId}`
     const nowIso = new Date().toISOString()
 
@@ -1586,7 +1589,7 @@ export const useElectionCandidates = () => {
       electionId: data.electionId,
       candidateId: masterId,
       ballotNumber: ballotNum,
-      status: data.status,
+      status: resolvedStatus,
       isInBallot,
       votesCount: data.votesCount || 0,
       createdAt: nowIso,
@@ -1664,6 +1667,7 @@ export const useElectionCandidates = () => {
       if (updates.tagline !== undefined) masterUpdates.tagline = updates.tagline
       if (updates.coalition !== undefined) masterUpdates.coalition = updates.coalition
       if (updates.color !== undefined) masterUpdates.color = updates.color
+      if (updates.status !== undefined) masterUpdates.status = updates.status
       if (updates.photo !== undefined) masterUpdates.photo = updates.photo
       if (updates.leadCandidate !== undefined) masterUpdates.leadCandidate = updates.leadCandidate
       if (updates.viceCandidate !== undefined) masterUpdates.viceCandidate = updates.viceCandidate

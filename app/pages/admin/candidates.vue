@@ -125,7 +125,7 @@ const electionCandidates = computed(() => {
         candidateId: m.id,
         electionId: 'none',
         ballotNumber: '-',
-        status: m.status || ('Terverifikasi KPU' as CandidateVerificationStatus),
+        status: m.status || ('Menunggu Berkas' as CandidateVerificationStatus),
         isInBallot: false,
         votesCount: 0
       }
@@ -335,7 +335,8 @@ function openCreateCandidateModal() {
     ...defaultCandidateForm(),
     electionId: targetElection,
     type: targetElection === 'PEM-2025-02' ? 'single' : 'pair',
-    ballotNumber: suggestedBallot
+    ballotNumber: suggestedBallot,
+    status: 'Menunggu Berkas'
   }
   showCandidateModal.value = true
 }
@@ -424,6 +425,7 @@ async function saveCandidateForm() {
           tagline: f.tagline.trim(),
           coalition: f.coalition.trim() || (f.type === 'pair' ? 'Koalisi Paslon' : 'Independen'),
           color: f.color || '#582be8',
+          status: f.status || 'Menunggu Berkas',
           photo: f.photo.trim() || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
           leadCandidate: {
             name: f.leadName.trim(),
@@ -471,7 +473,7 @@ async function saveCandidateForm() {
         coalition: f.coalition.trim() || (f.type === 'pair' ? 'Koalisi Paslon' : 'Independen'),
         color: f.color || '#582be8',
         photo: f.photo.trim() || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-        status: f.status,
+        status: f.status || 'Menunggu Berkas',
         leadCandidate: {
           name: f.leadName.trim(),
           nim: f.leadNim.trim(),
@@ -514,6 +516,7 @@ async function saveCandidateForm() {
         tagline: f.tagline.trim(),
         coalition: f.coalition.trim(),
         color: f.color || '#582be8',
+        status: f.status,
         photo: f.photo.trim() || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
         leadCandidate: {
           name: f.leadName.trim(),
@@ -546,7 +549,7 @@ async function saveCandidateForm() {
       // 2. Update keikutsertaan / nomor urut jika terikat pemilihan
       if (f.electionId !== 'none') {
         if (editingParticipationId.value) {
-          const partRes = updateCandidateParticipation(editingParticipationId.value, {
+          const partRes = await updateCandidateParticipation(editingParticipationId.value, {
             ballotNumber: cleanBallot,
             status: f.status
           })
