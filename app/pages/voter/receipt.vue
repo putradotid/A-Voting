@@ -607,8 +607,8 @@ function copyToken() {
                   class="mt-8 flex flex-col items-stretch justify-between gap-4 border-t border-[#dce9ff] pt-6 sm:flex-row sm:items-center print:hidden">
 
                   <button type="button" onclick="window.print()"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#582be8] px-6 py-3.5 sm:px-7 sm:py-4 text-sm sm:text-base font-semibold text-white shadow-md transition hover:bg-[#4000c6] cursor-pointer">
-                    <span class="material-symbols-outlined text-[20px]">
+                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#582be8] px-4 sm:px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-[#4000c6] cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">
                       download
                     </span>
 
@@ -617,8 +617,8 @@ function copyToken() {
 
 
                   <NuxtLink to="/voter/logout"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 hover:bg-slate-200 px-6 py-3.5 sm:px-7 sm:py-4 text-sm sm:text-base font-semibold text-slate-700 transition">
-                    <span class="material-symbols-outlined text-[20px] text-slate-600">
+                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 hover:bg-slate-200 px-4 sm:px-5 py-2.5 text-sm font-semibold text-slate-700 transition">
+                    <span class="material-symbols-outlined text-[18px] text-slate-600">
                       logout
                     </span>
                     Selesai &amp; Keluar
