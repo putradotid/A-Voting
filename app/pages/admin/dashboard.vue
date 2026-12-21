@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
   collection,
   onSnapshot,
-  query,
-  where,
   type Firestore,
   type Unsubscribe
 } from 'firebase/firestore'
@@ -16,23 +14,6 @@ definePageMeta({
   layout: 'admin',
   middleware: 'admin-auth'
 })
-
-interface AnonymousFeedItem {
-  id: string
-  electionId: string
-  timestampLabel: string
-  sortMs: number
-  isInitial: boolean
-}
-
-interface ActionWarningItem {
-  id: string
-  severity: 'warning' | 'info'
-  title: string
-  description: string
-  to: string
-  actionLabel: string
-}
 
 const nuxtApp = useNuxtApp()
 const getDb = (): Firestore | null => {
@@ -66,16 +47,7 @@ const isRefreshing = ref(false)
 const nowMs = ref<number>(Date.now())
 const tableFilter = ref<'all' | 'active' | 'overdue'>('all')
 
-// Live Feed Anonim (Aktivitas Suara Terkini dari election_dpt)
-const liveFeedItems = ref<AnonymousFeedItem[]>([])
-const pausedQueuedItems = ref<AnonymousFeedItem[]>([])
-const isFeedPaused = ref(false)
-const activeDptTotal = ref(0)
-const activeDptVoted = ref(0)
-const activeDptLoaded = ref(false)
-
 let unsubElections: Unsubscribe | null = null
-let unsubActiveDpt: Unsubscribe | null = null
 let countdownTimer: ReturnType<typeof setInterval> | null = null
 
 // ─── Agenda Aktif di Portal & Helper Jadwal ──────────────────────────────────
@@ -145,21 +117,11 @@ function formatCountdownText(e: Election | null): { text: string; tone: 'active'
 }
 
 function getElectionTotalDpt(e: Election): number {
-  if (activePortalElection.value?.id === e.id && activeDptLoaded.value) {
-    return activeDptTotal.value
-  }
   return e.dptCount !== undefined && e.dptCount > 0 ? e.dptCount : (e.dptTarget || 0)
 }
 
 function getElectionVotedCount(e: Election): number {
-  if (activePortalElection.value?.id === e.id && activeDptLoaded.value) {
-    return activeDptVoted.value
-  }
   return e.dptVoted || 0
-}
-
-function getElectionUnvotedCount(e: Election): number {
-  return Math.max(0, getElectionTotalDpt(e) - getElectionVotedCount(e))
 }
 
 function getElectionTurnout(e: Election): number {
@@ -212,7 +174,7 @@ const activeReadyCandidatesCount = computed(() => {
   ).length
 })
 
-// ─── Kesiapan Data Master & Panel Perlu Tindakan ─────────────────────────────
+// ─── Kesiapan Data Master ───────────────────────────────────────────────────
 const totalMasterCandidatesCount = computed(() => masterCandidatesDatabase.value.length)
 const verifiedMasterCandidatesCount = computed(() =>
   masterCandidatesDatabase.value.filter(m => m.status === 'Terverifikasi KPU').length
@@ -221,68 +183,6 @@ const unverifiedMasterCandidatesCount = computed(() =>
   masterCandidatesDatabase.value.filter(m => m.status && m.status !== 'Terverifikasi KPU').length
 )
 const totalMasterStudentsCount = computed(() => masterStudentsList.value.length)
-
-const actionWarnings = computed<ActionWarningItem[]>(() => {
-  const items: ActionWarningItem[] = []
-
-  // 1. Agenda Berlangsung namun sudah melewati endDate
-  for (const e of elections.value) {
-    if (isElectionOverdue(e)) {
-      items.push({
-        id: `overdue-${e.id}`,
-        severity: 'warning',
-        title: `Agenda #${e.id} Lewat Tenggat`,
-        description: `"${e.name}" masih berstatus Berlangsung meskipun jadwal berakhir (${formatWibDateTime(e.endDate)}) sudah terlewat.`,
-        to: `/admin/elections/${e.id}`,
-        actionLabel: 'Periksa Agenda'
-      })
-    }
-  }
-
-  // 2. Kandidat Master belum terverifikasi
-  if (unverifiedMasterCandidatesCount.value > 0) {
-    items.push({
-      id: 'unverified-master-candidates',
-      severity: 'warning',
-      title: `${unverifiedMasterCandidatesCount.value} Kandidat Belum Terverifikasi`,
-      description: 'Terdapat kandidat master berstatus Menunggu Berkas, Revisi Dukungan, atau Ditolak yang perlu ditinjau.',
-      to: '/admin/candidates',
-      actionLabel: 'Tinjau Kandidat'
-    })
-  }
-
-  // 3. Agenda Draft dengan DPT atau kandidat masih 0
-  for (const e of elections.value) {
-    if (e.status === 'Draft') {
-      const dptTotal = getElectionTotalDpt(e)
-      const candCount = e.candidatesCount ?? e.candidates ?? 0
-      if (dptTotal === 0 || candCount === 0) {
-        items.push({
-          id: `draft-incomplete-${e.id}`,
-          severity: 'info',
-          title: `Setup Draft #${e.id} Belum Lengkap`,
-          description: `"${e.name}" masih berstatus Draft dengan ${dptTotal} DPT dan ${candCount} kandidat terdaftar.`,
-          to: `/admin/elections/${e.id}`,
-          actionLabel: 'Lengkapi Setup'
-        })
-      }
-    }
-  }
-
-  // 4. Agenda aktif belum ditentukan di portal
-  if (elections.value.length > 0 && !activePortalElection.value) {
-    items.push({
-      id: 'no-active-portal',
-      severity: 'info',
-      title: 'Belum Ada Agenda Aktif di Portal Pemilih',
-      description: 'Pasang salah satu agenda sebagai aktif agar pemilih dapat masuk dan melakukan verifikasi.',
-      to: '/admin/elections',
-      actionLabel: 'Pilih Agenda'
-    })
-  }
-
-  return items
-})
 
 // ─── Filter Tabel Agenda Pemilihan ───────────────────────────────────────────
 const filteredElections = computed(() => {
@@ -295,44 +195,7 @@ const filteredElections = computed(() => {
   return elections.value
 })
 
-// ─── Anonymous Live Feed Helpers ─────────────────────────────────────────────
-function formatFeedTime(input: Date | string): string {
-  const d = input instanceof Date ? input : new Date(input)
-  if (isNaN(d.getTime())) return 'Waktu tidak tercatat'
-  return (
-    d.toLocaleTimeString('id-ID', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit'
-    }) + ' WIB'
-  )
-}
-
-function parseFirestoreTimestampMs(val: any): number | null {
-  if (!val) return null
-  if (typeof val.toDate === 'function') {
-    return val.toDate().getTime()
-  }
-  if (typeof val === 'string' || typeof val === 'number') {
-    const ms = new Date(val).getTime()
-    return isNaN(ms) ? null : ms
-  }
-  return null
-}
-
-function toggleFeedPause() {
-  if (isFeedPaused.value) {
-    if (pausedQueuedItems.value.length > 0) {
-      liveFeedItems.value = [...pausedQueuedItems.value, ...liveFeedItems.value].slice(0, 8)
-      pausedQueuedItems.value = []
-    }
-    isFeedPaused.value = false
-  } else {
-    isFeedPaused.value = true
-  }
-}
-
-// ─── Real-Time Firestore Listeners ───────────────────────────────────────────
+// ─── Real-Time Firestore Listener (Elections) ────────────────────────────────
 function setupElectionsListener() {
   const db = getDb()
   if (!db) return
@@ -350,119 +213,6 @@ function setupElectionsListener() {
     console.warn('[Dashboard] Gagal memasang listener elections:', err)
   }
 }
-
-function cleanupActiveDptListener() {
-  if (unsubActiveDpt) {
-    unsubActiveDpt()
-    unsubActiveDpt = null
-  }
-}
-
-function setupActiveDptListener(electionId: string | null | undefined) {
-  cleanupActiveDptListener()
-  liveFeedItems.value = []
-  pausedQueuedItems.value = []
-  activeDptLoaded.value = false
-  activeDptTotal.value = 0
-  activeDptVoted.value = 0
-
-  const cleanId = String(electionId || '').trim()
-  if (!cleanId || !import.meta.client) return
-
-  const db = getDb()
-  if (!db) return
-
-  // Set hanya dipakai secara internal di closure untuk mendeteksi transisi baru false -> true
-  // Tidak menyimpan maupun merender nama, NIM, atau token pemilih.
-  const seenVotedDocIds = new Set<string>()
-  let isInitialSnapshot = true
-
-  try {
-    const q = query(collection(db, 'election_dpt'), where('electionId', '==', cleanId))
-    unsubActiveDpt = onSnapshot(q, (snapshot) => {
-      let total = 0
-      let voted = 0
-      const initialRecords: AnonymousFeedItem[] = []
-
-      snapshot.forEach((docSnap) => {
-        total++
-        const data = docSnap.data()
-        if (data?.hasVoted === true) {
-          voted++
-          if (isInitialSnapshot) {
-            seenVotedDocIds.add(docSnap.id)
-            const votedMs = parseFirestoreTimestampMs(data.votedAt)
-            initialRecords.push({
-              id: `init-${initialRecords.length}-${votedMs ?? 0}`,
-              electionId: cleanId,
-              timestampLabel: votedMs !== null ? formatFeedTime(new Date(votedMs)) : 'Waktu tidak tercatat',
-              sortMs: votedMs ?? 0,
-              isInitial: true
-            })
-          }
-        }
-      })
-
-      activeDptTotal.value = total
-      activeDptVoted.value = voted
-      activeDptLoaded.value = true
-
-      if (isInitialSnapshot) {
-        isInitialSnapshot = false
-        initialRecords.sort((a, b) => b.sortMs - a.sortMs)
-        liveFeedItems.value = initialRecords.slice(0, 8)
-        return
-      }
-
-      const newlyArrived: AnonymousFeedItem[] = []
-      const receiveNow = new Date()
-      const receiveMs = receiveNow.getTime()
-
-      snapshot.docChanges().forEach((change) => {
-        if (change.type === 'removed') {
-          seenVotedDocIds.delete(change.doc.id)
-          return
-        }
-        const data = change.doc.data()
-        if (data?.hasVoted === true && !seenVotedDocIds.has(change.doc.id)) {
-          seenVotedDocIds.add(change.doc.id)
-          const itemMs = parseFirestoreTimestampMs(data.votedAt) ?? receiveMs
-          newlyArrived.push({
-            id: `live-${receiveMs}-${Math.random().toString(36).slice(2, 7)}`,
-            electionId: cleanId,
-            timestampLabel: formatFeedTime(new Date(itemMs)),
-            sortMs: itemMs,
-            isInitial: false
-          })
-        } else if (data?.hasVoted !== true && seenVotedDocIds.has(change.doc.id)) {
-          seenVotedDocIds.delete(change.doc.id)
-        }
-      })
-
-      if (newlyArrived.length > 0) {
-        newlyArrived.sort((a, b) => b.sortMs - a.sortMs)
-        if (isFeedPaused.value) {
-          pausedQueuedItems.value = [...newlyArrived, ...pausedQueuedItems.value]
-        } else {
-          liveFeedItems.value = [...newlyArrived, ...liveFeedItems.value].slice(0, 8)
-        }
-      }
-    }, (err) => {
-      console.warn('[Dashboard] Active DPT listener warning:', err)
-    })
-  } catch (err) {
-    console.warn('[Dashboard] Gagal memasang listener election_dpt:', err)
-  }
-}
-
-watch(
-  () => activePortalElection.value?.id || null,
-  (newId, oldId) => {
-    if (newId !== oldId) {
-      setupActiveDptListener(newId)
-    }
-  }
-)
 
 async function handleManualRefresh() {
   if (isRefreshing.value) return
@@ -498,9 +248,6 @@ onMounted(async () => {
   ])
 
   setupElectionsListener()
-  if (activePortalElection.value?.id) {
-    setupActiveDptListener(activePortalElection.value.id)
-  }
 })
 
 onUnmounted(() => {
@@ -512,7 +259,6 @@ onUnmounted(() => {
     unsubElections()
     unsubElections = null
   }
-  cleanupActiveDptListener()
 })
 </script>
 
@@ -525,7 +271,7 @@ onUnmounted(() => {
           Admin Dashboard
         </h1>
         <p class="text-xs sm:text-sm text-slate-500 mt-1">
-          Pusat kontrol operasional agenda pemilihan, status jadwal portal, dan aktivitas suara masuk anonim.
+          Pusat kontrol operasional agenda pemilihan, status jadwal portal, dan integritas data pemilihan.
         </p>
       </div>
 
@@ -800,84 +546,11 @@ onUnmounted(() => {
     </section>
 
     <!-- =================================================
-         3. PANEL PERLU TINDAKAN / PERINGATAN
+         3. GRID BAWAH SEIMBANG: DAFTAR AGENDA & STATUS KEAMANAN
     ================================================== -->
-    <section class="mb-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-      <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
-        <div class="flex items-center gap-2">
-          <span
-            :class="[
-              'material-symbols-outlined text-[20px]',
-              actionWarnings.length > 0 ? 'text-amber-600' : 'text-emerald-600'
-            ]"
-          >
-            {{ actionWarnings.length > 0 ? 'notifications_active' : 'task_alt' }}
-          </span>
-          <h2 class="text-sm sm:text-base font-bold text-slate-900">
-            Perlu Tindakan &amp; Peringatan Operasional
-          </h2>
-        </div>
-        <span
-          :class="[
-            'text-[11px] font-bold px-2.5 py-0.5 rounded-full',
-            actionWarnings.length > 0 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
-          ]"
-        >
-          {{ actionWarnings.length > 0 ? `${actionWarnings.length} Item` : 'Aman' }}
-        </span>
-      </div>
-
-      <div v-if="actionWarnings.length > 0" class="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <div
-          v-for="item in actionWarnings"
-          :key="item.id"
-          :class="[
-            'p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3',
-            item.severity === 'warning'
-              ? 'bg-amber-50/70 border-amber-200'
-              : 'bg-slate-50 border-slate-200'
-          ]"
-        >
-          <div class="flex items-start gap-2.5 min-w-0">
-            <span
-              :class="[
-                'material-symbols-outlined text-[18px] shrink-0 mt-0.5',
-                item.severity === 'warning' ? 'text-amber-600' : 'text-blue-600'
-              ]"
-            >
-              {{ item.severity === 'warning' ? 'warning' : 'info' }}
-            </span>
-            <div class="min-w-0 text-xs">
-              <p class="font-bold text-slate-900">{{ item.title }}</p>
-              <p class="text-slate-600 mt-0.5 leading-relaxed">{{ item.description }}</p>
-            </div>
-          </div>
-
-          <NuxtLink
-            :to="item.to"
-            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-[#582be8] hover:bg-purple-50 hover:border-purple-200 transition whitespace-nowrap shrink-0 self-end sm:self-center"
-          >
-            <span>{{ item.actionLabel }}</span>
-            <span>→</span>
-          </NuxtLink>
-        </div>
-      </div>
-
-      <div
-        v-else
-        class="mt-4 p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2.5"
-      >
-        <span class="material-symbols-outlined text-[18px] text-emerald-600 shrink-0">check_circle</span>
-        <span class="font-medium">Semua agenda dan berkas kandidat sudah tertangani.</span>
-      </div>
-    </section>
-
-    <!-- =================================================
-         4 & 5 & 6: TABEL AGENDA PEMILIHAN & PANEL KANAN
-    ================================================== -->
-    <div class="grid grid-cols-1 xl:grid-cols-3 gap-8 items-start">
-      <!-- 4. Tabel Semua Agenda Pemilihan -->
-      <section class="xl:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <!-- Tabel Semua Agenda Pemilihan -->
+      <section class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
             <h2 class="text-base font-bold text-slate-900">
@@ -936,7 +609,7 @@ onUnmounted(() => {
           </button>
         </div>
 
-        <div class="overflow-x-auto mt-4">
+        <div class="overflow-x-auto mt-4 flex-1">
           <table class="w-full min-w-[640px] text-left text-xs text-slate-600">
             <thead class="text-[11px] uppercase bg-slate-50 text-slate-400 font-semibold">
               <tr>
@@ -1046,201 +719,82 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <!-- Kolom Kanan: Aktivitas Suara Terkini + Status Data & Keamanan -->
-      <div class="flex flex-col gap-6">
-        <!-- 5. Panel Kanan Atas: Aktivitas Suara Terkini (Live Feed Anonim) -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-          <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-            <div class="flex items-center gap-2 min-w-0">
-              <span
-                :class="[
-                  'w-2.5 h-2.5 rounded-full shrink-0',
-                  !isFeedPaused && activePortalElection ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'
-                ]"
-              ></span>
-              <h3 class="text-sm font-bold text-slate-900 truncate">
-                Aktivitas Suara Terkini
+      <!-- Panel Status Data & Keamanan -->
+      <section class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px] text-[#582be8]">shield</span>
+              <h3 class="text-sm font-bold text-slate-900">
+                Status Data &amp; Keamanan
               </h3>
             </div>
-
-            <div class="flex items-center gap-1.5 shrink-0">
-              <span
-                :class="[
-                  'text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full',
-                  isFeedPaused
-                    ? 'bg-amber-100 text-amber-800'
-                    : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                ]"
-              >
-                {{ isFeedPaused ? 'Dijeda' : 'Live' }}
-              </span>
-              <button
-                type="button"
-                @click="toggleFeedPause"
-                class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700 transition cursor-pointer whitespace-nowrap"
-              >
-                {{ isFeedPaused ? 'Lanjutkan' : 'Jeda' }}
-              </button>
-            </div>
+            <span class="text-[10px] font-mono uppercase bg-purple-50 text-[#582be8] px-2 py-0.5 rounded font-semibold">
+              LUBER JURDIL
+            </span>
           </div>
 
-          <p class="text-[11px] text-slate-500 mt-2.5 leading-relaxed">
-            Aliran masuk anonim pada agenda aktif (tanpa nama, NIM, token, maupun pilihan kandidat).
-          </p>
-
-          <!-- Info antrean event saat Dijeda -->
-          <div
-            v-if="isFeedPaused && pausedQueuedItems.length > 0"
-            class="mt-3 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 flex items-center justify-between gap-2"
-          >
-            <span>{{ pausedQueuedItems.length }} aktivitas baru tertahan</span>
-            <button
-              type="button"
-              @click="toggleFeedPause"
-              class="font-bold text-amber-900 underline cursor-pointer whitespace-nowrap"
-            >
-              Tampilkan
-            </button>
-          </div>
-
-          <!-- Feed List -->
-          <div v-if="activePortalElection && liveFeedItems.length > 0" class="mt-4 space-y-2.5">
-            <div
-              v-for="item in liveFeedItems"
-              :key="item.id"
-              class="feed-item-enter flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs"
-            >
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 shrink-0">
-                  <span class="material-symbols-outlined text-[15px]">how_to_vote</span>
+          <div class="mt-4 space-y-3">
+            <!-- Kesiapan Data Master -->
+            <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div class="p-1.5 rounded-lg bg-purple-100 text-[#582be8] shrink-0">
+                <span class="material-symbols-outlined text-[16px]">inventory_2</span>
+              </div>
+              <div class="text-xs">
+                <p class="font-semibold text-slate-800">
+                  Kesiapan Data Master
+                </p>
+                <p class="text-[11px] font-mono text-slate-600 mt-0.5">
+                  {{ verifiedMasterCandidatesCount }} / {{ totalMasterCandidatesCount }} kandidat terverifikasi
+                </p>
+                <span class="text-[10px] text-slate-400">
+                  {{ unverifiedMasterCandidatesCount }} kandidat belum terverifikasi &bull; {{ totalMasterStudentsCount }} mahasiswa master
                 </span>
-                <div class="min-w-0">
-                  <p class="font-semibold text-slate-800 truncate">
-                    +1 suara sah tercatat
-                  </p>
-                  <span class="inline-block text-[10px] font-mono text-[#582be8] bg-purple-50 px-1.5 py-0.2 rounded border border-purple-100 mt-0.5">
-                    #{{ item.electionId }}
-                  </span>
-                </div>
               </div>
+            </div>
 
-              <span class="text-[11px] font-mono text-slate-500 shrink-0 text-right">
-                {{ item.timestampLabel }}
-              </span>
+            <!-- Pemisahan Identitas & Suara -->
+            <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div class="p-1.5 rounded-lg bg-emerald-100 text-emerald-700 shrink-0">
+                <span class="material-symbols-outlined text-[16px]">how_to_reg</span>
+              </div>
+              <div class="text-xs">
+                <p class="font-semibold text-slate-800">
+                  Pemisahan Identitas &amp; Suara
+                </p>
+                <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                  Data kehadiran pemilih (DPT) dipisahkan dari kotak suara anonim sehingga identitas tidak tertaut ke pilihan paslon.
+                </p>
+              </div>
+            </div>
+
+            <!-- Token Resi & Proteksi Akses -->
+            <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div class="p-1.5 rounded-lg bg-blue-100 text-blue-700 shrink-0">
+                <span class="material-symbols-outlined text-[16px]">lock</span>
+              </div>
+              <div class="text-xs">
+                <p class="font-semibold text-slate-800">
+                  Token Resi &amp; Proteksi Akses
+                </p>
+                <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                  Resi bukti partisipasi memakai tanda tangan HMAC-SHA256 dan Firestore Rules menutup akses publik ke kotak suara.
+                </p>
+              </div>
             </div>
           </div>
+        </div>
 
-          <!-- Empty State Feed -->
-          <div
-            v-else
-            class="mt-4 py-8 px-4 rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-500"
+        <div class="mt-5 pt-4 border-t border-slate-100">
+          <NuxtLink
+            to="/admin/audit"
+            class="w-full inline-flex items-center justify-center gap-2 p-3 bg-purple-50 hover:bg-purple-100 rounded-xl border border-purple-200 text-xs font-bold text-[#582be8] transition cursor-pointer"
           >
-            <span class="material-symbols-outlined text-[28px] text-slate-300">stream</span>
-            <p class="mt-1.5 font-medium text-slate-600">
-              <template v-if="!activePortalElection">
-                Belum ada agenda aktif untuk dipantau.
-              </template>
-              <template v-else>
-                Belum ada aktivitas suara masuk pada agenda aktif.
-              </template>
-            </p>
-          </div>
-        </section>
-
-        <!-- 6. Panel Kanan Bawah: Status Data & Keamanan -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-[18px] text-[#582be8]">shield</span>
-                <h3 class="text-sm font-bold text-slate-900">
-                  Status Data &amp; Keamanan
-                </h3>
-              </div>
-              <span class="text-[10px] font-mono uppercase bg-purple-50 text-[#582be8] px-2 py-0.5 rounded font-semibold">
-                LUBER JURDIL
-              </span>
-            </div>
-
-            <div class="mt-4 space-y-3">
-              <!-- Kesiapan Data Master -->
-              <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <div class="p-1.5 rounded-lg bg-purple-100 text-[#582be8] shrink-0">
-                  <span class="material-symbols-outlined text-[16px]">inventory_2</span>
-                </div>
-                <div class="text-xs">
-                  <p class="font-semibold text-slate-800">
-                    Kesiapan Data Master
-                  </p>
-                  <p class="text-[11px] font-mono text-slate-600 mt-0.5">
-                    {{ verifiedMasterCandidatesCount }} / {{ totalMasterCandidatesCount }} kandidat terverifikasi
-                  </p>
-                  <span class="text-[10px] text-slate-400">
-                    {{ unverifiedMasterCandidatesCount }} kandidat belum terverifikasi &bull; {{ totalMasterStudentsCount }} mahasiswa master
-                  </span>
-                </div>
-              </div>
-
-              <!-- Pemisahan Identitas & Suara -->
-              <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <div class="p-1.5 rounded-lg bg-emerald-100 text-emerald-700 shrink-0">
-                  <span class="material-symbols-outlined text-[16px]">how_to_reg</span>
-                </div>
-                <div class="text-xs">
-                  <p class="font-semibold text-slate-800">
-                    Pemisahan Identitas &amp; Suara
-                  </p>
-                  <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
-                    Data kehadiran pemilih (DPT) dipisahkan dari kotak suara anonim sehingga identitas tidak tertaut ke pilihan paslon.
-                  </p>
-                </div>
-              </div>
-
-              <!-- Token Resi & Proteksi Akses -->
-              <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <div class="p-1.5 rounded-lg bg-blue-100 text-blue-700 shrink-0">
-                  <span class="material-symbols-outlined text-[16px]">lock</span>
-                </div>
-                <div class="text-xs">
-                  <p class="font-semibold text-slate-800">
-                    Token Resi &amp; Proteksi Akses
-                  </p>
-                  <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
-                    Resi bukti partisipasi memakai tanda tangan HMAC-SHA256 dan Firestore Rules menutup akses publik ke kotak suara.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-5 pt-4 border-t border-slate-100">
-            <NuxtLink
-              to="/admin/audit"
-              class="w-full inline-flex items-center justify-center gap-2 p-3 bg-purple-50 hover:bg-purple-100 rounded-xl border border-purple-200 text-xs font-bold text-[#582be8] transition cursor-pointer"
-            >
-              <span class="material-symbols-outlined text-[18px]">fact_check</span>
-              Buka Halaman Audit Lengkap
-            </NuxtLink>
-          </div>
-        </section>
-      </div>
+            <span class="material-symbols-outlined text-[18px]">fact_check</span>
+            Buka Halaman Audit Lengkap
+          </NuxtLink>
+        </div>
+      </section>
     </div>
   </div>
 </template>
-
-<style scoped>
-@keyframes feedSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.feed-item-enter {
-  animation: feedSlideIn 0.25s ease-out;
-}
-</style>
