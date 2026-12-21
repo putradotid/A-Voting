@@ -49,7 +49,9 @@ interface StreamDiagnosticInfo {
   ok: boolean
   cancelled?: boolean
   diagnostic?: string
+  compactDiagnostic?: string
   resolutionLabel?: string
+  deviceId?: string | null
 }
 
 // ─── Scanner & Verifikasi Resi State ─────────────────────────────────────────
@@ -61,6 +63,7 @@ const selectedElectionId = ref<string>('')
 const isScanning = ref(false)
 const isStartingCamera = ref(false)
 const isProcessingImage = ref(false)
+const processingImageSource = ref<'capture' | 'upload'>('upload')
 const isVerifying = ref(false)
 const isScanLocked = ref(false)
 
@@ -68,6 +71,7 @@ const scannerError = ref<string | null>(null)
 const scannerErrorCode = ref<string | null>(null)
 const activeCameraLabel = ref<string | null>(null)
 const activeStreamNotice = ref<string | null>(null)
+const activeDiagnosticLine = ref<string | null>(null)
 const availableCameras = ref<CameraDeviceOption[]>([])
 const currentActiveDeviceId = ref<string | null>(null)
 const lastCheckedToken = ref<string>('')
@@ -75,6 +79,7 @@ const verificationResult = ref<VerificationResult | null>(null)
 
 const videoRef = ref<HTMLVideoElement | null>(null)
 const fileInputRef = ref<HTMLInputElement | null>(null)
+const rearCameraCaptureInputRef = ref<HTMLInputElement | null>(null)
 
 // ─── Internal Runtime Handles (Zero Vue Reactivity Overhead) ─────────────────
 let activeMediaStream: MediaStream | null = null
@@ -332,9 +337,9 @@ async function decodeFromVisualSource(
   source: CanvasImageSource,
   srcW: number,
   srcH: number,
-  includeExtendedPasses: boolean
+  includeExtendedPasses: boolean,
+  maxDim = 1080
 ): Promise<string | null> {
-  const maxDim = 1080
   const scale = Math.min(1, maxDim / Math.max(srcW, srcH))
   const drawW = Math.max(120, Math.round(srcW * scale))
   const drawH = Math.max(120, Math.round(srcH * scale))
@@ -599,24 +604,44 @@ function buildStreamDiagnostic(videoEl: HTMLVideoElement, track?: MediaStreamTra
   return `videoWidth=${vw}, videoHeight=${vh}, readyState=${rs}, trackState=${ts}, muted=${muted}`
 }
 
+function buildCompactDiagnostic(videoEl: HTMLVideoElement, track?: MediaStreamTrack): string {
+  const vw = videoEl.videoWidth || 0
+  const vh = videoEl.videoHeight || 0
+  const rs = videoEl.readyState
+  const ts = track ? track.readyState : 'none'
+  const muted = track ? String(track.muted) : 'unknown'
+  return `res: ${vw}x${vh} • rs: ${rs} • state: ${ts} • muted: ${muted}`
+}
+
+function isRearCameraLabel(label: string): boolean {
+  return /\b(back|rear|environment|belakang)\b/i.test(label)
+}
+
+function isAuxiliaryLensLabel(label: string): boolean {
+  return /\b(ultra|wide|macro|depth|tele|tof|mono|aux|ircam|ir)\b/i.test(label)
+}
+
 async function waitForVideoFrames(
   videoEl: HTMLVideoElement,
   stream: MediaStream,
   sessionId: number,
-  timeoutMs = 2800
+  timeoutMs = 2600
 ): Promise<StreamDiagnosticInfo> {
   const track = stream.getVideoTracks()[0]
+  const deviceId = track?.getSettings?.()?.deviceId || null
   const startedAt = Date.now()
 
   while (Date.now() - startedAt < timeoutMs) {
     if (sessionId !== activeCameraSessionId || isComponentUnmounted || scannerMode.value !== 'camera') {
-      return { ok: false, cancelled: true }
+      return { ok: false, cancelled: true, deviceId }
     }
 
     if (!track || track.readyState === 'ended') {
       return {
         ok: false,
-        diagnostic: buildStreamDiagnostic(videoEl, track)
+        deviceId,
+        diagnostic: buildStreamDiagnostic(videoEl, track),
+        compactDiagnostic: buildCompactDiagnostic(videoEl, track)
       }
     }
 
@@ -629,7 +654,9 @@ async function waitForVideoFrames(
     ) {
       return {
         ok: true,
-        resolutionLabel: `${videoEl.videoWidth}×${videoEl.videoHeight}`
+        deviceId,
+        resolutionLabel: `${videoEl.videoWidth}×${videoEl.videoHeight}`,
+        compactDiagnostic: buildCompactDiagnostic(videoEl, track)
       }
     }
 
@@ -638,7 +665,9 @@ async function waitForVideoFrames(
 
   return {
     ok: false,
-    diagnostic: buildStreamDiagnostic(videoEl, track)
+    deviceId,
+    diagnostic: buildStreamDiagnostic(videoEl, track),
+    compactDiagnostic: buildCompactDiagnostic(videoEl, track)
   }
 }
 
@@ -659,7 +688,7 @@ async function openAndVerifyCameraStream(
     throw new Error('Elemen video scanner tidak siap.')
   }
 
-  // Tetapkan properti & atribut inline sebelum mengikat srcObject (kompatibilitas Android Chrome/WebView)
+  // Setel atribut & properti SEBELUM srcObject (kompatibilitas Android Chrome/WebView)
   videoEl.muted = true
   videoEl.defaultMuted = true
   videoEl.autoplay = true
@@ -677,9 +706,18 @@ async function openAndVerifyCameraStream(
     throw Object.assign(new Error('Sesi kamera dibatalkan.'), { name: 'SessionCancelledError' })
   }
 
-  await videoEl.play()
+  try {
+    await videoEl.play()
+  } catch (playErr: any) {
+    stopMediaStream(stream)
+    videoEl.srcObject = null
+    throw Object.assign(
+      new Error(`Gagal memutar stream video kamera: ${playErr?.message || playErr}`),
+      { name: playErr?.name || 'VideoPlayError' }
+    )
+  }
 
-  const probe = await waitForVideoFrames(videoEl, stream, sessionId, 2800)
+  const probe = await waitForVideoFrames(videoEl, stream, sessionId, 2600)
   if (probe.cancelled) {
     stopMediaStream(stream)
     videoEl.srcObject = null
@@ -691,7 +729,9 @@ async function openAndVerifyCameraStream(
     videoEl.srcObject = null
     throw Object.assign(new Error(`Stream kamera tidak mengirim frame video (${probe.diagnostic || 'black-frame'}).`), {
       name: 'BlackStreamError',
-      diagnostic: probe.diagnostic
+      diagnostic: probe.diagnostic,
+      compactDiagnostic: probe.compactDiagnostic,
+      failedDeviceId: probe.deviceId
     })
   }
 
@@ -701,47 +741,87 @@ async function openAndVerifyCameraStream(
 async function acquireVerifiedCameraStream(
   sessionId: number,
   preferredDeviceId?: string | null
-): Promise<{ stream: MediaStream; probe: StreamDiagnosticInfo; usedFallback: boolean }> {
-  const candidates: Array<{ constraints: MediaStreamConstraints; isFallback: boolean }> = preferredDeviceId
-    ? [
-        { constraints: { audio: false, video: { deviceId: { exact: preferredDeviceId } } }, isFallback: false },
-        { constraints: { audio: false, video: { deviceId: preferredDeviceId } }, isFallback: true }
-      ]
-    : [
-        {
-          constraints: {
-            audio: false,
-            video: {
-              facingMode: 'environment',
-              width: { ideal: 1280 },
-              height: { ideal: 720 }
-            }
-          },
-          isFallback: false
-        },
-        { constraints: { audio: false, video: { facingMode: 'environment' } }, isFallback: true },
-        { constraints: { audio: false, video: { facingMode: 'user' } }, isFallback: true },
-        { constraints: { audio: false, video: true }, isFallback: true }
-      ]
+): Promise<{ stream: MediaStream; probe: StreamDiagnosticInfo; usedFallback: boolean; fallbackReason?: string }> {
+  const tryConstraint = async (constraints: MediaStreamConstraints) => {
+    return await openAndVerifyCameraStream(constraints, sessionId)
+  }
 
-  let lastError: any = null
-  for (const item of candidates) {
+  // Jika pengguna memilih lensa spesifik lewat tombol Ganti Kamera
+  if (preferredDeviceId) {
     try {
-      const opened = await openAndVerifyCameraStream(item.constraints, sessionId)
+      const opened = await tryConstraint({ audio: false, video: { deviceId: { exact: preferredDeviceId } } })
+      return { stream: opened.stream, probe: opened.probe, usedFallback: false }
+    } catch (err: any) {
+      if (err?.name === 'SessionCancelledError') throw err
+      if (!isFallbackEligibleCameraError(err) && err?.name !== 'BlackStreamError') throw err
+      const opened = await tryConstraint({ audio: false, video: { deviceId: preferredDeviceId } })
+      return { stream: opened.stream, probe: opened.probe, usedFallback: false }
+    }
+  }
+
+  const triedDeviceIds = new Set<string>()
+  let lastError: any = null
+
+  // Tahap 1: Prioritaskan Kamera Belakang utama via ideal environment (tanpa constraint resolusi ketat)
+  try {
+    const opened = await tryConstraint({ audio: false, video: { facingMode: { ideal: 'environment' } } })
+    return { stream: opened.stream, probe: opened.probe, usedFallback: false }
+  } catch (err: any) {
+    if (err?.name === 'SessionCancelledError') throw err
+    lastError = err
+    if (err?.failedDeviceId) triedDeviceIds.add(String(err.failedDeviceId))
+    const canFallback = isFallbackEligibleCameraError(err) || err?.name === 'BlackStreamError' || err?.name === 'VideoPlayError'
+    if (!canFallback) throw err
+  }
+
+  // Tahap 2: Enumerasi videoinput dan pilih kamera belakang utama (hindari ultra/wide/macro/depth/tele dulu)
+  const devices = await refreshAvailableCameras()
+  const rearPrimary = devices.filter(
+    d => isRearCameraLabel(d.label) && !isAuxiliaryLensLabel(d.label) && !triedDeviceIds.has(d.deviceId)
+  )
+  const rearSecondary = devices.filter(
+    d => isRearCameraLabel(d.label) && isAuxiliaryLensLabel(d.label) && !triedDeviceIds.has(d.deviceId)
+  )
+  const rearCandidates = [...rearPrimary, ...rearSecondary]
+
+  for (const rearCam of rearCandidates) {
+    try {
+      triedDeviceIds.add(rearCam.deviceId)
+      const opened = await tryConstraint({ audio: false, video: { deviceId: { exact: rearCam.deviceId } } })
       return {
         stream: opened.stream,
         probe: opened.probe,
-        usedFallback: item.isFallback
+        usedFallback: true,
+        fallbackReason: `Lensa belakang terpilih (${rearCam.label})`
       }
     } catch (err: any) {
-      if (err?.name === 'SessionCancelledError') {
-        throw err
-      }
+      if (err?.name === 'SessionCancelledError') throw err
       lastError = err
-      const canFallback = isFallbackEligibleCameraError(err) || err?.name === 'BlackStreamError'
-      if (!canFallback) {
-        throw err
+      const canFallback = isFallbackEligibleCameraError(err) || err?.name === 'BlackStreamError' || err?.name === 'VideoPlayError'
+      if (!canFallback) throw err
+    }
+  }
+
+  // Tahap 3: Fallback ke kamera depan / default hanya bila perangkat memang tidak punya kamera belakang yang aktif (mis. webcam laptop)
+  const desktopOrFrontFallbacks: MediaStreamConstraints[] = [
+    { audio: false, video: { facingMode: 'user' } },
+    { audio: false, video: true }
+  ]
+
+  for (const constraints of desktopOrFrontFallbacks) {
+    try {
+      const opened = await tryConstraint(constraints)
+      return {
+        stream: opened.stream,
+        probe: opened.probe,
+        usedFallback: true,
+        fallbackReason: 'Menggunakan kamera depan / webcam default'
       }
+    } catch (err: any) {
+      if (err?.name === 'SessionCancelledError') throw err
+      lastError = err
+      const canFallback = isFallbackEligibleCameraError(err) || err?.name === 'BlackStreamError' || err?.name === 'VideoPlayError'
+      if (!canFallback) throw err
     }
   }
 
@@ -764,18 +844,25 @@ async function runCameraScanFrame() {
   const videoEl = videoRef.value
   const track = activeMediaStream?.getVideoTracks()?.[0]
   if (track && track.readyState === 'ended') {
+    activeDiagnosticLine.value = buildCompactDiagnostic(videoEl!, track)
     stopCameraScanner()
     scannerErrorCode.value = 'TrackEndedError'
-    scannerError.value = 'Koneksi stream kamera terputus. Tekan Mulai Kamera Scanner atau Ganti Kamera untuk mencoba ulang.'
+    scannerError.value = 'Koneksi stream kamera terputus. Tekan Mulai Kamera Scanner, Ganti Kamera, atau Buka Kamera Belakang.'
     return
   }
 
   if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth || !videoEl.videoHeight) {
+    if (videoEl) {
+      activeDiagnosticLine.value = buildCompactDiagnostic(videoEl, track)
+    }
     scheduleNextScanTick(180)
     return
   }
 
   scanTickCount++
+  if (scanTickCount % 6 === 0) {
+    activeDiagnosticLine.value = buildCompactDiagnostic(videoEl, track)
+  }
   const includeExtendedPasses = scanTickCount % 3 === 0
 
   try {
@@ -783,7 +870,8 @@ async function runCameraScanFrame() {
       videoEl,
       videoEl.videoWidth,
       videoEl.videoHeight,
-      includeExtendedPasses
+      includeExtendedPasses,
+      1080
     )
     if (decodedText && !isScanLocked.value && !isComponentUnmounted) {
       await handleDecodedQrPayload(decodedText)
@@ -811,17 +899,18 @@ async function startCameraScanner(preferredDeviceId?: string | null) {
   scannerError.value = null
   scannerErrorCode.value = null
   activeStreamNotice.value = null
+  activeDiagnosticLine.value = null
   isScanLocked.value = false
 
   if (!window.isSecureContext) {
     scannerErrorCode.value = 'SecurityError'
-    scannerError.value = 'Akses kamera diblokir karena koneksi tidak aman (wajib HTTPS atau localhost). Buka melalui HTTPS atau gunakan Unggah Gambar QR / Input Hash.'
+    scannerError.value = 'Akses kamera diblokir karena koneksi tidak aman (wajib HTTPS atau localhost). Gunakan Buka Kamera Belakang, Unggah Gambar QR, atau Input Hash.'
     return
   }
 
   if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
     scannerErrorCode.value = 'NotSupportedError'
-    scannerError.value = 'Browser atau perangkat tidak mendukung API kamera (getUserMedia). Gunakan opsi Unggah Gambar QR atau Input Hash.'
+    scannerError.value = 'Browser atau perangkat tidak mendukung API kamera (getUserMedia). Gunakan tombol Buka Kamera Belakang, Unggah Gambar QR, atau Input Hash.'
     return
   }
 
@@ -830,7 +919,7 @@ async function startCameraScanner(preferredDeviceId?: string | null) {
   scanTickCount = 0
 
   try {
-    const { stream, probe, usedFallback } = await acquireVerifiedCameraStream(sessionId, preferredDeviceId)
+    const { stream, probe, usedFallback, fallbackReason } = await acquireVerifiedCameraStream(sessionId, preferredDeviceId)
 
     if (sessionId !== activeCameraSessionId || isComponentUnmounted || scannerMode.value !== 'camera') {
       stopMediaStream(stream)
@@ -846,9 +935,12 @@ async function startCameraScanner(preferredDeviceId?: string | null) {
     const cams = await refreshAvailableCameras()
     const camIdx = deviceId ? cams.findIndex(c => c.deviceId === deviceId) : -1
     activeCameraLabel.value = formatCameraLabelFromTrack(track, camIdx, cams.length)
+    activeDiagnosticLine.value = probe.compactDiagnostic || null
 
-    if (usedFallback && probe.resolutionLabel) {
-      activeStreamNotice.value = `Mode kamera cadangan aktif (${probe.resolutionLabel}).`
+    if (usedFallback && (fallbackReason || probe.resolutionLabel)) {
+      activeStreamNotice.value = fallbackReason
+        ? `${fallbackReason}${probe.resolutionLabel ? ` (${probe.resolutionLabel})` : ''}.`
+        : `Mode kamera cadangan aktif (${probe.resolutionLabel}).`
     }
 
     isScanning.value = true
@@ -861,11 +953,13 @@ async function startCameraScanner(preferredDeviceId?: string | null) {
     await refreshAvailableCameras()
     stopCameraScanner()
 
+    if (err?.compactDiagnostic) {
+      activeDiagnosticLine.value = err.compactDiagnostic
+    }
+
     if (err?.name === 'BlackStreamError') {
-      scannerErrorCode.value = `BlackStreamError${err?.diagnostic ? ` (${err.diagnostic})` : ''}`
-      scannerError.value = availableCameras.value.length >= 2
-        ? 'Kamera terbuka tetapi tidak mengirim gambar (layar hitam). Ketuk tombol Ganti Kamera untuk mencoba lensa lain, atau gunakan Unggah Gambar QR / Input Hash.'
-        : 'Kamera terbuka tetapi tidak mengirim gambar (layar hitam). Tutup aplikasi kamera lain, coba browser Chrome terbaru, atau gunakan Unggah Gambar QR / Input Hash.'
+      scannerErrorCode.value = `BlackStreamError (${err?.compactDiagnostic || err?.diagnostic || 'res: 0x0'})`
+      scannerError.value = 'Live kamera belum menerima frame gambar (0x0 / layar hitam). Silakan langsung ketuk tombol hijau "Buka Kamera Belakang" di bawah untuk memotret QR memakai aplikasi kamera bawaan HP, atau coba "Ganti Kamera".'
       return
     }
 
@@ -934,13 +1028,104 @@ async function handleDecodedQrPayload(rawText: string) {
   await verifyReceiptToken(parsed.token)
 }
 
-function triggerQrImagePicker() {
+function triggerRearCameraCapture() {
+  stopCameraScanner()
   scannerError.value = null
   scannerErrorCode.value = null
+  activeDiagnosticLine.value = null
+  processingImageSource.value = 'capture'
+  rearCameraCaptureInputRef.value?.click()
+}
+
+function triggerQrImagePicker() {
+  stopCameraScanner()
+  scannerError.value = null
+  scannerErrorCode.value = null
+  processingImageSource.value = 'upload'
   fileInputRef.value?.click()
 }
 
-async function handleQrImageUpload(event: Event) {
+async function decodeStaticImageFile(file: File): Promise<string | null> {
+  // 1. Coba createImageBitmap dengan imageOrientation: 'from-image' agar rotasi EXIF foto HP selalu benar
+  let bitmap: ImageBitmap | null = null
+  if (import.meta.client && typeof createImageBitmap === 'function') {
+    try {
+      bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+    } catch {
+      bitmap = null
+    }
+  }
+
+  let objectUrl: string | null = null
+  try {
+    let visualSource: CanvasImageSource
+    let srcW: number
+    let srcH: number
+
+    if (bitmap) {
+      visualSource = bitmap
+      srcW = bitmap.width
+      srcH = bitmap.height
+    } else {
+      objectUrl = URL.createObjectURL(file)
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const imageEl = new Image()
+        imageEl.onload = () => resolve(imageEl)
+        imageEl.onerror = () => reject(new Error('File gambar tidak dapat dimuat.'))
+        imageEl.src = objectUrl!
+      })
+      if (typeof img.decode === 'function') {
+        await img.decode().catch(() => {})
+      }
+      visualSource = img
+      srcW = img.naturalWidth || img.width
+      srcH = img.naturalHeight || img.height
+    }
+
+    // Pass 1: Frame penuh resolusi tinggi (aman untuk foto 12MP+)
+    const fullDecode = await decodeFromVisualSource(visualSource, srcW, srcH, true, 1800)
+    if (fullDecode) return fullDecode
+
+    // Pass 2: Potongan tengah (58%) bila QR diambil agak jauh dalam foto kamera belakang beresolusi besar
+    if (Math.max(srcW, srcH) > 850) {
+      const cropW = Math.round(srcW * 0.58)
+      const cropH = Math.round(srcH * 0.58)
+      const cropX = Math.round((srcW - cropW) / 2)
+      const cropY = Math.round((srcH - cropH) / 2)
+      const cropCanvas = document.createElement('canvas')
+      cropCanvas.width = cropW
+      cropCanvas.height = cropH
+      const cropCtx = cropCanvas.getContext('2d')
+      if (cropCtx) {
+        cropCtx.drawImage(visualSource, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH)
+        const cropDecode = await decodeFromVisualSource(cropCanvas, cropW, cropH, true, 1400)
+        if (cropDecode) return cropDecode
+      }
+    }
+
+    // Pass 3: Fallback langsung ke Html5Qrcode scanFile pada file asli
+    const decoder = await getHtml5FileDecoder()
+    if (decoder) {
+      try {
+        const rawDecoded = await decoder.scanFile(file, false)
+        if (rawDecoded) return String(rawDecoded)
+      } catch {
+        // Tidak terdeteksi di pass akhir
+      }
+    }
+
+    return null
+  } finally {
+    if (bitmap && typeof bitmap.close === 'function') {
+      bitmap.close()
+    }
+    if (objectUrl) {
+      URL.revokeObjectURL(objectUrl)
+    }
+  }
+}
+
+async function handleQrImageUpload(event: Event, sourceKind: 'capture' | 'upload' = 'upload') {
   const inputEl = event.target as HTMLInputElement | null
   const file = inputEl?.files?.[0]
   if (!file) return
@@ -948,32 +1133,22 @@ async function handleQrImageUpload(event: Event) {
   stopCameraScanner()
   scannerError.value = null
   scannerErrorCode.value = null
+  activeDiagnosticLine.value = null
+  processingImageSource.value = sourceKind
   isProcessingImage.value = true
   isScanLocked.value = false
 
-  let objectUrl: string | null = null
   try {
-    objectUrl = URL.createObjectURL(file)
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const imageEl = new Image()
-      imageEl.onload = () => resolve(imageEl)
-      imageEl.onerror = () => reject(new Error('File gambar tidak dapat dimuat.'))
-      imageEl.src = objectUrl!
-    })
-
-    const decoded = await decodeFromVisualSource(
-      img,
-      img.naturalWidth || img.width,
-      img.naturalHeight || img.height,
-      true
-    )
+    const decoded = await decodeStaticImageFile(file)
 
     if (!decoded) {
       verificationResult.value = {
         checked: true,
         valid: false,
         outcome: 'invalid_format',
-        message: 'QR Code tidak terdeteksi pada gambar yang dipilih. Pastikan gambar jelas, terang, dan tidak terpotong.'
+        message: sourceKind === 'capture'
+          ? 'QR Code tidak terdeteksi pada foto kamera belakang. Pastikan QR memenuhi area tengah foto, cukup cahaya, dan tidak buram.'
+          : 'QR Code tidak terdeteksi pada gambar yang dipilih. Pastikan gambar jelas, terang, dan tidak terpotong.'
       }
       return
     }
@@ -983,9 +1158,6 @@ async function handleQrImageUpload(event: Event) {
     scannerErrorCode.value = String(err?.name || 'ImageScanError')
     scannerError.value = err?.message || 'Gagal membaca QR Code dari file gambar.'
   } finally {
-    if (objectUrl) {
-      URL.revokeObjectURL(objectUrl)
-    }
     if (inputEl) {
       inputEl.value = ''
     }
@@ -1086,6 +1258,7 @@ function resetVerification() {
   verificationResult.value = null
   scannerError.value = null
   scannerErrorCode.value = null
+  activeDiagnosticLine.value = null
   isScanLocked.value = false
 }
 
@@ -1215,19 +1388,32 @@ onUnmounted(() => {
 
           <!-- MODE A: CAMERA SCANNER -->
           <div v-show="scannerMode === 'camera'" class="flex flex-col items-center">
-            <div class="w-full max-w-sm rounded-2xl overflow-hidden border border-slate-200 bg-slate-950 p-2 relative shadow-inner">
-              <div class="w-full aspect-square sm:aspect-[4/3] rounded-xl overflow-hidden relative flex items-center justify-center bg-black">
+            <div
+              :class="[
+                'w-full max-w-sm rounded-2xl overflow-hidden border border-slate-200 p-2 relative shadow-inner',
+                isScanning ? 'bg-slate-900' : 'bg-slate-950'
+              ]"
+            >
+              <div
+                :class="[
+                  'w-full aspect-square sm:aspect-[4/3] rounded-xl overflow-hidden relative flex items-center justify-center',
+                  isScanning ? 'bg-transparent' : 'bg-slate-950'
+                ]"
+              >
                 <video
                   ref="videoRef"
                   playsinline
                   webkit-playsinline="true"
                   muted
                   autoplay
-                  class="absolute inset-0 w-full h-full object-cover"
+                  class="absolute inset-0 z-10 w-full h-full object-cover"
                 ></video>
 
-                <!-- Standby Placeholder (Saudara terpisah yang menutup preview saat !isScanning) -->
-                <div v-if="!isScanning" class="relative z-10 w-full h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 bg-slate-950">
+                <!-- Standby Placeholder (tidak ada di DOM ketika isScanning === true) -->
+                <div
+                  v-if="!isScanning"
+                  class="absolute inset-0 z-20 flex flex-col items-center justify-center text-center p-6 text-slate-400 bg-slate-950"
+                >
                   <span
                     v-if="isStartingCamera || isProcessingImage"
                     class="material-symbols-outlined text-[44px] text-purple-400 animate-spin"
@@ -1238,24 +1424,24 @@ onUnmounted(() => {
                   <p class="text-xs font-semibold mt-2 text-slate-200">
                     {{
                       isStartingCamera
-                        ? 'Menghubungkan Kamera...'
+                        ? 'Menghubungkan Kamera Belakang...'
                         : isProcessingImage
-                          ? 'Membaca QR dari Gambar...'
+                          ? (processingImageSource === 'capture' ? 'Memproses foto QR...' : 'Membaca QR dari Gambar...')
                           : 'Kamera Scanner Nonaktif'
                     }}
                   </p>
                   <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">
                     {{
                       isStartingCamera
-                        ? 'Menginisialisasi lensa dan memeriksa sinyal gambar video...'
-                        : 'Tekan tombol di bawah untuk mengaktifkan kamera pemindai atau unggah foto QR Code resi.'
+                        ? 'Memprioritaskan lensa belakang utama dan memeriksa sinyal gambar video...'
+                        : 'Gunakan Live Scanner atau ketuk Buka Kamera Belakang langsung untuk memotret QR Code resi.'
                     }}
                   </p>
                 </div>
 
                 <!-- Indikator Status & Guide saat Kamera Aktif -->
                 <template v-if="isScanning">
-                  <div class="absolute top-2.5 left-2.5 right-2.5 z-10 flex items-center justify-between gap-2 pointer-events-none">
+                  <div class="absolute top-2.5 left-2.5 right-2.5 z-20 flex items-center justify-between gap-2 pointer-events-none">
                     <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/80 text-white text-[11px] font-semibold border border-white/15 backdrop-blur-sm max-w-full">
                       <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
                       <span class="truncate">
@@ -1265,48 +1451,81 @@ onUnmounted(() => {
                   </div>
 
                   <!-- Reticle Panduan -->
-                  <div class="absolute inset-6 sm:inset-8 border-2 border-white/35 rounded-2xl pointer-events-none"></div>
-                  <div class="absolute inset-x-10 top-1/2 -translate-y-1/2 h-0.5 bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse pointer-events-none"></div>
+                  <div class="absolute inset-6 sm:inset-8 z-20 border-2 border-white/35 rounded-2xl pointer-events-none"></div>
+                  <div class="absolute inset-x-10 top-1/2 -translate-y-1/2 z-20 h-0.5 bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse pointer-events-none"></div>
                 </template>
               </div>
             </div>
 
+            <!-- 1 Baris Diagnostik Stream Ringkas -->
+            <p
+              v-if="activeDiagnosticLine"
+              class="mt-2 w-full max-w-sm text-center font-mono text-[10px] text-slate-500 truncate px-2"
+              :title="activeDiagnosticLine"
+            >
+              {{ activeDiagnosticLine }}
+            </p>
+
             <!-- Action Controls -->
-            <div class="mt-4 flex flex-col gap-2.5 w-full max-w-sm">
-              <button
-                v-if="!isScanning"
-                type="button"
-                :disabled="isStartingCamera || isVerifying || isProcessingImage"
-                @click="startCameraScanner()"
-                class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#582be8] hover:bg-[#471ec7] text-white text-xs font-bold shadow-md shadow-purple-600/20 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                <span v-if="isStartingCamera" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
-                <span v-else class="material-symbols-outlined text-[18px]">photo_camera</span>
-                {{ isStartingCamera ? 'Menghubungkan Kamera...' : 'Mulai Kamera Scanner' }}
-              </button>
-
-              <div v-else class="flex items-center gap-2">
+            <div class="mt-3.5 flex flex-col gap-2.5 w-full max-w-sm">
+              <template v-if="!isScanning">
                 <button
                   type="button"
-                  @click="stopCameraScanner"
-                  class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-md shadow-red-600/20 transition cursor-pointer"
+                  :disabled="isStartingCamera || isVerifying || isProcessingImage"
+                  @click="startCameraScanner()"
+                  class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#582be8] hover:bg-[#471ec7] text-white text-xs font-bold shadow-md shadow-purple-600/20 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  <span class="material-symbols-outlined text-[18px]">videocam_off</span>
-                  Hentikan Kamera
+                  <span v-if="isStartingCamera" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+                  <span v-else class="material-symbols-outlined text-[18px]">qr_code_scanner</span>
+                  {{ isStartingCamera ? 'Menghubungkan Kamera...' : 'Mulai Kamera Scanner' }}
                 </button>
 
                 <button
-                  v-if="availableCameras.length >= 2"
                   type="button"
-                  :disabled="isStartingCamera"
-                  @click="switchCameraDevice"
-                  title="Beralih ke lensa / kamera lainnya"
-                  class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+                  :disabled="isStartingCamera || isVerifying || isProcessingImage"
+                  @click="triggerRearCameraCapture"
+                  class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  <span class="material-symbols-outlined text-[17px]">cameraswitch</span>
-                  <span>Ganti Kamera</span>
+                  <span v-if="isProcessingImage && processingImageSource === 'capture'" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+                  <span v-else class="material-symbols-outlined text-[18px]">photo_camera</span>
+                  {{ isProcessingImage && processingImageSource === 'capture' ? 'Memproses foto QR...' : 'Buka Kamera Belakang' }}
                 </button>
-              </div>
+              </template>
+
+              <template v-else>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    @click="stopCameraScanner"
+                    class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-md shadow-red-600/20 transition cursor-pointer"
+                  >
+                    <span class="material-symbols-outlined text-[18px]">videocam_off</span>
+                    Hentikan Kamera
+                  </button>
+
+                  <button
+                    v-if="availableCameras.length >= 2"
+                    type="button"
+                    :disabled="isStartingCamera"
+                    @click="switchCameraDevice"
+                    title="Beralih ke lensa / kamera lainnya"
+                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+                  >
+                    <span class="material-symbols-outlined text-[17px]">cameraswitch</span>
+                    <span>Ganti Kamera</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  :disabled="isStartingCamera || isVerifying || isProcessingImage"
+                  @click="triggerRearCameraCapture"
+                  class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer disabled:opacity-50"
+                >
+                  <span class="material-symbols-outlined text-[17px]">photo_camera</span>
+                  <span>Buka Kamera Belakang (Foto Langsung)</span>
+                </button>
+              </template>
 
               <!-- Opsi Ganti Kamera tetap tersedia jika terdeteksi >=2 kamera meski stream sempat gagal -->
               <button
@@ -1332,7 +1551,7 @@ onUnmounted(() => {
                   class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
                 >
                   <span class="material-symbols-outlined text-[17px]">upload_file</span>
-                  {{ isProcessingImage ? 'Memproses...' : 'Unggah Gambar QR' }}
+                  {{ isProcessingImage && processingImageSource === 'upload' ? 'Memproses...' : 'Unggah Gambar QR' }}
                 </button>
 
                 <button
@@ -1347,12 +1566,23 @@ onUnmounted(() => {
                 </button>
               </div>
 
+              <!-- Input Kamera Belakang Native Android (capture="environment") -->
+              <input
+                ref="rearCameraCaptureInputRef"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                class="hidden"
+                @change="(e) => handleQrImageUpload(e, 'capture')"
+              />
+
+              <!-- Input Galeri / File Gambar Biasa (tanpa capture) -->
               <input
                 ref="fileInputRef"
                 type="file"
                 accept="image/*"
                 class="hidden"
-                @change="handleQrImageUpload"
+                @change="(e) => handleQrImageUpload(e, 'upload')"
               />
             </div>
 
