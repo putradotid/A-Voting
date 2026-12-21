@@ -10,11 +10,20 @@ const route = useRoute()
 const router = useRouter()
 
 import { onMounted, onUnmounted } from 'vue'
+import {
+  collection,
+  onSnapshot,
+  query,
+  where,
+  type Firestore,
+  type Unsubscribe
+} from 'firebase/firestore'
 import type {
   ElectionCandidate,
   CandidateType,
   CandidateVerificationStatus
 } from '~/composables/useElectionCandidates'
+import type { ElectionDptEntry } from '~/composables/useElectionDpt'
 import type { Election, ElectionDetail, ElectionStatus } from '~/composables/useElections'
 import {
   useElections,
@@ -61,21 +70,30 @@ onMounted(async () => {
     fetchMasterCandidates(),
     fetchCandidateParticipations(rawId.value)
   ])
+  updateMonitoringTimestamp()
+  setupMonitoringListeners(rawId.value)
 })
 
 // Pantau perubahan ID pemilihan dari parameter rute URL
 watch(
   () => rawId.value,
   async (newId) => {
+    cleanupMonitoringListeners()
     if (newId && newId !== 'active') {
       await Promise.all([
         fetchElectionById(newId),
         loadElectionDptData(newId),
         fetchCandidateParticipations(newId)
       ])
+      updateMonitoringTimestamp()
+      setupMonitoringListeners(newId)
     }
   }
 )
+
+onUnmounted(() => {
+  cleanupMonitoringListeners()
+})
 
 async function handleSetActiveElection(id: string | null) {
   const res = await setActiveElection(id)
@@ -105,11 +123,11 @@ watch(
   }
 )
 
-// Muat DPT secara on-demand saat tab pemilih dibuka jika belum dimuat
+// Muat DPT secara on-demand saat tab pemilih atau monitoring dibuka jika belum dimuat
 watch(
   () => activeTab.value,
   async (newTab) => {
-    if (newTab === 'pemilih' && currentElection.value?.id) {
+    if ((newTab === 'pemilih' || newTab === 'monitoring') && currentElection.value?.id) {
       if (!isElectionDptLoaded(currentElection.value.id) || masterStudents.value.length === 0) {
         await loadElectionDptData(currentElection.value.id)
       }
@@ -389,10 +407,253 @@ const dptStats = computed(() => {
   const voters = currentElectionVoters.value
   const total = voters.length
   const voted = voters.filter(v => v.hasVoted).length
-  const unvoted = total - voted
+  const unvoted = Math.max(0, total - voted)
   const turnout = total > 0 ? Number(((voted / total) * 100).toFixed(1)) : 0
   return { total, voted, unvoted, turnout }
 })
+
+// Metrik Partisipasi Terpadu (Total = Sudah Pilih + Belum Pilih, anti-negatif)
+const participationSummary = computed(() => {
+  const e = currentElection.value
+  const dptLoaded = e ? isElectionDptLoaded(e.id) : false
+  const total = (dptLoaded || dptStats.value.total > 0)
+    ? dptStats.value.total
+    : ((e?.dptCount !== undefined && e.dptCount > 0) ? e.dptCount : (e?.dptTarget || 0))
+  const voted = (dptLoaded || dptStats.value.total > 0)
+    ? dptStats.value.voted
+    : (e?.dptVoted || 0)
+  const unvoted = Math.max(0, total - voted)
+  const turnout = total > 0 ? Number(((voted / total) * 100).toFixed(1)) : 0
+  const unvotedPct = total > 0 ? Number(((unvoted / total) * 100).toFixed(1)) : 0
+
+  return {
+    total,
+    voted,
+    unvoted,
+    turnout,
+    turnoutText: turnout.toFixed(1),
+    unvotedPctText: unvotedPct.toFixed(1)
+  }
+})
+
+// ─── Monitoring Suara: Pie Chart, Live Count, Partisipasi DPT ─────────
+const DONUT_RADIUS = 68
+const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS
+
+const donutVotedStrokeDasharray = computed(() => {
+  const { total, voted } = participationSummary.value
+  if (total <= 0 || voted <= 0) return `0 ${DONUT_CIRCUMFERENCE}`
+  if (voted >= total) return `${DONUT_CIRCUMFERENCE} 0`
+  const arc = (voted / total) * DONUT_CIRCUMFERENCE
+  return `${arc} ${DONUT_CIRCUMFERENCE}`
+})
+
+const isMonitoringRefreshing = ref(false)
+const monitoringLastUpdated = ref('-')
+let unsubMonitorParticipations: Unsubscribe | null = null
+let unsubMonitorDpt: Unsubscribe | null = null
+
+function updateMonitoringTimestamp() {
+  const now = new Date()
+  const hours = String(now.getHours()).padStart(2, '0')
+  const minutes = String(now.getMinutes()).padStart(2, '0')
+  const seconds = String(now.getSeconds()).padStart(2, '0')
+  monitoringLastUpdated.value = `${hours}:${minutes}:${seconds} WIB`
+}
+
+function cleanupMonitoringListeners() {
+  if (unsubMonitorParticipations) {
+    unsubMonitorParticipations()
+    unsubMonitorParticipations = null
+  }
+  if (unsubMonitorDpt) {
+    unsubMonitorDpt()
+    unsubMonitorDpt = null
+  }
+}
+
+function setupMonitoringListeners(electionId: string) {
+  cleanupMonitoringListeners()
+  if (!import.meta.client) return
+  const cleanId = String(electionId || '').trim()
+  if (!cleanId || cleanId === 'active') return
+
+  const nuxtApp = useNuxtApp()
+  const db = (nuxtApp.$firestore || nuxtApp.$db) as Firestore | null
+  if (!db) return
+
+  try {
+    let isInitialPartSnap = true
+    const partQ = query(collection(db, 'candidate_participations'), where('electionId', '==', cleanId))
+    unsubMonitorParticipations = onSnapshot(partQ, async (snapshot) => {
+      if (isInitialPartSnap) {
+        isInitialPartSnap = false
+        return
+      }
+      let needsFullRefetch = false
+      snapshot.docChanges().forEach((change) => {
+        if (change.type === 'added' || change.type === 'removed') {
+          needsFullRefetch = true
+          return
+        }
+        const data = change.doc.data()
+        const idx = electionCandidateParticipationsDatabase.value.findIndex(p => p.id === change.doc.id)
+        if (idx !== -1) {
+          const existing = electionCandidateParticipationsDatabase.value[idx]
+          const nextStatus = data.status || existing.status
+          electionCandidateParticipationsDatabase.value.splice(idx, 1, {
+            ...existing,
+            votesCount: typeof data.votesCount === 'number' ? data.votesCount : existing.votesCount,
+            ballotNumber: data.ballotNumber ? String(data.ballotNumber).trim().padStart(2, '0') : existing.ballotNumber,
+            status: nextStatus,
+            isInBallot: typeof data.isInBallot === 'boolean' ? data.isInBallot : (nextStatus === 'Terverifikasi KPU')
+          })
+        } else {
+          needsFullRefetch = true
+        }
+      })
+      if (needsFullRefetch) {
+        await fetchCandidateParticipations(cleanId, true)
+      }
+      updateMonitoringTimestamp()
+    }, (err) => {
+      console.warn('[Monitoring Suara] Participations listener warning:', err)
+    })
+  } catch (err) {
+    console.warn('[Monitoring Suara] Gagal memasang listener participations:', err)
+  }
+
+  try {
+    let isInitialDptSnap = true
+    const dptQ = query(collection(db, 'election_dpt'), where('electionId', '==', cleanId))
+    const dptDb = useState<ElectionDptEntry[]>('electionDptDatabase')
+    unsubMonitorDpt = onSnapshot(dptQ, async (snapshot) => {
+      if (isInitialDptSnap) {
+        isInitialDptSnap = false
+        return
+      }
+      let needsFullRefetch = false
+      snapshot.docChanges().forEach((change) => {
+        if (change.type === 'added' || change.type === 'removed') {
+          needsFullRefetch = true
+          return
+        }
+        const data = change.doc.data()
+        const idx = dptDb.value.findIndex(d => d.id === change.doc.id)
+        if (idx !== -1) {
+          const existing = dptDb.value[idx]
+          const parsedVotedAt = data.votedAt
+            ? (typeof data.votedAt.toDate === 'function' ? data.votedAt.toDate().toISOString() : String(data.votedAt))
+            : undefined
+          dptDb.value.splice(idx, 1, {
+            ...existing,
+            hasVoted: data.hasVoted === true,
+            votedAt: parsedVotedAt
+          })
+        } else {
+          needsFullRefetch = true
+        }
+      })
+      if (needsFullRefetch) {
+        await fetchDptByElection(cleanId, true)
+      }
+      updateMonitoringTimestamp()
+    }, (err) => {
+      console.warn('[Monitoring Suara] DPT listener warning:', err)
+    })
+  } catch (err) {
+    console.warn('[Monitoring Suara] Gagal memasang listener DPT:', err)
+  }
+}
+
+async function refreshMonitoringData() {
+  if (!currentElection.value || isMonitoringRefreshing.value) return
+  isMonitoringRefreshing.value = true
+  try {
+    const id = currentElection.value.id
+    await Promise.all([
+      fetchElectionById(id),
+      loadElectionDptData(id, true),
+      fetchMasterCandidates(true),
+      fetchCandidateParticipations(id, true)
+    ])
+    updateMonitoringTimestamp()
+  } finally {
+    setTimeout(() => {
+      isMonitoringRefreshing.value = false
+    }, 500)
+  }
+}
+
+const monitoringTotalCandidateVotes = computed(() => {
+  return currentElectionCandidates.value.reduce((acc, c) => acc + (c.votesCount || 0), 0)
+})
+
+const monitoringCandidateResults = computed(() => {
+  const baseTotal = monitoringTotalCandidateVotes.value > 0
+    ? monitoringTotalCandidateVotes.value
+    : participationSummary.value.voted
+
+  const list = currentElectionCandidates.value.map(c => {
+    const votes = c.votesCount || 0
+    const percentage = baseTotal > 0 ? Number(((votes / baseTotal) * 100).toFixed(1)) : 0
+    return {
+      ...c,
+      votes,
+      percentage,
+      percentageText: percentage.toFixed(1),
+      isLeading: false
+    }
+  })
+
+  list.sort((a, b) => a.ballotNumber.localeCompare(b.ballotNumber, undefined, { numeric: true }))
+
+  const maxVotes = Math.max(...list.map(c => c.votes), 0)
+  if (maxVotes > 0) {
+    for (const item of list) {
+      if (item.votes === maxVotes) {
+        item.isLeading = true
+      }
+    }
+  }
+
+  return list
+})
+
+const monitoringVoterFilter = ref<'voted' | 'unvoted' | 'all'>('voted')
+const monitoringVoterSearch = ref('')
+
+const filteredMonitoringVoters = computed(() => {
+  const q = monitoringVoterSearch.value.trim().toLowerCase()
+  return currentElectionVoters.value
+    .filter(v => {
+      const matchTab =
+        monitoringVoterFilter.value === 'all' ||
+        (monitoringVoterFilter.value === 'voted' ? v.hasVoted : !v.hasVoted)
+      if (!matchTab) return false
+      if (!q) return true
+      return v.name.toLowerCase().includes(q) || v.nim.toLowerCase().includes(q)
+    })
+    .sort((a, b) => {
+      if (a.hasVoted !== b.hasVoted) return a.hasVoted ? -1 : 1
+      if (a.votedAt && b.votedAt) return b.votedAt.localeCompare(a.votedAt)
+      return a.name.localeCompare(b.name, 'id')
+    })
+})
+
+function formatMonitoringVotedAt(dateStr?: string): string {
+  if (!dateStr) return '—'
+  const d = new Date(dateStr)
+  if (isNaN(d.getTime())) return '—'
+  return d.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  }) + ', ' + d.toLocaleTimeString('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit'
+  }) + ' WIB'
+}
 
 // ─── DPT Table Filters ────────────────────────────────────────────────
 const dptSearchQuery = ref('')
@@ -1362,12 +1623,12 @@ async function confirmCloseElection() {
         </div>
         <div class="mt-3">
           <p class="text-2xl sm:text-3xl font-extrabold text-slate-900">
-            {{ (currentElection.dptCount !== undefined && currentElection.dptCount > 0) ? currentElection.dptCount.toLocaleString() : (currentElection.dptTarget > 0 ? currentElection.dptTarget.toLocaleString() : 'Belum ditentukan') }}
+            {{ participationSummary.total > 0 ? participationSummary.total.toLocaleString() : '0' }}
           </p>
           <p class="text-xs text-slate-400 mt-1 flex items-center gap-1">
             <span class="material-symbols-outlined text-[15px] text-emerald-600">check_circle</span>
             Basis data mahasiswa aktif terverifikasi
-            <span v-if="currentElection.dptTarget > 0 && currentElection.dptCount !== undefined" class="text-slate-500 font-mono text-[11px] block mt-0.5">
+            <span v-if="currentElection.dptTarget > 0" class="text-slate-500 font-mono text-[11px] block mt-0.5">
               (Target SK: {{ currentElection.dptTarget.toLocaleString() }})
             </span>
           </p>
@@ -1385,21 +1646,21 @@ async function confirmCloseElection() {
         <div class="mt-3">
           <div class="flex items-baseline justify-between">
             <p class="text-2xl sm:text-3xl font-extrabold text-emerald-600">
-              {{ currentElection.dptVoted.toLocaleString() }}
+              {{ participationSummary.voted.toLocaleString() }}
             </p>
             <span class="font-mono text-xs font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded">
-              {{ currentElection.turnout }}%
+              {{ participationSummary.turnout }}%
             </span>
           </div>
           <!-- Progress bar -->
           <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2.5">
             <div
               class="h-full bg-emerald-500 rounded-full transition-all duration-700"
-              :style="{ width: Math.min(currentElection.turnout, 100) + '%' }"
+              :style="{ width: Math.min(participationSummary.turnout, 100) + '%' }"
             ></div>
           </div>
           <p class="text-[11px] text-slate-400 mt-1.5">
-            {{ (currentElection.dptTarget - currentElection.dptVoted).toLocaleString() }} pemilih belum memberikan suara
+            {{ participationSummary.unvoted.toLocaleString() }} pemilih belum memberikan suara
           </p>
         </div>
       </div>
@@ -1660,28 +1921,28 @@ async function confirmCloseElection() {
           <div class="space-y-3">
             <div class="flex justify-between items-baseline">
               <span class="text-xs text-slate-500">Persentase Masuk:</span>
-              <span class="text-2xl font-black text-[#582be8] font-mono">{{ currentElection.turnout }}%</span>
+              <span class="text-2xl font-black text-[#582be8] font-mono">{{ participationSummary.turnout }}%</span>
             </div>
 
             <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
               <div
                 class="h-full bg-gradient-to-r from-[#582be8] to-[#4319c9] rounded-full transition-all duration-700"
-                :style="{ width: currentElection.turnout + '%' }"
+                :style="{ width: Math.min(participationSummary.turnout, 100) + '%' }"
               ></div>
             </div>
 
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-2 text-xs">
               <div class="flex justify-between">
                 <span class="text-slate-500">Total DPT Kuota:</span>
-                <span class="font-bold text-slate-900">{{ currentElection.dptTarget.toLocaleString() }}</span>
+                <span class="font-bold text-slate-900">{{ participationSummary.total.toLocaleString() }}</span>
               </div>
               <div class="flex justify-between">
                 <span class="text-slate-500">Suara Terverifikasi:</span>
-                <span class="font-bold text-emerald-600">{{ currentElection.dptVoted.toLocaleString() }}</span>
+                <span class="font-bold text-emerald-600">{{ participationSummary.voted.toLocaleString() }}</span>
               </div>
               <div class="flex justify-between">
                 <span class="text-slate-500">Belum Menggunakan Hak:</span>
-                <span class="font-bold text-amber-600">{{ (currentElection.dptTarget - currentElection.dptVoted).toLocaleString() }}</span>
+                <span class="font-bold text-amber-600">{{ participationSummary.unvoted.toLocaleString() }}</span>
               </div>
             </div>
           </div>
@@ -2412,23 +2673,35 @@ async function confirmCloseElection() {
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════════
-         TAB 4: MONITORING (LIVE VOTING & AUDIT)
+         TAB 4: MONITORING SUARA (PIE PARTISIPASI, LIVE COUNT, & DPT VOTED)
     ═══════════════════════════════════════════════════════════════════ -->
     <div v-else-if="activeTab === 'monitoring'" class="space-y-6">
       <!-- Live Monitoring Banner -->
-      <div class="bg-gradient-to-r from-slate-900 to-slate-800 rounded-2xl text-white p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div class="space-y-1">
-          <div class="flex items-center gap-2">
+      <div class="bg-gradient-to-r from-slate-900 to-slate-800 rounded-2xl text-white p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2.5">
             <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
             <span class="font-mono text-xs uppercase tracking-wider text-emerald-400 font-bold">Live Bilik Suara Aktif</span>
+            <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-white/10 text-slate-200 border border-white/10">
+              Update: {{ monitoringLastUpdated }}
+            </span>
           </div>
-          <h3 class="text-xl font-bold">Monitoring Partisipasi &amp; Integritas Kriptografis</h3>
-          <p class="text-xs text-slate-300 max-w-xl">
-            Setiap suara yang masuk dienkripsi secara langsung di sisi pemilih dan diarsipkan ke dalam ledger konsensus tanpa menyimpan data identitas pemilih ke dalam surat suara.
+          <h3 class="text-xl font-bold">Monitoring Partisipasi &amp; Hitung Cepat Suara</h3>
+          <p class="text-xs text-slate-300 max-w-2xl leading-relaxed">
+            Pantau rasio partisipasi pemilih, perolehan suara paslon secara real-time, serta daftar kehadiran pemilih dari DPT tanpa mengaitkan identitas ke isi surat suara.
           </p>
         </div>
 
-        <div class="flex items-center gap-3 shrink-0">
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            type="button"
+            :disabled="isMonitoringRefreshing"
+            @click="refreshMonitoringData"
+            class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-semibold rounded-xl transition cursor-pointer disabled:opacity-60"
+          >
+            <span :class="['material-symbols-outlined text-[18px]', isMonitoringRefreshing ? 'animate-spin' : '']">refresh</span>
+            <span>{{ isMonitoringRefreshing ? 'Menyinkronkan...' : 'Refresh' }}</span>
+          </button>
           <NuxtLink
             to="/admin/audit"
             class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#582be8] hover:bg-[#471ec7] text-white text-xs font-semibold rounded-xl shadow-md shadow-purple-600/30 transition"
@@ -2439,104 +2712,399 @@ async function confirmCloseElection() {
         </div>
       </div>
 
-      <!-- Turnout Charts & Quorum Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Partisipasi Fakultas Breakdown -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-            <h4 class="text-sm font-bold text-slate-900">Distribusi Partisipasi per Fakultas</h4>
-            <span class="text-[11px] font-mono text-slate-400">8 Fakultas Terdaftar</span>
+      <!-- BLOK 1: Pie / Donut Chart Partisipasi Pemilih (SVG Inline) -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <div>
+            <h4 class="text-base font-bold text-slate-900">Diagram Partisipasi Pemilih</h4>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Rasio keikutsertaan pemilih berdasarkan Daftar Pemilih Tetap (DPT) agenda ini.
+            </p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-[#582be8] border border-purple-100 font-mono text-[11px] font-semibold self-start sm:self-auto">
+            Total = Sudah Pilih + Belum Pilih
+          </span>
+        </div>
+
+        <div class="mt-6 flex flex-col md:flex-row items-center gap-8">
+          <!-- Donut Chart Inline SVG -->
+          <div class="relative w-44 h-44 sm:w-48 sm:h-48 shrink-0 flex items-center justify-center">
+            <svg viewBox="0 0 180 180" class="w-full h-full" role="img" aria-label="Diagram Pie Partisipasi Pemilih">
+              <!-- Track / Belum Pilih / Kosong -->
+              <circle
+                cx="90"
+                cy="90"
+                :r="DONUT_RADIUS"
+                fill="none"
+                :stroke="participationSummary.total === 0 ? '#f1f5f9' : '#e2e8f0'"
+                stroke-width="22"
+              />
+              <!-- Segmen Sudah Pilih -->
+              <circle
+                v-if="participationSummary.total > 0 && participationSummary.voted > 0"
+                cx="90"
+                cy="90"
+                :r="DONUT_RADIUS"
+                fill="none"
+                stroke="#10b981"
+                stroke-width="22"
+                :stroke-dasharray="donutVotedStrokeDasharray"
+                stroke-linecap="butt"
+                transform="rotate(-90 90 90)"
+                class="transition-all duration-700"
+              />
+            </svg>
+
+            <!-- Label Tengah Donut -->
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-5 pointer-events-none">
+              <span class="text-2xl sm:text-3xl font-black text-slate-900 font-mono leading-none">
+                {{ participationSummary.total > 0 ? `${participationSummary.turnoutText}%` : '0%' }}
+              </span>
+              <span class="text-[11px] font-semibold text-slate-500 mt-1.5">
+                {{ participationSummary.total > 0 ? `${participationSummary.voted} / ${participationSummary.total} Pemilih` : 'Belum ada DPT' }}
+              </span>
+            </div>
           </div>
 
-          <div class="space-y-3.5">
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="font-medium text-slate-700">Fakultas Teknik</span>
-                <span class="font-mono font-bold text-[#582be8]">82.4% (824 / 1,000)</span>
+          <!-- Legenda & Rincian -->
+          <div class="flex-1 w-full space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+                <div class="flex items-center gap-2 text-xs font-semibold text-emerald-900">
+                  <span class="w-3 h-3 rounded-full bg-[#10b981] shrink-0"></span>
+                  <span>Sudah Pilih</span>
+                </div>
+                <p class="mt-2 text-xl font-extrabold text-emerald-700 font-mono">
+                  {{ participationSummary.voted.toLocaleString('id-ID') }}
+                  <span class="text-xs font-semibold text-emerald-600">pemilih</span>
+                </p>
+                <p class="text-[11px] font-mono font-semibold text-emerald-700/80 mt-0.5">
+                  ({{ participationSummary.turnoutText }}%)
+                </p>
               </div>
-              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div class="h-full bg-[#582be8] rounded-full" style="width: 82.4%"></div>
+
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                  <span class="w-3 h-3 rounded-full bg-[#e2e8f0] border border-slate-300 shrink-0"></span>
+                  <span>Belum Pilih</span>
+                </div>
+                <p class="mt-2 text-xl font-extrabold text-slate-800 font-mono">
+                  {{ participationSummary.unvoted.toLocaleString('id-ID') }}
+                  <span class="text-xs font-semibold text-slate-500">pemilih</span>
+                </p>
+                <p class="text-[11px] font-mono font-semibold text-slate-500 mt-0.5">
+                  ({{ participationSummary.unvotedPctText }}%)
+                </p>
+              </div>
+
+              <div class="p-4 rounded-xl bg-purple-50/70 border border-purple-200/80">
+                <div class="flex items-center gap-2 text-xs font-semibold text-[#582be8]">
+                  <span class="w-3 h-3 rounded-full bg-[#582be8] shrink-0"></span>
+                  <span>Total DPT</span>
+                </div>
+                <p class="mt-2 text-xl font-extrabold text-[#582be8] font-mono">
+                  {{ participationSummary.total.toLocaleString('id-ID') }}
+                  <span class="text-xs font-semibold text-purple-700">pemilih</span>
+                </p>
+                <p class="text-[11px] font-mono text-purple-700/80 mt-0.5">
+                  (= Sudah + Belum)
+                </p>
+              </div>
+            </div>
+
+            <!-- Ringkasan Keamanan Kriptografi -->
+            <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
+                <span class="material-symbols-outlined text-[14px] text-[#582be8]">lock</span>
+                Enkripsi AES-GCM-256 &amp; SHA-256 Aktif
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-medium">
+                <span class="material-symbols-outlined text-[14px] text-emerald-600">shield</span>
+                Pilihan Kandidat Terpisah dari Identitas Pemilih
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BLOK 2: Hitung Cepat (Live Count) Perolehan Suara Real-Time -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="relative flex h-3 w-3 shrink-0">
+                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex h-3 w-3 rounded-full bg-emerald-500"></span>
+              </span>
+              <h4 class="text-base sm:text-lg font-bold text-slate-900">
+                Hitung Cepat (Live Count) Perolehan Suara Real-Time
+              </h4>
+              <span class="font-mono text-[10px] uppercase bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full font-bold border border-emerald-200">
+                Live Stream Firestore
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">
+              Perolehan suara teragregasi per kandidat/paslon pada agenda <strong class="text-slate-700">{{ currentElection.name }}</strong>.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="text-xs font-mono text-slate-500 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+              Suara Masuk: <strong class="text-slate-900">{{ monitoringTotalCandidateVotes.toLocaleString('id-ID') }}</strong>
+            </span>
+            <button
+              type="button"
+              :disabled="isMonitoringRefreshing"
+              @click="refreshMonitoringData"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer disabled:opacity-60"
+            >
+              <span :class="['material-symbols-outlined text-[16px] text-slate-500', isMonitoringRefreshing ? 'animate-spin text-[#582be8]' : '']">refresh</span>
+              <span>Refresh</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Candidate Cards Grid -->
+        <div v-if="monitoringCandidateResults.length > 0" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mt-6">
+          <div
+            v-for="cand in monitoringCandidateResults"
+            :key="cand.id"
+            :class="[
+              'rounded-2xl border p-5 transition hover:shadow-md flex flex-col justify-between',
+              cand.isLeading
+                ? 'border-purple-300 bg-purple-50/30 shadow-sm'
+                : 'border-slate-200 bg-white'
+            ]"
+          >
+            <div>
+              <!-- Top Bar Tanpa Overlap: Nomor Urut & Badge Unggul Sementara -->
+              <div class="flex items-center justify-between gap-2 flex-wrap mb-3.5">
+                <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 shrink-0">
+                  Paslon #{{ cand.ballotNumber }}
+                </span>
+
+                <span
+                  v-if="cand.isLeading"
+                  class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#582be8] text-white shadow-sm shrink-0"
+                >
+                  <span class="material-symbols-outlined text-[13px]">military_tech</span>
+                  Unggul Sementara
+                </span>
+              </div>
+
+              <!-- Identitas Paslon -->
+              <div class="flex items-start gap-3.5 mb-4 min-w-0">
+                <div
+                  class="w-12 h-12 rounded-xl text-white flex items-center justify-center font-extrabold text-lg shadow-sm shrink-0"
+                  :style="{ backgroundColor: cand.color || '#582be8' }"
+                >
+                  {{ cand.ballotNumber }}
+                </div>
+
+                <div class="min-w-0 flex-1">
+                  <h5 class="text-sm font-bold text-slate-900 break-words leading-snug">
+                    {{ cand.name }}
+                  </h5>
+                  <p class="text-[11px] font-medium text-purple-700 truncate mt-0.5">
+                    {{ cand.tagline || 'Kandidat Resmi PEMIRA' }}
+                  </p>
+                  <p class="text-[10px] text-slate-400 truncate mt-0.5">
+                    {{ cand.leadCandidate?.faculty || cand.coalition || 'Kandidat Resmi' }}
+                  </p>
+                </div>
               </div>
             </div>
 
             <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="font-medium text-slate-700">Fakultas Ekonomika &amp; Bisnis</span>
-                <span class="font-mono font-bold text-[#582be8]">76.1% (685 / 900)</span>
+              <!-- Angka Suara & Persentase -->
+              <div class="mb-2 flex items-baseline justify-between gap-2">
+                <div>
+                  <span class="text-2xl lg:text-3xl font-extrabold text-slate-900 font-mono">
+                    {{ cand.votes.toLocaleString('id-ID') }}
+                  </span>
+                  <span class="text-xs text-slate-500 ml-1">suara</span>
+                </div>
+                <span class="text-lg font-bold text-[#582be8] font-mono">
+                  {{ cand.percentageText }}%
+                </span>
               </div>
-              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div class="h-full bg-[#582be8] rounded-full" style="width: 76.1%"></div>
-              </div>
-            </div>
 
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="font-medium text-slate-700">Fakultas Hukum</span>
-                <span class="font-mono font-bold text-[#582be8]">89.5% (447 / 500)</span>
+              <!-- Progress Bar -->
+              <div class="my-3 h-2.5 overflow-hidden rounded-full bg-slate-100">
+                <div
+                  class="h-full rounded-full transition-all duration-700"
+                  :style="{ width: `${cand.percentage}%`, backgroundColor: cand.color || '#582be8' }"
+                ></div>
               </div>
-              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div class="h-full bg-[#582be8] rounded-full" style="width: 89.5%"></div>
-              </div>
-            </div>
 
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="font-medium text-slate-700">Fakultas Kedokteran</span>
-                <span class="font-mono font-bold text-[#582be8]">57.9% (197 / 340)</span>
-              </div>
-              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div class="h-full bg-[#582be8] rounded-full" style="width: 57.9%"></div>
+              <!-- Footer Card -->
+              <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex-wrap">
+                <span>Status Berkas</span>
+                <span
+                  :class="[
+                    'font-mono font-semibold inline-flex items-center gap-1',
+                    cand.status === 'Terverifikasi KPU' ? 'text-emerald-600' : 'text-amber-600'
+                  ]"
+                >
+                  <span class="material-symbols-outlined text-[14px]">
+                    {{ cand.status === 'Terverifikasi KPU' ? 'verified' : 'hourglass_top' }}
+                  </span>
+                  {{ cand.status === 'Terverifikasi KPU' ? 'Terverifikasi' : cand.status }}
+                </span>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Node & Kriptografi Status -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-            <h4 class="text-sm font-bold text-slate-900">Status Node &amp; Integritas Bilik</h4>
-            <span class="text-[11px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-bold">100% ONLINE</span>
+        <!-- Empty State Kandidat -->
+        <div v-else class="text-center py-10 text-slate-500 mt-4 border border-dashed border-slate-200 rounded-xl">
+          <span class="material-symbols-outlined text-[36px] text-slate-300">groups</span>
+          <p class="text-xs font-semibold text-slate-700 mt-2">
+            Belum ada kandidat/paslon yang terdaftar pada agenda pemilihan ini.
+          </p>
+        </div>
+      </section>
+
+      <!-- BLOK 3: Daftar Partisipasi Pemilih ("Sudah Pilih" & "Belum Pilih") -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h4 class="text-base font-bold text-slate-900">Daftar Partisipasi Pemilih (DPT)</h4>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Rekapitulasi status kehadiran pemilih pada agenda <strong class="text-slate-700">{{ currentElection.name }}</strong>.
+              </p>
+            </div>
+
+            <!-- Search NIM / Nama -->
+            <div class="relative w-full md:w-72">
+              <span class="material-symbols-outlined text-[18px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+              <input
+                v-model="monitoringVoterSearch"
+                type="text"
+                placeholder="Cari Nama atau NIM..."
+                class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#582be8] focus:bg-white transition"
+              />
+            </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-3 text-xs">
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
-              <span class="text-slate-400 font-mono text-[10px]">ENKRIPSI BILIK</span>
-              <p class="font-bold text-slate-900 mt-1">AES-GCM-256</p>
-              <p class="text-[10px] text-emerald-600 mt-0.5">Private Key Panitia Aman</p>
-            </div>
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
-              <span class="text-slate-400 font-mono text-[10px]">HASH KONSENSUS</span>
-              <p class="font-bold text-slate-900 mt-1">SHA-256 Chain</p>
-              <p class="text-[10px] text-emerald-600 mt-0.5">Block #10492 Terverifikasi</p>
-            </div>
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
-              <span class="text-slate-400 font-mono text-[10px]">RATE LIMIT BILIK</span>
-              <p class="font-bold text-slate-900 mt-1">20 Req / Detik</p>
-              <p class="text-[10px] text-slate-500 mt-0.5">Anti-Bruteforce Aktif</p>
-            </div>
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
-              <span class="text-slate-400 font-mono text-[10px]">AUDIT LOG TRAIL</span>
-              <p class="font-bold text-slate-900 mt-1">Immutable Log</p>
-              <p class="text-[10px] text-emerald-600 mt-0.5">Tersimpan di 4 Node</p>
-            </div>
-          </div>
-
-          <div class="p-3.5 bg-purple-50 rounded-xl border border-purple-100 text-xs text-purple-900 flex items-start gap-2.5">
-            <span class="material-symbols-outlined text-[18px] text-[#582be8] shrink-0 mt-0.5">security</span>
+          <!-- Catatan Privasi LUBER -->
+          <div class="px-3.5 py-2.5 rounded-xl bg-blue-50/70 border border-blue-100 text-[11px] text-blue-900 flex items-start gap-2">
+            <span class="material-symbols-outlined text-[16px] text-blue-600 shrink-0 mt-0.5">privacy_tip</span>
             <p class="leading-relaxed">
-              Hasil suara bilik bersifat rahasia dan rekapitulasi perolehan nomor urut baru dapat dihitung dan didekripsi setelah pemilihan resmi dinyatakan <strong>Selesai</strong> oleh Ketua KPU.
+              Daftar ini hanya menampilkan status keikutsertaan pemilih (DPT) untuk transparansi kehadiran. Pilihan kandidat tetap dirahasiakan dan terpisah dari identitas.
+            </p>
+          </div>
+
+          <!-- Quick Filter Tabs -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              @click="monitoringVoterFilter = 'voted'"
+              :class="[
+                'px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer',
+                monitoringVoterFilter === 'voted'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+              ]"
+            >
+              Sudah Pilih ({{ participationSummary.voted }})
+            </button>
+            <button
+              type="button"
+              @click="monitoringVoterFilter = 'unvoted'"
+              :class="[
+                'px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer',
+                monitoringVoterFilter === 'unvoted'
+                  ? 'bg-amber-600 text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+              ]"
+            >
+              Belum Pilih ({{ participationSummary.unvoted }})
+            </button>
+            <button
+              type="button"
+              @click="monitoringVoterFilter = 'all'"
+              :class="[
+                'px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer',
+                monitoringVoterFilter === 'all'
+                  ? 'bg-[#582be8] text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+              ]"
+            >
+              Semua ({{ participationSummary.total }})
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[720px] text-left text-xs text-slate-600">
+            <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+              <tr>
+                <th class="px-5 py-3.5">Nama Lengkap</th>
+                <th class="px-5 py-3.5">NIM</th>
+                <th class="px-5 py-3.5">Fakultas / Program Studi</th>
+                <th class="px-5 py-3.5">Status Partisipasi</th>
+                <th class="px-5 py-3.5 text-right">Waktu Memilih</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr
+                v-for="v in filteredMonitoringVoters"
+                :key="v.dptId"
+                class="hover:bg-slate-50/70 transition"
+              >
+                <td class="px-5 py-3.5">
+                  <div class="flex items-center gap-3">
+                    <div :class="['w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0', v.avatarColor]">
+                      {{ v.initials }}
+                    </div>
+                    <span class="font-bold text-slate-900">{{ v.name }}</span>
+                  </div>
+                </td>
+                <td class="px-5 py-3.5 font-mono font-semibold text-[#582be8]">
+                  {{ v.nim }}
+                </td>
+                <td class="px-5 py-3.5">
+                  <p class="font-medium text-slate-800">{{ v.faculty }}</p>
+                  <p class="text-[11px] text-slate-400">{{ v.major }}</p>
+                </td>
+                <td class="px-5 py-3.5">
+                  <span
+                    :class="[
+                      'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold whitespace-nowrap',
+                      v.hasVoted
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-slate-100 text-slate-600'
+                    ]"
+                  >
+                    <span class="material-symbols-outlined text-[13px]">
+                      {{ v.hasVoted ? 'check_circle' : 'hourglass_empty' }}
+                    </span>
+                    {{ v.hasVoted ? 'Sudah Memilih' : 'Belum Memilih' }}
+                  </span>
+                </td>
+                <td class="px-5 py-3.5 text-right font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                  {{ v.hasVoted ? formatMonitoringVotedAt(v.votedAt) : '—' }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Empty State Pemilih -->
+          <div v-if="filteredMonitoringVoters.length === 0" class="py-10 px-6 text-center text-slate-500">
+            <span class="material-symbols-outlined text-[36px] text-slate-300">how_to_reg</span>
+            <p class="text-xs font-semibold text-slate-700 mt-2">
+              <template v-if="monitoringVoterFilter === 'voted' && !monitoringVoterSearch.trim()">
+                Belum ada pemilih yang menggunakan hak suaranya pada agenda ini.
+              </template>
+              <template v-else>
+                Tidak ada data pemilih yang sesuai dengan filter atau pencarian.
+              </template>
             </p>
           </div>
         </div>
-      </div>
-
-      <!-- Honest Placeholder Notice -->
-      <div class="p-5 rounded-2xl border border-dashed border-slate-300 bg-white text-center space-y-1">
-        <p class="text-xs font-semibold text-slate-700">Integrasi Webhook Real-time Stream</p>
-        <p class="text-[11px] text-slate-400 max-w-lg mx-auto">
-          Pada versi saat ini visualisasi monitoring menggunakan simulasi periodik. Streaming socket live audit node backend akan dihubungkan saat integrasi server utama diaktifkan.
-        </p>
-      </div>
+      </section>
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════════
