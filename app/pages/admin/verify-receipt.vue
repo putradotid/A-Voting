@@ -40,6 +40,18 @@ interface ParsedReceiptToken {
   preview?: string
 }
 
+interface CameraDeviceOption {
+  deviceId: string
+  label: string
+}
+
+interface StreamDiagnosticInfo {
+  ok: boolean
+  cancelled?: boolean
+  diagnostic?: string
+  resolutionLabel?: string
+}
+
 // ─── Scanner & Verifikasi Resi State ─────────────────────────────────────────
 const scannerMode = ref<'camera' | 'manual'>('camera')
 const manualReceiptInput = ref('')
@@ -55,6 +67,9 @@ const isScanLocked = ref(false)
 const scannerError = ref<string | null>(null)
 const scannerErrorCode = ref<string | null>(null)
 const activeCameraLabel = ref<string | null>(null)
+const activeStreamNotice = ref<string | null>(null)
+const availableCameras = ref<CameraDeviceOption[]>([])
+const currentActiveDeviceId = ref<string | null>(null)
 const lastCheckedToken = ref<string>('')
 const verificationResult = ref<VerificationResult | null>(null)
 
@@ -427,6 +442,7 @@ function stopCameraScanner() {
   isScanning.value = false
   isStartingCamera.value = false
   activeCameraLabel.value = null
+  activeStreamNotice.value = null
 }
 
 function formatCameraError(err: any): { code: string; message: string } {
@@ -510,41 +526,220 @@ function isFallbackEligibleCameraError(err: any): boolean {
   ].includes(name)
 }
 
-async function acquireCameraStreamWithFallback(): Promise<MediaStream> {
-  const candidateConstraints: MediaStreamConstraints[] = [
-    {
-      audio: false,
-      video: {
-        facingMode: 'environment',
-        width: { ideal: 1280 },
-        height: { ideal: 720 }
-      }
-    },
-    {
-      audio: false,
-      video: { facingMode: 'environment' }
-    },
-    {
-      audio: false,
-      video: {
-        facingMode: 'user',
-        width: { ideal: 1280 },
-        height: { ideal: 720 }
-      }
-    },
-    {
-      audio: false,
-      video: true
+function formatCameraLabelFromTrack(track: MediaStreamTrack | undefined, camIdx: number, totalCams: number): string {
+  const settings = track?.getSettings?.()
+  const rawLabel = (track?.label || '').toLowerCase()
+  let baseLabel = 'Kamera Aktif'
+
+  if (settings?.facingMode === 'environment' || /\b(back|rear|environment)\b/.test(rawLabel)) {
+    baseLabel = 'Kamera Belakang'
+  } else if (settings?.facingMode === 'user' || /\b(front|user|selfie)\b/.test(rawLabel)) {
+    baseLabel = 'Kamera Depan'
+  } else if (track?.label) {
+    baseLabel = track.label.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*/gi, '').trim() || 'Kamera Aktif'
+  }
+
+  if (totalCams >= 2 && camIdx >= 0) {
+    return `${baseLabel} (${camIdx + 1}/${totalCams})`
+  }
+  return baseLabel
+}
+
+function formatFriendlyDeviceName(rawLabel: string, index: number): string {
+  const cleaned = rawLabel.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*/gi, '').trim()
+  if (!cleaned) return `Kamera ${index + 1}`
+  return cleaned
+}
+
+async function refreshAvailableCameras(): Promise<CameraDeviceOption[]> {
+  if (!import.meta.client || !navigator.mediaDevices?.enumerateDevices) {
+    return []
+  }
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices()
+    const videoInputs = devices.filter(d => d.kind === 'videoinput')
+    const mapped = videoInputs.map((d, idx) => ({
+      deviceId: d.deviceId,
+      label: formatFriendlyDeviceName(d.label, idx)
+    }))
+    availableCameras.value = mapped
+    return mapped
+  } catch {
+    return availableCameras.value
+  }
+}
+
+function waitForMetadata(videoEl: HTMLVideoElement, timeoutMs = 2500): Promise<void> {
+  if (videoEl.readyState >= 1) {
+    return Promise.resolve()
+  }
+  return new Promise((resolve) => {
+    let settled = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const finish = () => {
+      if (settled) return
+      settled = true
+      if (timer) clearTimeout(timer)
+      videoEl.removeEventListener('loadedmetadata', finish)
+      videoEl.removeEventListener('loadeddata', finish)
+      resolve()
     }
-  ]
+    timer = setTimeout(finish, timeoutMs)
+    videoEl.addEventListener('loadedmetadata', finish, { once: true })
+    videoEl.addEventListener('loadeddata', finish, { once: true })
+  })
+}
+
+function buildStreamDiagnostic(videoEl: HTMLVideoElement, track?: MediaStreamTrack): string {
+  const vw = videoEl.videoWidth || 0
+  const vh = videoEl.videoHeight || 0
+  const rs = videoEl.readyState
+  const ts = track ? track.readyState : 'none'
+  const muted = track ? String(track.muted) : 'unknown'
+  return `videoWidth=${vw}, videoHeight=${vh}, readyState=${rs}, trackState=${ts}, muted=${muted}`
+}
+
+async function waitForVideoFrames(
+  videoEl: HTMLVideoElement,
+  stream: MediaStream,
+  sessionId: number,
+  timeoutMs = 2800
+): Promise<StreamDiagnosticInfo> {
+  const track = stream.getVideoTracks()[0]
+  const startedAt = Date.now()
+
+  while (Date.now() - startedAt < timeoutMs) {
+    if (sessionId !== activeCameraSessionId || isComponentUnmounted || scannerMode.value !== 'camera') {
+      return { ok: false, cancelled: true }
+    }
+
+    if (!track || track.readyState === 'ended') {
+      return {
+        ok: false,
+        diagnostic: buildStreamDiagnostic(videoEl, track)
+      }
+    }
+
+    if (
+      videoEl.videoWidth > 0 &&
+      videoEl.videoHeight > 0 &&
+      videoEl.readyState >= 2 &&
+      track.readyState === 'live' &&
+      track.muted !== true
+    ) {
+      return {
+        ok: true,
+        resolutionLabel: `${videoEl.videoWidth}×${videoEl.videoHeight}`
+      }
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 120))
+  }
+
+  return {
+    ok: false,
+    diagnostic: buildStreamDiagnostic(videoEl, track)
+  }
+}
+
+async function openAndVerifyCameraStream(
+  constraints: MediaStreamConstraints,
+  sessionId: number
+): Promise<{ stream: MediaStream; probe: StreamDiagnosticInfo }> {
+  const stream = await navigator.mediaDevices.getUserMedia(constraints)
+
+  if (sessionId !== activeCameraSessionId || isComponentUnmounted || scannerMode.value !== 'camera') {
+    stopMediaStream(stream)
+    throw Object.assign(new Error('Sesi kamera dibatalkan.'), { name: 'SessionCancelledError' })
+  }
+
+  const videoEl = videoRef.value
+  if (!videoEl) {
+    stopMediaStream(stream)
+    throw new Error('Elemen video scanner tidak siap.')
+  }
+
+  // Tetapkan properti & atribut inline sebelum mengikat srcObject (kompatibilitas Android Chrome/WebView)
+  videoEl.muted = true
+  videoEl.defaultMuted = true
+  videoEl.autoplay = true
+  videoEl.playsInline = true
+  videoEl.setAttribute('muted', '')
+  videoEl.setAttribute('playsinline', '')
+  videoEl.setAttribute('webkit-playsinline', 'true')
+  videoEl.srcObject = stream
+
+  await waitForMetadata(videoEl, 2500)
+
+  if (sessionId !== activeCameraSessionId || isComponentUnmounted || scannerMode.value !== 'camera') {
+    stopMediaStream(stream)
+    videoEl.srcObject = null
+    throw Object.assign(new Error('Sesi kamera dibatalkan.'), { name: 'SessionCancelledError' })
+  }
+
+  await videoEl.play()
+
+  const probe = await waitForVideoFrames(videoEl, stream, sessionId, 2800)
+  if (probe.cancelled) {
+    stopMediaStream(stream)
+    videoEl.srcObject = null
+    throw Object.assign(new Error('Sesi kamera dibatalkan.'), { name: 'SessionCancelledError' })
+  }
+
+  if (!probe.ok) {
+    stopMediaStream(stream)
+    videoEl.srcObject = null
+    throw Object.assign(new Error(`Stream kamera tidak mengirim frame video (${probe.diagnostic || 'black-frame'}).`), {
+      name: 'BlackStreamError',
+      diagnostic: probe.diagnostic
+    })
+  }
+
+  return { stream, probe }
+}
+
+async function acquireVerifiedCameraStream(
+  sessionId: number,
+  preferredDeviceId?: string | null
+): Promise<{ stream: MediaStream; probe: StreamDiagnosticInfo; usedFallback: boolean }> {
+  const candidates: Array<{ constraints: MediaStreamConstraints; isFallback: boolean }> = preferredDeviceId
+    ? [
+        { constraints: { audio: false, video: { deviceId: { exact: preferredDeviceId } } }, isFallback: false },
+        { constraints: { audio: false, video: { deviceId: preferredDeviceId } }, isFallback: true }
+      ]
+    : [
+        {
+          constraints: {
+            audio: false,
+            video: {
+              facingMode: 'environment',
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            }
+          },
+          isFallback: false
+        },
+        { constraints: { audio: false, video: { facingMode: 'environment' } }, isFallback: true },
+        { constraints: { audio: false, video: { facingMode: 'user' } }, isFallback: true },
+        { constraints: { audio: false, video: true }, isFallback: true }
+      ]
 
   let lastError: any = null
-  for (const constraints of candidateConstraints) {
+  for (const item of candidates) {
     try {
-      return await navigator.mediaDevices.getUserMedia(constraints)
+      const opened = await openAndVerifyCameraStream(item.constraints, sessionId)
+      return {
+        stream: opened.stream,
+        probe: opened.probe,
+        usedFallback: item.isFallback
+      }
     } catch (err: any) {
+      if (err?.name === 'SessionCancelledError') {
+        throw err
+      }
       lastError = err
-      if (!isFallbackEligibleCameraError(err)) {
+      const canFallback = isFallbackEligibleCameraError(err) || err?.name === 'BlackStreamError'
+      if (!canFallback) {
         throw err
       }
     }
@@ -567,6 +762,14 @@ async function runCameraScanFrame() {
   }
 
   const videoEl = videoRef.value
+  const track = activeMediaStream?.getVideoTracks()?.[0]
+  if (track && track.readyState === 'ended') {
+    stopCameraScanner()
+    scannerErrorCode.value = 'TrackEndedError'
+    scannerError.value = 'Koneksi stream kamera terputus. Tekan Mulai Kamera Scanner atau Ganti Kamera untuk mencoba ulang.'
+    return
+  }
+
   if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth || !videoEl.videoHeight) {
     scheduleNextScanTick(180)
     return
@@ -593,11 +796,21 @@ async function runCameraScanFrame() {
   scheduleNextScanTick(180)
 }
 
-async function startCameraScanner() {
-  if (!import.meta.client || isStartingCamera.value || isScanning.value) return
+async function startCameraScanner(preferredDeviceId?: string | null) {
+  if (!import.meta.client || isStartingCamera.value) return
+  if (isScanning.value && !preferredDeviceId) return
+
+  if (isScanning.value && preferredDeviceId) {
+    stopCameraScanner()
+  }
+
+  if (preferredDeviceId) {
+    currentActiveDeviceId.value = preferredDeviceId
+  }
 
   scannerError.value = null
   scannerErrorCode.value = null
+  activeStreamNotice.value = null
   isScanLocked.value = false
 
   if (!window.isSecureContext) {
@@ -617,61 +830,45 @@ async function startCameraScanner() {
   scanTickCount = 0
 
   try {
-    const stream = await acquireCameraStreamWithFallback()
+    const { stream, probe, usedFallback } = await acquireVerifiedCameraStream(sessionId, preferredDeviceId)
 
-    // Batalkan bila user menutup/berpindah tab/unmount saat dialog izin masih terbuka
     if (sessionId !== activeCameraSessionId || isComponentUnmounted || scannerMode.value !== 'camera') {
       stopMediaStream(stream)
       return
-    }
-
-    const videoEl = videoRef.value
-    if (!videoEl) {
-      stopMediaStream(stream)
-      throw new Error('Elemen video scanner tidak siap.')
     }
 
     activeMediaStream = stream
-    videoEl.srcObject = stream
-    videoEl.muted = true
-    videoEl.playsInline = true
-
-    await new Promise<void>((resolve) => {
-      if (videoEl.readyState >= 1) {
-        resolve()
-        return
-      }
-      const onMeta = () => {
-        videoEl.removeEventListener('loadedmetadata', onMeta)
-        resolve()
-      }
-      videoEl.addEventListener('loadedmetadata', onMeta, { once: true })
-    })
-
-    await videoEl.play()
-
-    if (sessionId !== activeCameraSessionId || isComponentUnmounted || scannerMode.value !== 'camera') {
-      stopCameraScanner()
-      return
-    }
-
     const track = stream.getVideoTracks()[0]
     const settings = track?.getSettings?.()
-    if (settings?.facingMode === 'environment') {
-      activeCameraLabel.value = 'Kamera Belakang'
-    } else if (settings?.facingMode === 'user') {
-      activeCameraLabel.value = 'Kamera Depan'
-    } else if (track?.label) {
-      activeCameraLabel.value = track.label
-    } else {
-      activeCameraLabel.value = 'Kamera Aktif'
+    const deviceId = settings?.deviceId || preferredDeviceId || null
+    currentActiveDeviceId.value = deviceId
+
+    const cams = await refreshAvailableCameras()
+    const camIdx = deviceId ? cams.findIndex(c => c.deviceId === deviceId) : -1
+    activeCameraLabel.value = formatCameraLabelFromTrack(track, camIdx, cams.length)
+
+    if (usedFallback && probe.resolutionLabel) {
+      activeStreamNotice.value = `Mode kamera cadangan aktif (${probe.resolutionLabel}).`
     }
 
     isScanning.value = true
     scheduleNextScanTick(150)
   } catch (err: any) {
+    if (err?.name === 'SessionCancelledError') {
+      return
+    }
     console.error('[VerifyReceipt] Gagal memulai kamera scanner:', err)
+    await refreshAvailableCameras()
     stopCameraScanner()
+
+    if (err?.name === 'BlackStreamError') {
+      scannerErrorCode.value = `BlackStreamError${err?.diagnostic ? ` (${err.diagnostic})` : ''}`
+      scannerError.value = availableCameras.value.length >= 2
+        ? 'Kamera terbuka tetapi tidak mengirim gambar (layar hitam). Ketuk tombol Ganti Kamera untuk mencoba lensa lain, atau gunakan Unggah Gambar QR / Input Hash.'
+        : 'Kamera terbuka tetapi tidak mengirim gambar (layar hitam). Tutup aplikasi kamera lain, coba browser Chrome terbaru, atau gunakan Unggah Gambar QR / Input Hash.'
+      return
+    }
+
     const formatted = formatCameraError(err)
     scannerErrorCode.value = formatted.code
     scannerError.value = formatted.message
@@ -680,6 +877,28 @@ async function startCameraScanner() {
       isStartingCamera.value = false
     }
   }
+}
+
+async function switchCameraDevice() {
+  if (isStartingCamera.value) return
+  const cams = availableCameras.value.length >= 2
+    ? availableCameras.value
+    : await refreshAvailableCameras()
+
+  if (cams.length < 2) {
+    await startCameraScanner()
+    return
+  }
+
+  const currentIdx = currentActiveDeviceId.value
+    ? cams.findIndex(c => c.deviceId === currentActiveDeviceId.value)
+    : -1
+  const nextIdx = currentIdx >= 0 ? (currentIdx + 1) % cams.length : 0
+  const nextCam = cams[nextIdx]
+  if (!nextCam) return
+
+  stopCameraScanner()
+  await startCameraScanner(nextCam.deviceId)
 }
 
 function switchScannerMode(mode: 'camera' | 'manual') {
@@ -874,7 +1093,8 @@ function resetVerification() {
 onMounted(async () => {
   await Promise.all([
     fetchElections(),
-    fetchActiveElection()
+    fetchActiveElection(),
+    refreshAvailableCameras()
   ])
 })
 
@@ -1000,16 +1220,14 @@ onUnmounted(() => {
                 <video
                   ref="videoRef"
                   playsinline
+                  webkit-playsinline="true"
                   muted
                   autoplay
-                  :class="[
-                    'absolute inset-0 w-full h-full object-cover transition-opacity duration-200',
-                    isScanning ? 'opacity-100' : 'opacity-0 pointer-events-none'
-                  ]"
+                  class="absolute inset-0 w-full h-full object-cover"
                 ></video>
 
-                <!-- Standby Placeholder (Saudara terpisah dari stream, tidak pernah dimutasi decoder) -->
-                <div v-if="!isScanning" class="relative z-10 text-center p-6 text-slate-400">
+                <!-- Standby Placeholder (Saudara terpisah yang menutup preview saat !isScanning) -->
+                <div v-if="!isScanning" class="relative z-10 w-full h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 bg-slate-950">
                   <span
                     v-if="isStartingCamera || isProcessingImage"
                     class="material-symbols-outlined text-[44px] text-purple-400 animate-spin"
@@ -1029,7 +1247,7 @@ onUnmounted(() => {
                   <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">
                     {{
                       isStartingCamera
-                        ? 'Izinkan akses kamera pada pop-up browser bila diminta.'
+                        ? 'Menginisialisasi lensa dan memeriksa sinyal gambar video...'
                         : 'Tekan tombol di bawah untuk mengaktifkan kamera pemindai atau unggah foto QR Code resi.'
                     }}
                   </p>
@@ -1037,12 +1255,13 @@ onUnmounted(() => {
 
                 <!-- Indikator Status & Guide saat Kamera Aktif -->
                 <template v-if="isScanning">
-                  <div class="absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 text-white text-[11px] font-semibold border border-white/15 backdrop-blur-sm">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>Memindai QR...</span>
-                    <span v-if="activeCameraLabel" class="text-[10px] text-slate-300 font-normal hidden sm:inline">
-                      &bull; {{ activeCameraLabel }}
-                    </span>
+                  <div class="absolute top-2.5 left-2.5 right-2.5 z-10 flex items-center justify-between gap-2 pointer-events-none">
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/80 text-white text-[11px] font-semibold border border-white/15 backdrop-blur-sm max-w-full">
+                      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                      <span class="truncate">
+                        Memindai QR...<template v-if="activeCameraLabel"> &bull; {{ activeCameraLabel }}</template>
+                      </span>
+                    </div>
                   </div>
 
                   <!-- Reticle Panduan -->
@@ -1058,7 +1277,7 @@ onUnmounted(() => {
                 v-if="!isScanning"
                 type="button"
                 :disabled="isStartingCamera || isVerifying || isProcessingImage"
-                @click="startCameraScanner"
+                @click="startCameraScanner()"
                 class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#582be8] hover:bg-[#471ec7] text-white text-xs font-bold shadow-md shadow-purple-600/20 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <span v-if="isStartingCamera" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
@@ -1066,15 +1285,44 @@ onUnmounted(() => {
                 {{ isStartingCamera ? 'Menghubungkan Kamera...' : 'Mulai Kamera Scanner' }}
               </button>
 
+              <div v-else class="flex items-center gap-2">
+                <button
+                  type="button"
+                  @click="stopCameraScanner"
+                  class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-md shadow-red-600/20 transition cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-[18px]">videocam_off</span>
+                  Hentikan Kamera
+                </button>
+
+                <button
+                  v-if="availableCameras.length >= 2"
+                  type="button"
+                  :disabled="isStartingCamera"
+                  @click="switchCameraDevice"
+                  title="Beralih ke lensa / kamera lainnya"
+                  class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+                >
+                  <span class="material-symbols-outlined text-[17px]">cameraswitch</span>
+                  <span>Ganti Kamera</span>
+                </button>
+              </div>
+
+              <!-- Opsi Ganti Kamera tetap tersedia jika terdeteksi >=2 kamera meski stream sempat gagal -->
               <button
-                v-else
+                v-if="!isScanning && availableCameras.length >= 2"
                 type="button"
-                @click="stopCameraScanner"
-                class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-md shadow-red-600/20 transition cursor-pointer"
+                :disabled="isStartingCamera || isVerifying || isProcessingImage"
+                @click="switchCameraDevice"
+                class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer disabled:opacity-50"
               >
-                <span class="material-symbols-outlined text-[18px]">videocam_off</span>
-                Hentikan Kamera
+                <span class="material-symbols-outlined text-[17px]">cameraswitch</span>
+                <span>Ganti Kamera / Lensa ({{ availableCameras.length }} tersedia)</span>
               </button>
+
+              <div v-if="activeStreamNotice && isScanning" class="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800 text-center">
+                {{ activeStreamNotice }}
+              </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
