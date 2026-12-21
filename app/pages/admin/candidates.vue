@@ -125,7 +125,7 @@ const electionCandidates = computed(() => {
         candidateId: m.id,
         electionId: 'none',
         ballotNumber: '-',
-        status: 'Terverifikasi KPU' as CandidateVerificationStatus,
+        status: m.status || ('Terverifikasi KPU' as CandidateVerificationStatus),
         isInBallot: false,
         votesCount: 0
       }
@@ -179,14 +179,62 @@ const pairCandidates = computed(() => filteredCandidates.value.filter(c => c.typ
 const singleCandidates = computed(() => filteredCandidates.value.filter(c => c.type === 'single'))
 
 // ─── Quick Actions & Verifikasi ──────────────────────────────────────
+const verifyingCandidateId = ref<string | null>(null)
+
+function isAssignedToElection(c: ElectionCandidate): boolean {
+  return Boolean(c.electionId && c.electionId !== 'none' && c.participationId)
+}
+
+function canQuickVerify(c: ElectionCandidate): boolean {
+  if (isAssignedToElection(c)) {
+    return !c.isInBallot || c.status !== 'Terverifikasi KPU'
+  }
+  return c.status !== 'Terverifikasi KPU'
+}
+
+function getBallotStatusLabel(c: ElectionCandidate): string {
+  if (isAssignedToElection(c)) {
+    return c.isInBallot ? 'Siap di Bilik' : 'Verifikasi Berkas'
+  }
+  return c.status === 'Terverifikasi KPU' ? 'Terverifikasi (Master)' : 'Verifikasi Berkas'
+}
+
+function getBallotStatusBadgeClass(c: ElectionCandidate): string {
+  if (isAssignedToElection(c)) {
+    return c.isInBallot ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+  }
+  return c.status === 'Terverifikasi KPU'
+    ? 'bg-purple-100 text-[#582be8]'
+    : 'bg-amber-100 text-amber-800'
+}
+
 async function quickVerify(c: ElectionCandidate) {
-  const res = await updateCandidate(c.id, {
-    status: 'Terverifikasi KPU'
-  })
-  if (res.success) {
-    triggerToast(`Kandidat "${c.name}" (#${c.ballotNumber}) berhasil diverifikasi dan disahkan masuk bilik suara digital.`)
-  } else {
-    triggerToast(res.message)
+  if (verifyingCandidateId.value) return
+  verifyingCandidateId.value = c.id
+
+  try {
+    if (isAssignedToElection(c)) {
+      const res = await updateCandidate(c.id, {
+        status: 'Terverifikasi KPU',
+        isInBallot: true
+      })
+      if (res.success) {
+        triggerToast(`Kandidat "${c.name}" (#${c.ballotNumber}) berhasil diverifikasi dan disahkan masuk bilik suara digital.`)
+      } else {
+        triggerToast(res.message || 'Gagal memverifikasi kandidat.')
+      }
+    } else {
+      const res = await updateCandidate(c.candidateId || c.id, {
+        status: 'Terverifikasi KPU'
+      })
+      if (res.success) {
+        triggerToast(`Berkas master kandidat "${c.name}" berhasil diverifikasi (Siap Ditugaskan ke agenda pemilihan).`)
+      } else {
+        triggerToast(res.message || 'Gagal memverifikasi master kandidat.')
+      }
+    }
+  } finally {
+    verifyingCandidateId.value = null
   }
 }
 
@@ -924,10 +972,16 @@ async function confirmDeleteCandidate() {
                 <span
                   :class="[
                     'font-semibold',
-                    c.isInBallot ? 'text-emerald-700' : 'text-amber-700'
+                    isAssignedToElection(c)
+                      ? (c.isInBallot ? 'text-emerald-700' : 'text-amber-700')
+                      : (c.status === 'Terverifikasi KPU' ? 'text-[#582be8]' : 'text-amber-700')
                   ]"
                 >
-                  {{ c.isInBallot ? '✓ Siap Masuk Bilik' : 'Menunggu Penetapan' }}
+                  {{
+                    isAssignedToElection(c)
+                      ? (c.isInBallot ? '✓ Siap Masuk Bilik' : 'Menunggu Penetapan')
+                      : (c.status === 'Terverifikasi KPU' ? '✓ Terverifikasi (Master)' : 'Menunggu Penetapan')
+                  }}
                 </span>
               </div>
             </div>
@@ -1045,22 +1099,23 @@ async function confirmDeleteCandidate() {
                 <span
                   :class="[
                     'whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-semibold',
-                    c.isInBallot ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                    getBallotStatusBadgeClass(c)
                   ]"
                 >
-                  {{ c.isInBallot ? 'Siap di Bilik' : 'Verifikasi Berkas' }}
+                  {{ getBallotStatusLabel(c) }}
                 </span>
               </td>
 
               <td class="px-4 py-4 text-right">
                 <div class="inline-flex items-center gap-1.5 justify-end">
                   <button
-                    v-if="!c.isInBallot"
+                    v-if="canQuickVerify(c)"
                     type="button"
+                    :disabled="verifyingCandidateId === c.id"
                     @click="quickVerify(c)"
-                    class="rounded-lg bg-[#582be8] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#471ec7] shadow-sm shadow-purple-600/20 transition cursor-pointer"
+                    class="rounded-lg bg-[#582be8] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#471ec7] shadow-sm shadow-purple-600/20 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Verifikasi
+                    {{ verifyingCandidateId === c.id ? 'Memproses...' : 'Verifikasi' }}
                   </button>
                   <button
                     type="button"

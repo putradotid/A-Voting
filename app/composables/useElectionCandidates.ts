@@ -49,6 +49,7 @@ export interface MasterCandidate {
   photo: string
   color: string
   coalition: string
+  status?: CandidateVerificationStatus
   visi: string
   misi: string[]
   pillars: string[]
@@ -152,6 +153,16 @@ export function normalizeFirestoreCandidate(id: string, data: DocumentData): Mas
         { name: 'Dukungan Mahasiswa Sah', status: 'valid' }
       ]
 
+  let status: CandidateVerificationStatus = 'Terverifikasi KPU'
+  if (
+    data.status === 'Terverifikasi KPU' ||
+    data.status === 'Menunggu Berkas' ||
+    data.status === 'Revisi Dukungan' ||
+    data.status === 'Ditolak'
+  ) {
+    status = data.status
+  }
+
   const mapped: MasterCandidate = {
     id,
     type: data.type === 'single' ? 'single' : 'pair',
@@ -161,6 +172,7 @@ export function normalizeFirestoreCandidate(id: string, data: DocumentData): Mas
     photo: String(data.photo || '').trim() || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
     color: String(data.color || '#582be8').trim(),
     coalition: String(data.coalition || '').trim() || (data.type === 'pair' ? 'Koalisi Paslon' : 'Independen'),
+    status,
     visi: String(data.visi || '').trim(),
     misi,
     pillars,
@@ -1118,6 +1130,7 @@ export const useElectionCandidates = () => {
         tagline: data.tagline.trim(),
         coalition: data.coalition.trim() || (data.type === 'pair' ? 'Koalisi Paslon' : 'Independen'),
         color: data.color || '#582be8',
+        status: data.status || 'Terverifikasi KPU',
         photo: data.photo.trim() || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
         visi: data.visi.trim() || 'Mewujudkan kepemimpinan mahasiswa yang berintegritas dan berdampak nyata.',
         misi: data.misi.length > 0 ? data.misi : ['Digitalisasi layanan administrasi kemahasiswaan.'],
