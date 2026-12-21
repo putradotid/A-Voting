@@ -25,10 +25,10 @@ async function handleLogin() {
 
   try {
     const voter = await login(nim.value.trim(), dob.value.trim())
-    if (voter.hasVoted) {
-      await navigateTo('/voter/receipt')
+    if (voter.alreadyVoted || voter.hasVoted) {
+      await navigateTo(voter.redirectTo || '/voter/receipt')
     } else {
-      await navigateTo('/voter/pre-voting')
+      await navigateTo(voter.redirectTo || '/voter/pre-voting')
     }
   } catch (err: any) {
     errorMessage.value = err.message || 'Gagal masuk ke bilik suara. Periksa kembali NIM dan tanggal lahir Anda.'

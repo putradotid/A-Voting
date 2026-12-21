@@ -6,8 +6,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
   // Verifikasi status sesi terkini dari server
   await fetchSession()
 
-  const isLoginPage = to.path === '/voter/login'
-  const isReceiptPage = to.path === '/voter/receipt'
+  const normalizedPath = to.path.replace(/\/+$/, '') || '/'
+  const isLoginPage = normalizedPath === '/voter/login'
+  const isReceiptPage = normalizedPath === '/voter/receipt'
 
   // 1. Jika belum login:
   // Hanya izinkan akses ke /voter/login, tolak semua rute pemilih lainnya
@@ -27,7 +28,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   // 3. Jika pemilih SUDAH memberikan suara (hasVoted === true):
   // Dilarang kembali ke pra-voting atau bilik suara, arahkan ke bukti receipt
   if (voter.value?.hasVoted) {
-    if (to.path === '/voter/pre-voting' || to.path === '/voter/voting') {
+    if (normalizedPath === '/voter/pre-voting' || normalizedPath === '/voter/voting') {
       return navigateTo('/voter/receipt')
     }
     return

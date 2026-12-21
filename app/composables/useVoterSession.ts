@@ -63,13 +63,37 @@ export const useVoterSession = () => {
       // Pada SSR, teruskan header cookie dari request klien agar sesi terverifikasi
       // Hanya dikirimkan ke endpoint internal /api/voter/session (tidak bocor ke domain eksternal)
       const headers = import.meta.server ? useRequestHeaders(['cookie']) : undefined
-      const res = await $fetch<{ authenticated: boolean; voter: VoterProfile | null; receipt?: VoterReceipt | null }>('/api/voter/session', {
+      const res = await $fetch<{
+        authenticated: boolean
+        hasVoted?: boolean
+        receiptToken?: string | null
+        voter: VoterProfile | null
+        receipt?: VoterReceipt | null
+      }>('/api/voter/session', {
         headers
       })
       if (res.authenticated && res.voter) {
         voter.value = res.voter
+        if (res.voter.hasVoted) {
+          useState<boolean>('liveness_verified', () => false).value = false
+        }
         if (res.receipt) {
           receipt.value = res.receipt
+        } else if (res.voter.hasVoted && res.receiptToken) {
+          receipt.value = {
+            receiptToken: res.receiptToken,
+            votedAt: '',
+            electionId: res.voter.electionId,
+            electionName: res.voter.electionName,
+            voter: {
+              nim: res.voter.nim,
+              name: res.voter.name,
+              faculty: res.voter.faculty,
+              major: res.voter.major
+            }
+          }
+        } else if (!res.voter.hasVoted) {
+          receipt.value = null
         }
       } else {
         voter.value = null
@@ -90,15 +114,23 @@ export const useVoterSession = () => {
   /**
    * Melakukan login pemilih dengan NIM dan Tanggal Lahir via POST /api/voter/login.
    */
-  async function login(nim: string, dob: string): Promise<VoterProfile> {
+  async function login(
+    nim: string,
+    dob: string
+  ): Promise<VoterProfile & { alreadyVoted?: boolean; redirectTo?: string }> {
     loading.value = true
     error.value = null
 
     try {
       const res = await $fetch<{
         success: boolean
+        alreadyVoted?: boolean
+        hasVoted?: boolean
+        redirectTo?: string
         message: string
         csrfToken: string
+        receiptToken?: string
+        receipt?: VoterReceipt | null
         voter: VoterProfile
       }>('/api/voter/login', {
         method: 'POST',
@@ -109,12 +141,44 @@ export const useVoterSession = () => {
         throw new Error(res.message || 'Gagal melakukan verifikasi identitas pemilih.')
       }
 
-      voter.value = res.voter
+      const hasVoted = Boolean(res.alreadyVoted || res.hasVoted || res.voter.hasVoted)
+      voter.value = {
+        ...res.voter,
+        hasVoted
+      }
+
       if (res.csrfToken) {
         csrfToken.value = res.csrfToken
       }
+
+      if (hasVoted) {
+        useState<boolean>('liveness_verified', () => false).value = false
+        if (res.receipt) {
+          receipt.value = res.receipt
+        } else if (res.receiptToken) {
+          receipt.value = {
+            receiptToken: res.receiptToken,
+            votedAt: '',
+            electionId: res.voter.electionId,
+            electionName: res.voter.electionName,
+            voter: {
+              nim: res.voter.nim,
+              name: res.voter.name,
+              faculty: res.voter.faculty,
+              major: res.voter.major
+            }
+          }
+        }
+      } else {
+        receipt.value = null
+      }
+
       isInitialized.value = true
-      return res.voter
+      return {
+        ...voter.value,
+        alreadyVoted: hasVoted,
+        redirectTo: res.redirectTo || (hasVoted ? '/voter/receipt' : '/voter/pre-voting')
+      }
     } catch (err: any) {
       const msg = err.data?.statusMessage || err.message || 'Gagal melakukan login. Periksa kembali NIM dan tanggal lahir Anda.'
       error.value = msg

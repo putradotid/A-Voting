@@ -202,13 +202,20 @@ export default defineEventHandler(async (event) => {
     }
 
     // ── TAHAP 2: VALIDASI STATUS HAK SUARA (HANYA DIEVALUASI JIKA DPT SUDAH TERBUKTI ADA) ──
-    if (dptData.hasVoted === true) {
-      await recordFailedAttempt(ipKey, 15, 300, 900)
-      await recordFailedAttempt(nimKey, 8, 300, 900)
-      throw createError({
-        statusCode: 403,
-        statusMessage: 'Anda sudah menggunakan hak suara.'
-      })
+    const alreadyVoted = dptData.hasVoted === true
+    let existingReceiptToken = ''
+
+    if (alreadyVoted) {
+      existingReceiptToken = typeof dptData.voterReceiptToken === 'string'
+        ? dptData.voterReceiptToken.trim()
+        : ''
+
+      if (!existingReceiptToken) {
+        throw createError({
+          statusCode: 409,
+          statusMessage: 'Hak suara sudah tercatat, namun token resi tidak ditemukan. Silakan hubungi panitia PEMIRA.'
+        })
+      }
     }
 
     // 10. Login Berhasil: Reset catatan gagal rate limit
@@ -226,7 +233,7 @@ export default defineEventHandler(async (event) => {
       electionId: activeElectionId,
       electionName: String(electionData?.name || electionData?.title || 'Pemilihan Raya Mahasiswa').trim(),
       dptId: dptSnap.id,
-      hasVoted: false,
+      hasVoted: alreadyVoted,
       csrfToken,
       issuedAt: now,
       expiresAt: now + 30 * 60 * 1000 // 30 menit
@@ -234,9 +241,47 @@ export default defineEventHandler(async (event) => {
 
     setVoterSessionCookie(event, sessionPayload)
 
+    if (alreadyVoted) {
+      const receipt = {
+        receiptToken: existingReceiptToken,
+        votedAt: dptData.votedAt || null,
+        electionId: sessionPayload.electionId,
+        electionName: sessionPayload.electionName,
+        voter: {
+          nim: sessionPayload.nim,
+          name: sessionPayload.name,
+          faculty: sessionPayload.faculty,
+          major: sessionPayload.major
+        }
+      }
+
+      return {
+        success: true,
+        alreadyVoted: true,
+        hasVoted: true,
+        redirectTo: '/voter/receipt',
+        message: 'Hak suara Anda telah tercatat sebelumnya. Mengarahkan ke bukti suara digital.',
+        csrfToken,
+        receiptToken: existingReceiptToken,
+        receipt,
+        voter: {
+          nim: sessionPayload.nim,
+          name: sessionPayload.name,
+          faculty: sessionPayload.faculty,
+          major: sessionPayload.major,
+          electionId: sessionPayload.electionId,
+          electionName: sessionPayload.electionName,
+          hasVoted: true
+        }
+      }
+    }
+
     // Kembalikan profil pemilih ke browser
     return {
       success: true,
+      alreadyVoted: false,
+      hasVoted: false,
+      redirectTo: '/voter/pre-voting',
       message: 'Autentikasi pemilih berhasil. Selamat datang di Bilik Suara Digital.',
       csrfToken,
       voter: {

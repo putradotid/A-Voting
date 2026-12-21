@@ -129,6 +129,8 @@ export default defineEventHandler(async (event) => {
 
       return {
         authenticated: true,
+        hasVoted: currentHasVoted,
+        receiptToken: receipt?.receiptToken || null,
         voter: {
           nim: session.nim,
           name: session.name,
@@ -148,6 +150,8 @@ export default defineEventHandler(async (event) => {
   // Fallback jika Firestore Admin belum terkonfigurasi (verifikasi berbasis token terenkripsi)
   return {
     authenticated: true,
+    hasVoted: session.hasVoted,
+    receiptToken: null,
     voter: {
       nim: session.nim,
       name: session.name,

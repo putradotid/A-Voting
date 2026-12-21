@@ -1,4 +1,11 @@
+import { useVoterSession } from '~/composables/useVoterSession'
+
 export default defineNuxtRouteMiddleware((to, from) => {
+  const { voter } = useVoterSession()
+  if (voter.value?.hasVoted) {
+    return navigateTo('/voter/receipt')
+  }
+
   // Ambil Global State hasil verifikasi liveness
   const isFaceVerified = useState<boolean>('liveness_verified', () => false)
 
