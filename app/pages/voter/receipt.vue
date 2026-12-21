@@ -46,8 +46,8 @@ function copyToken() {
 
     <!-- HEADER -->
     <header
-      class="fixed left-0 right-0 top-0 z-50 bg-white/90 shadow-[0_1px_8px_rgba(88,43,232,0.06)] backdrop-blur-xl">
-      <div class="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 lg:px-8">
+      class="fixed left-0 right-0 top-0 z-50 bg-white/90 shadow-[0_1px_8px_rgba(88,43,232,0.06)] backdrop-blur-xl print:hidden">
+      <div class="mx-auto flex h-20 max-w-[1360px] items-center justify-between gap-4 px-4 lg:px-8">
 
         <!-- LOGO -->
         <div class="flex items-center gap-6">
@@ -120,14 +120,14 @@ function copyToken() {
 
 
     <!-- MAIN -->
-    <main class="min-h-screen bg-[#f8f9ff] pt-20">
+    <main class="receipt-print-main min-h-screen bg-[#f8f9ff] pt-20">
 
-      <div class="mx-auto w-full max-w-7xl px-4 py-8 lg:px-8">
+      <div class="receipt-print-container mx-auto w-full max-w-[1360px] px-4 py-8 lg:px-8 lg:py-10">
 
 
         <!-- SUCCESS STATUS -->
         <div
-          class="mb-8 flex flex-col justify-between gap-4 rounded-xl bg-[#eff4ff] p-4 shadow-sm md:flex-row md:items-center lg:p-6">
+          class="receipt-print-banner mb-8 flex flex-col justify-between gap-4 rounded-2xl bg-[#eff4ff] p-4 shadow-sm md:flex-row md:items-center lg:px-7 lg:py-5">
 
           <div class="flex min-w-0 items-start gap-3 sm:items-center">
 
@@ -194,7 +194,7 @@ function copyToken() {
 
 
         <!-- PROGRESS -->
-        <section class="mb-8 rounded-xl border border-[#dce9ff]/60 bg-white p-4 shadow-sm lg:p-6">
+        <section class="mb-8 rounded-2xl border border-[#dce9ff]/60 bg-white p-4 shadow-sm lg:p-6 print:hidden">
 
           <div class="mb-4 flex items-center justify-between gap-2 border-b border-[#dce9ff]/40 pb-2">
 
@@ -349,22 +349,22 @@ function copyToken() {
 
 
             <!-- RECEIPT CARD -->
-            <section class="relative overflow-hidden rounded-xl bg-white shadow-xl">
+            <section class="receipt-print-card relative overflow-hidden rounded-2xl bg-white shadow-xl">
 
               <div class="h-2 w-full bg-gradient-to-r from-[#4000c6] via-[#8455ef] to-[#e6deff]"></div>
 
-              <div class="p-6 lg:p-8">
+              <div class="receipt-print-card-body p-5 sm:p-8 lg:p-10">
 
 
                 <!-- TITLE -->
                 <div
-                  class="mb-8 flex flex-col justify-between gap-4 border-b border-[#dce9ff] pb-6 sm:flex-row sm:items-center">
+                  class="mb-7 flex flex-col justify-between gap-4 border-b border-[#dce9ff] pb-6 sm:flex-row sm:items-center print:mb-4 print:pb-4">
 
                   <div class="flex items-center gap-4">
 
                     <div
-                      class="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#e6deff] text-[#4000c6] shadow-inner">
-                      <span class="material-symbols-outlined text-[32px]" style="font-variation-settings: 'FILL' 1;">
+                      class="relative flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-2xl bg-[#e6deff] text-[#4000c6] shadow-inner">
+                      <span class="material-symbols-outlined text-[32px] sm:text-[36px]" style="font-variation-settings: 'FILL' 1;">
                         check_circle
                       </span>
 
@@ -377,11 +377,11 @@ function copyToken() {
 
                     <div>
 
-                      <span class="text-[11px] font-bold uppercase tracking-widest text-[#4000c6]">
+                      <span class="text-xs font-bold uppercase tracking-widest text-[#4000c6]">
                         Tanda Terima Suara Elektronik
                       </span>
 
-                      <h1 class="mt-0.5 text-2xl font-semibold tracking-tight">
+                      <h1 class="mt-0.5 text-2xl sm:text-[28px] lg:text-3xl font-bold tracking-tight">
                         Terima Kasih Atas Partisipasi Anda!
                       </h1>
 
@@ -390,12 +390,12 @@ function copyToken() {
                   </div>
 
 
-                  <div class="flex items-center gap-2 self-start rounded-xl bg-[#eff4ff] px-4 py-2 sm:self-auto">
+                  <div class="flex items-center gap-2 self-start rounded-xl bg-[#eff4ff] px-4 py-2.5 sm:self-auto shrink-0">
                     <span class="material-symbols-outlined text-[18px] text-[#6b38d4]">
                       verified_user
                     </span>
 
-                    <span class="font-mono text-xs font-semibold">
+                    <span class="font-mono text-xs sm:text-sm font-semibold">
                       PEMIRA 2026/CERT-892
                     </span>
                   </div>
@@ -404,7 +404,7 @@ function copyToken() {
 
 
                 <!-- DESCRIPTION -->
-                <p class="mb-8 text-base leading-relaxed text-[#484456]">
+                <p class="mb-8 text-base sm:text-[17px] leading-relaxed text-[#484456] print:mb-4 print:text-sm">
 
                   Hak suara Anda untuk
                   <span class="font-semibold text-[#0b1c30]">
@@ -418,42 +418,42 @@ function copyToken() {
 
 
                 <!-- VOTER INFORMATION -->
-                <div class="mb-8 rounded-xl bg-[#f8f9ff] p-6">
+                <div class="mb-8 rounded-2xl bg-[#f8f9ff] p-5 sm:p-7 print:mb-4 print:p-4">
 
                   <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
 
 
-                    <div class="flex flex-col gap-1">
+                    <div class="flex flex-col gap-1.5">
 
-                      <span class="text-[10px] uppercase tracking-wider text-[#797488]">
+                      <span class="text-[11px] uppercase tracking-wider text-[#797488]">
                         Identitas Pemilih (Terverifikasi)
                       </span>
 
-                      <span class="text-lg font-semibold">
+                      <span class="text-xl sm:text-2xl font-bold tracking-tight">
                         {{ voterName }}
                       </span>
 
-                      <span class="text-xs text-[#484456]">
+                      <span class="text-xs sm:text-sm text-[#484456]">
                         {{ voterFaculty }}
                       </span>
 
                     </div>
 
 
-                    <div class="flex flex-col gap-1">
+                    <div class="flex flex-col gap-1.5">
 
-                      <span class="text-[10px] uppercase tracking-wider text-[#797488]">
+                      <span class="text-[11px] uppercase tracking-wider text-[#797488]">
                         Nomor Induk Mahasiswa (NIM)
                       </span>
 
-                      <div class="flex items-center gap-2">
+                      <div class="flex flex-wrap items-center gap-2">
 
-                        <span class="font-mono text-sm font-bold">
+                        <span class="font-mono text-base sm:text-lg font-bold">
                           {{ voterNim }}
                         </span>
 
                         <span
-                          class="inline-flex items-center gap-1 rounded-full bg-[#e9ddff] px-2 py-0.5 text-[11px] font-medium text-[#23005c]">
+                          class="inline-flex items-center gap-1 rounded-full bg-[#e9ddff] px-2.5 py-0.5 text-[11px] font-medium text-[#23005c]">
                           <span class="material-symbols-outlined text-[13px]">
                             domain_verification
                           </span>
@@ -462,7 +462,7 @@ function copyToken() {
 
                       </div>
 
-                      <span class="text-xs text-[#484456]">
+                      <span class="text-xs sm:text-sm text-[#484456]">
                         Status Hak Pilih: Selesai Digunakan
                       </span>
 
@@ -472,16 +472,16 @@ function copyToken() {
 
 
                   <!-- HASH -->
-                  <div class="mt-6 flex flex-col gap-2 border-t border-[#dce9ff] pt-4">
+                  <div class="mt-6 flex flex-col gap-2.5 border-t border-[#dce9ff] pt-5 print:mt-4 print:pt-3">
 
-                    <div class="flex items-center justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
 
-                      <span class="text-[10px] uppercase tracking-wider text-[#797488]">
+                      <span class="text-[11px] uppercase tracking-wider text-[#797488]">
                         Token Bukti Partisipasi Pemilih (Participation Token)
                       </span>
 
-                      <span class="flex items-center gap-1 text-[11px] font-medium text-[#4000c6]">
-                        <span class="material-symbols-outlined text-[14px]">
+                      <span class="flex items-center gap-1 text-xs font-medium text-[#4000c6]">
+                        <span class="material-symbols-outlined text-[15px]">
                           shield
                         </span>
                         HMAC-SHA256 Tersegel
@@ -490,15 +490,15 @@ function copyToken() {
                     </div>
 
 
-                    <div class="flex items-center justify-between gap-2 rounded-lg bg-white p-3 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-white p-3.5 sm:p-4 shadow-sm border border-[#dce9ff]/60">
 
-                      <span class="select-all truncate font-mono text-xs font-semibold tracking-tight">
+                      <span class="min-w-0 flex-1 select-all break-all font-mono text-xs sm:text-sm font-semibold leading-relaxed tracking-tight">
                         {{ receiptToken }}
                       </span>
 
                       <button type="button"
                         @click="copyToken"
-                        class="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#e6deff] px-3 py-1.5 text-xs font-semibold text-[#1b0062] cursor-pointer hover:bg-[#d8ccff] transition">
+                        class="inline-flex shrink-0 items-center justify-center gap-1.5 self-end sm:self-center rounded-lg bg-[#e6deff] px-4 py-2 text-xs sm:text-sm font-semibold text-[#1b0062] cursor-pointer hover:bg-[#d8ccff] transition print:hidden">
                         <span class="material-symbols-outlined text-[16px]">
                           {{ isCopied ? 'done' : 'content_copy' }}
                         </span>
@@ -512,20 +512,20 @@ function copyToken() {
 
 
                   <!-- VALIDATORS -->
-                  <div class="mt-4 grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
+                  <div class="mt-5 grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2 print:mt-3 print:gap-3">
 
-                    <div class="flex items-center gap-2 rounded-lg bg-white p-3">
+                    <div class="flex items-center gap-2.5 rounded-xl bg-white p-3.5">
                       <span class="material-symbols-outlined text-[20px] text-[#6b38d4]">
                         dns
                       </span>
 
                       <div class="flex min-w-0 flex-col">
 
-                        <span class="text-[10px] text-[#797488]">
+                        <span class="text-[11px] text-[#797488]">
                           Node Validator #01
                         </span>
 
-                        <span class="truncate text-xs font-medium">
+                        <span class="truncate text-xs sm:text-sm font-medium">
                           Server Pusat PPTIK Kampus
                         </span>
 
@@ -533,18 +533,18 @@ function copyToken() {
                     </div>
 
 
-                    <div class="flex items-center gap-2 rounded-lg bg-white p-3">
+                    <div class="flex items-center gap-2.5 rounded-xl bg-white p-3.5">
                       <span class="material-symbols-outlined text-[20px] text-[#6b38d4]">
                         hub
                       </span>
 
                       <div class="flex min-w-0 flex-col">
 
-                        <span class="text-[10px] text-[#797488]">
+                        <span class="text-[11px] text-[#797488]">
                           Node Validator #03
                         </span>
 
-                        <span class="truncate text-xs font-medium">
+                        <span class="truncate text-xs sm:text-sm font-medium">
                           Saksi Independen & Pengawas PEMIRA
                         </span>
 
@@ -557,48 +557,45 @@ function copyToken() {
 
 
                 <!-- QR -->
-                <div class="flex flex-col items-center justify-between gap-6 rounded-xl bg-[#eff4ff] p-6 md:flex-row">
+                <div class="flex flex-col items-center gap-6 rounded-2xl bg-[#eff4ff] p-6 text-center sm:flex-row sm:items-center sm:p-7 sm:text-left lg:gap-8 lg:p-8 print:p-4 print:gap-5">
 
-                  <div class="flex items-center gap-4">
-
-                    <div class="rounded-xl bg-white p-3 shadow-md flex items-center justify-center shrink-0">
-                      <ClientOnly>
-                        <QrcodeVue
-                          v-if="receiptToken && receiptToken !== 'TOKEN-SEDANG-DIVERIFIKASI'"
-                          :value="receiptToken"
-                          :size="84"
-                          level="M"
-                          render-as="svg"
-                        />
-                        <div v-else class="h-20 w-20 flex items-center justify-center text-[10px] text-slate-400 bg-slate-50 rounded">
+                  <div class="receipt-print-qr-box rounded-2xl bg-white p-3.5 sm:p-4 shadow-sm border border-[#dce9ff]/80 flex items-center justify-center shrink-0 [&_svg]:max-w-full [&_svg]:h-auto">
+                    <ClientOnly>
+                      <QrcodeVue
+                        v-if="receiptToken && receiptToken !== 'TOKEN-SEDANG-DIVERIFIKASI'"
+                        :value="receiptToken"
+                        :size="210"
+                        :margin="2"
+                        level="M"
+                        render-as="svg"
+                      />
+                      <div v-else class="h-[190px] w-[190px] sm:h-[210px] sm:w-[210px] flex items-center justify-center text-xs text-slate-400 bg-slate-50 rounded-xl">
+                        QR Memuat...
+                      </div>
+                      <template #fallback>
+                        <div class="h-[190px] w-[190px] sm:h-[210px] sm:w-[210px] bg-slate-100 animate-pulse rounded-xl flex items-center justify-center text-xs text-slate-400">
                           QR Memuat...
                         </div>
-                        <template #fallback>
-                          <div class="h-20 w-20 bg-slate-100 animate-pulse rounded flex items-center justify-center text-[10px] text-slate-400">
-                            QR Memuat...
-                          </div>
-                        </template>
-                      </ClientOnly>
-                    </div>
+                      </template>
+                    </ClientOnly>
+                  </div>
 
 
-                    <div class="flex flex-col">
+                  <div class="flex min-w-0 flex-1 flex-col">
 
-                      <span class="text-base font-semibold">
-                        Stempel QR Validitas Digital
-                      </span>
+                    <span class="text-lg sm:text-xl font-semibold text-[#0b1c30]">
+                      Stempel QR Validitas Digital
+                    </span>
 
-                      <span class="mt-1 text-xs leading-normal text-[#484456]">
-                        Pindai melalui kamera HP atau scanner Panitia PEMIRA
-                        untuk memeriksa status rekaman suara Anda pada
-                        sistem tanpa memaparkan pilihan paslon Anda.
-                      </span>
+                    <span class="mt-2 text-xs sm:text-sm leading-relaxed text-[#484456]">
+                      Pindai melalui kamera HP atau scanner Panitia PEMIRA
+                      untuk memeriksa status rekaman suara Anda pada
+                      sistem tanpa memaparkan pilihan paslon Anda.
+                    </span>
 
-                      <span class="mt-2 text-[11px] font-mono font-medium text-[#4000c6]">
-                        Status: RESI DIGITAL RESMI TERDAFTAR
-                      </span>
-
-                    </div>
+                    <span class="mt-3 inline-flex items-center justify-center sm:justify-start text-xs font-mono font-semibold text-[#4000c6]">
+                      Status: RESI DIGITAL RESMI TERDAFTAR
+                    </span>
 
                   </div>
 
@@ -607,10 +604,10 @@ function copyToken() {
 
                 <!-- ACTIONS -->
                 <div
-                  class="mt-8 flex flex-col items-stretch justify-between gap-4 border-t border-[#dce9ff] pt-6 sm:flex-row sm:items-center">
+                  class="mt-8 flex flex-col items-stretch justify-between gap-4 border-t border-[#dce9ff] pt-6 sm:flex-row sm:items-center print:hidden">
 
                   <button type="button" onclick="window.print()"
-                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#582be8] px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#4000c6]">
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#582be8] px-6 py-3.5 sm:px-7 sm:py-4 text-sm sm:text-base font-semibold text-white shadow-md transition hover:bg-[#4000c6] cursor-pointer">
                     <span class="material-symbols-outlined text-[20px]">
                       download
                     </span>
@@ -620,7 +617,7 @@ function copyToken() {
 
 
                   <NuxtLink to="/voter/logout"
-                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 hover:bg-slate-200 px-6 py-3 text-sm font-semibold text-slate-700 transition">
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 hover:bg-slate-200 px-6 py-3.5 sm:px-7 sm:py-4 text-sm sm:text-base font-semibold text-slate-700 transition">
                     <span class="material-symbols-outlined text-[20px] text-slate-600">
                       logout
                     </span>
@@ -635,7 +632,7 @@ function copyToken() {
 
 
             <!-- SECURITY -->
-            <section class="rounded-xl bg-white p-6 shadow-sm lg:p-8">
+            <section class="rounded-2xl bg-white p-6 shadow-sm lg:p-8 print:hidden">
 
               <div class="mb-6 flex items-center gap-3">
 
@@ -748,7 +745,7 @@ function copyToken() {
 
 
           <!-- RIGHT SIDEBAR -->
-          <aside class="flex w-full min-w-0 flex-col gap-8 lg:w-[360px] lg:shrink-0">
+          <aside class="flex w-full min-w-0 flex-col gap-8 lg:w-[360px] lg:shrink-0 print:hidden">
 
 
             <!-- SECURITY WARNING -->
@@ -930,9 +927,9 @@ function copyToken() {
 
 
     <!-- FOOTER -->
-    <footer class="mt-12 w-full border-t border-[#c9c3d9]/30 bg-white py-8">
+    <footer class="mt-12 w-full border-t border-[#c9c3d9]/30 bg-white py-8 print:hidden">
 
-      <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 md:flex-row lg:px-8">
+      <div class="mx-auto flex max-w-[1360px] flex-col items-center justify-between gap-6 px-4 md:flex-row lg:px-8">
 
         <div class="flex items-center gap-4">
 
@@ -983,3 +980,53 @@ function copyToken() {
 
   </div>
 </template>
+
+<style>
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .receipt-print-main {
+    padding-top: 0 !important;
+    min-height: auto !important;
+    background: #ffffff !important;
+  }
+
+  .receipt-print-container {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .receipt-print-banner {
+    margin-bottom: 12px !important;
+    padding: 10px 14px !important;
+    box-shadow: none !important;
+    border: 1px solid #d3e4fe !important;
+  }
+
+  .receipt-print-card {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .receipt-print-card-body {
+    padding: 18px 20px !important;
+  }
+
+  .receipt-print-qr-box svg {
+    width: 150px !important;
+    height: 150px !important;
+  }
+}
+</style>
