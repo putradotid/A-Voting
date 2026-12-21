@@ -63,7 +63,6 @@ const selectedElectionId = ref<string>('')
 const isScanning = ref(false)
 const isStartingCamera = ref(false)
 const isProcessingImage = ref(false)
-const processingImageSource = ref<'capture' | 'upload'>('upload')
 const isVerifying = ref(false)
 const isScanLocked = ref(false)
 
@@ -79,7 +78,6 @@ const verificationResult = ref<VerificationResult | null>(null)
 
 const videoRef = ref<HTMLVideoElement | null>(null)
 const fileInputRef = ref<HTMLInputElement | null>(null)
-const rearCameraCaptureInputRef = ref<HTMLInputElement | null>(null)
 
 // ─── Internal Runtime Handles (Zero Vue Reactivity Overhead) ─────────────────
 let activeMediaStream: MediaStream | null = null
@@ -509,7 +507,7 @@ function formatCameraError(err: any): { code: string; message: string } {
   if (errName === 'AbortError') {
     return {
       code: 'AbortError',
-      message: 'Inisialisasi kamera terhenti sebelum stream aktif. Silakan tekan Mulai Kamera Scanner kembali.'
+      message: 'Inisialisasi kamera terhenti sebelum stream aktif. Silakan tekan Scan Kamera Belakang kembali.'
     }
   }
 
@@ -847,7 +845,7 @@ async function runCameraScanFrame() {
     activeDiagnosticLine.value = buildCompactDiagnostic(videoEl!, track)
     stopCameraScanner()
     scannerErrorCode.value = 'TrackEndedError'
-    scannerError.value = 'Koneksi stream kamera terputus. Tekan Mulai Kamera Scanner, Ganti Kamera, atau Buka Kamera Belakang.'
+    scannerError.value = 'Koneksi stream kamera terputus. Tekan Scan Kamera Belakang atau Ganti Kamera untuk mencoba ulang.'
     return
   }
 
@@ -904,13 +902,13 @@ async function startCameraScanner(preferredDeviceId?: string | null) {
 
   if (!window.isSecureContext) {
     scannerErrorCode.value = 'SecurityError'
-    scannerError.value = 'Akses kamera diblokir karena koneksi tidak aman (wajib HTTPS atau localhost). Gunakan Buka Kamera Belakang, Unggah Gambar QR, atau Input Hash.'
+    scannerError.value = 'Akses kamera diblokir karena koneksi tidak aman (wajib HTTPS atau localhost). Gunakan Unggah Gambar QR atau Input Hash.'
     return
   }
 
   if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
     scannerErrorCode.value = 'NotSupportedError'
-    scannerError.value = 'Browser atau perangkat tidak mendukung API kamera (getUserMedia). Gunakan tombol Buka Kamera Belakang, Unggah Gambar QR, atau Input Hash.'
+    scannerError.value = 'Browser atau perangkat tidak mendukung API kamera (getUserMedia). Gunakan opsi Unggah Gambar QR atau Input Hash.'
     return
   }
 
@@ -959,7 +957,9 @@ async function startCameraScanner(preferredDeviceId?: string | null) {
 
     if (err?.name === 'BlackStreamError') {
       scannerErrorCode.value = `BlackStreamError (${err?.compactDiagnostic || err?.diagnostic || 'res: 0x0'})`
-      scannerError.value = 'Live kamera belum menerima frame gambar (0x0 / layar hitam). Silakan langsung ketuk tombol hijau "Buka Kamera Belakang" di bawah untuk memotret QR memakai aplikasi kamera bawaan HP, atau coba "Ganti Kamera".'
+      scannerError.value = availableCameras.value.length >= 2
+        ? 'Live kamera belum menerima frame gambar (0x0 / layar hitam). Ketuk Ganti Kamera untuk mencoba lensa lain, atau gunakan Unggah Gambar QR / Input Hash.'
+        : 'Live kamera belum menerima frame gambar (0x0 / layar hitam). Tutup aplikasi kamera lain, coba browser Chrome terbaru, atau gunakan Unggah Gambar QR / Input Hash.'
       return
     }
 
@@ -1028,20 +1028,10 @@ async function handleDecodedQrPayload(rawText: string) {
   await verifyReceiptToken(parsed.token)
 }
 
-function triggerRearCameraCapture() {
-  stopCameraScanner()
-  scannerError.value = null
-  scannerErrorCode.value = null
-  activeDiagnosticLine.value = null
-  processingImageSource.value = 'capture'
-  rearCameraCaptureInputRef.value?.click()
-}
-
 function triggerQrImagePicker() {
   stopCameraScanner()
   scannerError.value = null
   scannerErrorCode.value = null
-  processingImageSource.value = 'upload'
   fileInputRef.value?.click()
 }
 
@@ -1125,7 +1115,7 @@ async function decodeStaticImageFile(file: File): Promise<string | null> {
   }
 }
 
-async function handleQrImageUpload(event: Event, sourceKind: 'capture' | 'upload' = 'upload') {
+async function handleQrImageUpload(event: Event) {
   const inputEl = event.target as HTMLInputElement | null
   const file = inputEl?.files?.[0]
   if (!file) return
@@ -1134,7 +1124,6 @@ async function handleQrImageUpload(event: Event, sourceKind: 'capture' | 'upload
   scannerError.value = null
   scannerErrorCode.value = null
   activeDiagnosticLine.value = null
-  processingImageSource.value = sourceKind
   isProcessingImage.value = true
   isScanLocked.value = false
 
@@ -1146,9 +1135,7 @@ async function handleQrImageUpload(event: Event, sourceKind: 'capture' | 'upload
         checked: true,
         valid: false,
         outcome: 'invalid_format',
-        message: sourceKind === 'capture'
-          ? 'QR Code tidak terdeteksi pada foto kamera belakang. Pastikan QR memenuhi area tengah foto, cukup cahaya, dan tidak buram.'
-          : 'QR Code tidak terdeteksi pada gambar yang dipilih. Pastikan gambar jelas, terang, dan tidak terpotong.'
+        message: 'QR Code tidak terdeteksi pada gambar yang dipilih. Pastikan gambar jelas, terang, dan tidak terpotong.'
       }
       return
     }
@@ -1391,7 +1378,7 @@ onUnmounted(() => {
             <div
               :class="[
                 'w-full max-w-sm rounded-2xl overflow-hidden border border-slate-200 p-2 relative shadow-inner',
-                isScanning ? 'bg-slate-900' : 'bg-slate-950'
+                isScanning ? 'bg-slate-100' : 'bg-slate-950'
               ]"
             >
               <div
@@ -1426,7 +1413,7 @@ onUnmounted(() => {
                       isStartingCamera
                         ? 'Menghubungkan Kamera Belakang...'
                         : isProcessingImage
-                          ? (processingImageSource === 'capture' ? 'Memproses foto QR...' : 'Membaca QR dari Gambar...')
+                          ? 'Membaca QR dari Gambar...'
                           : 'Kamera Scanner Nonaktif'
                     }}
                   </p>
@@ -1434,7 +1421,7 @@ onUnmounted(() => {
                     {{
                       isStartingCamera
                         ? 'Memprioritaskan lensa belakang utama dan memeriksa sinyal gambar video...'
-                        : 'Gunakan Live Scanner atau ketuk Buka Kamera Belakang langsung untuk memotret QR Code resi.'
+                        : 'Tekan Mulai Scan untuk memindai QR Code langsung dengan kamera belakang.'
                     }}
                   </p>
                 </div>
@@ -1468,64 +1455,40 @@ onUnmounted(() => {
 
             <!-- Action Controls -->
             <div class="mt-3.5 flex flex-col gap-2.5 w-full max-w-sm">
-              <template v-if="!isScanning">
+              <button
+                v-if="!isScanning"
+                type="button"
+                :disabled="isStartingCamera || isVerifying || isProcessingImage"
+                @click="startCameraScanner()"
+                class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#582be8] hover:bg-[#471ec7] text-white text-xs font-bold shadow-md shadow-purple-600/20 transition cursor-pointer whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <span v-if="isStartingCamera" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+                <span v-else class="material-symbols-outlined text-[18px]">qr_code_scanner</span>
+                {{ isStartingCamera ? 'Menghubungkan Kamera...' : 'Scan Kamera Belakang' }}
+              </button>
+
+              <div v-else class="flex items-center gap-2">
                 <button
                   type="button"
-                  :disabled="isStartingCamera || isVerifying || isProcessingImage"
-                  @click="startCameraScanner()"
-                  class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#582be8] hover:bg-[#471ec7] text-white text-xs font-bold shadow-md shadow-purple-600/20 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  @click="stopCameraScanner"
+                  class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-md shadow-red-600/20 transition cursor-pointer"
                 >
-                  <span v-if="isStartingCamera" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
-                  <span v-else class="material-symbols-outlined text-[18px]">qr_code_scanner</span>
-                  {{ isStartingCamera ? 'Menghubungkan Kamera...' : 'Mulai Kamera Scanner' }}
+                  <span class="material-symbols-outlined text-[18px]">videocam_off</span>
+                  Hentikan Kamera
                 </button>
 
                 <button
+                  v-if="availableCameras.length >= 2"
                   type="button"
-                  :disabled="isStartingCamera || isVerifying || isProcessingImage"
-                  @click="triggerRearCameraCapture"
-                  class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  :disabled="isStartingCamera"
+                  @click="switchCameraDevice"
+                  title="Beralih ke lensa / kamera lainnya"
+                  class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
                 >
-                  <span v-if="isProcessingImage && processingImageSource === 'capture'" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
-                  <span v-else class="material-symbols-outlined text-[18px]">photo_camera</span>
-                  {{ isProcessingImage && processingImageSource === 'capture' ? 'Memproses foto QR...' : 'Buka Kamera Belakang' }}
+                  <span class="material-symbols-outlined text-[17px]">cameraswitch</span>
+                  <span>Ganti Kamera</span>
                 </button>
-              </template>
-
-              <template v-else>
-                <div class="flex items-center gap-2">
-                  <button
-                    type="button"
-                    @click="stopCameraScanner"
-                    class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-md shadow-red-600/20 transition cursor-pointer"
-                  >
-                    <span class="material-symbols-outlined text-[18px]">videocam_off</span>
-                    Hentikan Kamera
-                  </button>
-
-                  <button
-                    v-if="availableCameras.length >= 2"
-                    type="button"
-                    :disabled="isStartingCamera"
-                    @click="switchCameraDevice"
-                    title="Beralih ke lensa / kamera lainnya"
-                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
-                  >
-                    <span class="material-symbols-outlined text-[17px]">cameraswitch</span>
-                    <span>Ganti Kamera</span>
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  :disabled="isStartingCamera || isVerifying || isProcessingImage"
-                  @click="triggerRearCameraCapture"
-                  class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer disabled:opacity-50"
-                >
-                  <span class="material-symbols-outlined text-[17px]">photo_camera</span>
-                  <span>Buka Kamera Belakang (Foto Langsung)</span>
-                </button>
-              </template>
+              </div>
 
               <!-- Opsi Ganti Kamera tetap tersedia jika terdeteksi >=2 kamera meski stream sempat gagal -->
               <button
@@ -1551,7 +1514,7 @@ onUnmounted(() => {
                   class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
                 >
                   <span class="material-symbols-outlined text-[17px]">upload_file</span>
-                  {{ isProcessingImage && processingImageSource === 'upload' ? 'Memproses...' : 'Unggah Gambar QR' }}
+                  {{ isProcessingImage ? 'Memproses...' : 'Unggah Gambar QR' }}
                 </button>
 
                 <button
@@ -1566,23 +1529,13 @@ onUnmounted(() => {
                 </button>
               </div>
 
-              <!-- Input Kamera Belakang Native Android (capture="environment") -->
-              <input
-                ref="rearCameraCaptureInputRef"
-                type="file"
-                accept="image/*"
-                capture="environment"
-                class="hidden"
-                @change="(e) => handleQrImageUpload(e, 'capture')"
-              />
-
               <!-- Input Galeri / File Gambar Biasa (tanpa capture) -->
               <input
                 ref="fileInputRef"
                 type="file"
                 accept="image/*"
                 class="hidden"
-                @change="(e) => handleQrImageUpload(e, 'upload')"
+                @change="handleQrImageUpload"
               />
             </div>
 
