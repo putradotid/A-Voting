@@ -5,7 +5,9 @@ import {
   getDocs,
   getDoc,
   setDoc,
+  updateDoc,
   deleteDoc,
+  deleteField,
   query,
   where,
   writeBatch,
@@ -1182,10 +1184,11 @@ export const useElectionCandidates = () => {
 
     try {
       const existing = masterCandidatesDatabase.value[idx]
+      const updatedAt = new Date().toISOString()
       const updated: MasterCandidate = {
         ...existing,
         ...updates,
-        updatedAt: new Date().toISOString()
+        updatedAt
       }
 
       if (updated.type === 'single') {
@@ -1193,18 +1196,25 @@ export const useElectionCandidates = () => {
       }
 
       const docRef = doc(db, 'master_candidates', id)
-      const payload = cleanFirestorePayload(updated)
+      const cleanedUpdates = cleanFirestorePayload({
+        ...updates,
+        status: updated.status || 'Menunggu Berkas',
+        updatedAt
+      })
+      if (updated.type === 'single') {
+        cleanedUpdates.viceCandidate = deleteField()
+      }
 
       if (process.dev) {
-        const hasUndefined = Object.entries(payload).some(([_, v]) => v === undefined)
+        const hasUndefined = Object.entries(cleanedUpdates).some(([_, v]) => v === undefined)
         if (hasUndefined) {
           console.warn('[useElectionCandidates] Peringatan: Terdapat field undefined pada payload update master_candidates')
         }
       }
 
-      await setDoc(docRef, payload)
+      await updateDoc(docRef, cleanedUpdates)
 
-      masterCandidatesDatabase.value[idx] = updated
+      masterCandidatesDatabase.value.splice(idx, 1, updated)
       return {
         success: true,
         message: `Data master kandidat "${updated.name}" berhasil diperbarui di Firestore.`,
@@ -1214,7 +1224,7 @@ export const useElectionCandidates = () => {
       console.error('[useElectionCandidates] Gagal memperbarui master kandidat di Firestore:', err)
       const msg = err.code === 'permission-denied'
         ? 'Gagal memperbarui: Akses Firestore ditolak (Permission Denied).'
-        : (err.message || 'Terjadi kesalahan saat memperbarui data master kandidat.')
+        : `Gagal memperbarui data master di Firestore${err.code ? ` (${err.code})` : ''}: ${err.message || 'Terjadi kesalahan.'}`
       return { success: false, message: msg }
     }
   }
@@ -1509,19 +1519,22 @@ export const useElectionCandidates = () => {
     if (db) {
       try {
         const docRef = doc(db, 'candidate_participations', existing.id)
-        await setDoc(docRef, cleanFirestorePayload({
+        await updateDoc(docRef, cleanFirestorePayload({
           ballotNumber: updated.ballotNumber,
           status: updated.status,
           isInBallot: updated.isInBallot,
           updatedAt: updated.updatedAt
-        }), { merge: true })
+        }))
       } catch (err: any) {
         console.error('[useElectionCandidates] Gagal memperbarui partisipasi di Firestore:', err)
-        return { success: false, message: `Gagal memperbarui Firestore: ${err.message}` }
+        const msg = err.code === 'permission-denied'
+          ? 'Gagal memperbarui partisipasi: Akses Firestore ditolak (Permission Denied).'
+          : `Gagal memperbarui Firestore${err.code ? ` (${err.code})` : ''}: ${err.message || 'Terjadi kesalahan.'}`
+        return { success: false, message: msg }
       }
     }
 
-    electionCandidateParticipationsDatabase.value[idx] = updated
+    electionCandidateParticipationsDatabase.value.splice(idx, 1, updated)
     return {
       success: true,
       message: 'Data keikutsertaan kandidat berhasil diperbarui di Firestore.',

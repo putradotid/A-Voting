@@ -542,7 +542,7 @@ async function saveCandidateForm() {
       if (!masterRes.success) {
         candidateFormError.value = masterRes.message
         // Sinkronkan ulang data master dari Firestore agar UI tetap konsisten dengan server
-        await fetchMasterCandidates()
+        await fetchMasterCandidates(true)
         return
       }
 
@@ -551,25 +551,51 @@ async function saveCandidateForm() {
         if (editingParticipationId.value) {
           const partRes = await updateCandidateParticipation(editingParticipationId.value, {
             ballotNumber: cleanBallot,
-            status: f.status
+            status: f.status,
+            isInBallot: f.status === 'Terverifikasi KPU'
           })
           if (!partRes.success) {
             candidateFormError.value = partRes.message
             return
           }
         } else {
-          // Sebelumnya master standby, sekarang didaftarkan ke pemilihan
-          const newPart: ElectionCandidateParticipation = {
-            id: `cand-${f.electionId.toLowerCase()}-${Date.now().toString().slice(-4)}`,
+          // Sebelumnya master standby, sekarang didaftarkan ke pemilihan & simpan ke Firestore
+          const assignRes = await addCandidate({
             electionId: f.electionId,
             candidateId: editingMasterId.value,
+            type: f.type,
             ballotNumber: cleanBallot,
+            name: f.name.trim(),
+            tagline: f.tagline.trim(),
+            coalition: f.coalition.trim() || (f.type === 'pair' ? 'Koalisi Paslon' : 'Independen'),
+            color: f.color || '#582be8',
+            photo: f.photo.trim() || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
             status: f.status,
-            isInBallot: f.status === 'Terverifikasi KPU',
-            votesCount: 0,
-            createdAt: new Date().toISOString()
+            leadCandidate: {
+              name: f.leadName.trim(),
+              nim: f.leadNim.trim(),
+              faculty: f.leadFaculty.trim(),
+              major: f.leadMajor.trim(),
+              semester: Number(f.leadSemester) || 6,
+              gpa: Number(f.leadGpa) || 3.5
+            },
+            viceCandidate: f.type === 'pair' ? {
+              name: f.viceName.trim(),
+              nim: f.viceNim.trim(),
+              faculty: f.viceFaculty.trim(),
+              major: f.viceMajor.trim(),
+              semester: Number(f.viceSemester) || 6,
+              gpa: Number(f.viceGpa) || 3.5
+            } : undefined,
+            visi: f.visi.trim(),
+            misi,
+            pillars,
+            votesCount: 0
+          })
+          if (!assignRes.success) {
+            candidateFormError.value = assignRes.message
+            return
           }
-          electionCandidateParticipationsDatabase.value.push(newPart)
         }
         triggerToast(`Profil master kandidat "${f.name}" berhasil diperbarui di Firestore dan nomor paslon aktif pada sesi ini.`)
       } else {
