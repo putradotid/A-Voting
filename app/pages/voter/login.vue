@@ -41,104 +41,43 @@ async function handleLogin() {
 
           <!-- LEFT -->
           <div
-            class="bg-gradient-to-br from-[#f8f6ff] via-[#f5f1ff] to-[#eee9ff] p-6 sm:p-10 lg:p-12 flex flex-col justify-between">
-            <div>
+            class="bg-gradient-to-br from-[#f8f6ff] via-[#f5f1ff] to-[#eee9ff] px-6 py-8 sm:p-10 lg:p-12 flex flex-col items-center justify-center text-center">
+            <div class="max-w-md w-full flex flex-col items-center">
 
               <!-- Status -->
               <div
-                class="inline-flex items-center gap-2 bg-white/80 backdrop-blur border border-purple-200/80 px-3.5 py-1.5 rounded-full shadow-sm">
-                <span class="relative flex w-2 h-2">
+                class="inline-flex items-center justify-center gap-2 bg-white/85 backdrop-blur border border-purple-200/80 px-3.5 py-1.5 rounded-full shadow-sm mb-5 sm:mb-6 max-w-full">
+                <span class="relative flex w-2 h-2 shrink-0">
                   <span
                     class="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-500 opacity-75"></span>
 
                   <span class="relative inline-flex rounded-full w-2 h-2 bg-[#582be8]"></span>
                 </span>
 
-                <span class="text-[11px] font-semibold text-[#582be8] uppercase tracking-wider">
+                <span class="text-[10px] sm:text-[11px] font-semibold text-[#582be8] uppercase tracking-wider leading-snug">
                   PEMIRA Universitas Amikom Purwokerto 2026 Sedang Berlangsung
                 </span>
               </div>
 
-              <!-- Icon -->
-              <div
-                class="w-14 h-14 rounded-2xl bg-[#582be8] text-white flex items-center justify-center text-2xl shadow-lg shadow-purple-600/20 mt-7 mb-5">
-                🗳️
-              </div>
+              <img
+                src="/amikom.png"
+                alt="Logo Universitas Amikom Purwokerto"
+                class="w-44 sm:w-52 h-auto object-contain mb-5 sm:mb-6"
+              />
 
-              <h1 class="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight leading-tight">
+              <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight leading-tight">
                 Suara Anda
                 <span class="text-[#582be8]">Berarti.</span>
               </h1>
 
-              <p class="text-sm sm:text-base text-slate-600 leading-relaxed mt-4 max-w-lg">
-                Gunakan hak pilih Anda untuk memilih Presiden & Wakil Presiden BEM periode 2026.
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mt-3 max-w-sm">
+                Gunakan hak pilih Anda pada Pemilihan Presiden &amp; Wakil Presiden BEM Universitas Amikom Purwokerto periode 2026.
               </p>
 
-              <div class="mt-8 space-y-5">
+              <p class="text-[11px] sm:text-xs font-medium text-slate-500 mt-4">
+                Aman, Rahasia &amp; Terverifikasi
+              </p>
 
-                <div class="flex items-start gap-3">
-                  <div
-                    class="w-8 h-8 rounded-lg bg-white border border-purple-100 text-[#582be8] flex items-center justify-center shrink-0">
-                    🪪
-                  </div>
-
-                  <div>
-                    <h3 class="text-sm font-bold text-slate-800">
-                      Identitas Terverifikasi
-                    </h3>
-
-                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                      Gunakan NIM dan tanggal lahir yang terdaftar
-                      pada sistem akademik kampus.
-                    </p>
-                  </div>
-                </div>
-
-                <div class="flex items-start gap-3">
-                  <div
-                    class="w-8 h-8 rounded-lg bg-white border border-purple-100 text-[#582be8] flex items-center justify-center shrink-0">
-                    🔒
-                  </div>
-
-                  <div>
-                    <h3 class="text-sm font-bold text-slate-800">
-                      Aman &amp; Rahasia
-                    </h3>
-
-                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                      Data pemilih dan pilihan Anda dijaga
-                      kerahasiaannya oleh sistem.
-                    </p>
-                  </div>
-                </div>
-
-                <div class="flex items-start gap-3">
-                  <div
-                    class="w-8 h-8 rounded-lg bg-white border border-purple-100 text-[#582be8] flex items-center justify-center shrink-0">
-                    ✓
-                  </div>
-
-                  <div>
-                    <h3 class="text-sm font-bold text-slate-800">
-                      Satu Pemilih, Satu Suara
-                    </h3>
-
-                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                      Setiap mahasiswa yang telah terverifikasi
-                      hanya dapat memberikan satu suara.
-                    </p>
-                  </div>
-                </div>
-
-              </div>
-            </div>
-
-            <div class="flex items-center gap-2 mt-10 pt-5 border-t border-purple-200/70">
-              <span>🛡️</span>
-
-              <span class="text-xs font-medium text-slate-600">
-                Sistem pemilihan aman, rahasia &amp; terverifikasi
-              </span>
             </div>
           </div>
 

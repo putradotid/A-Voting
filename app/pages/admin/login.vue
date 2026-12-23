@@ -52,91 +52,35 @@ const handleLogin = async () => {
 
 
           <!-- =====================================================
-               LEFT : ADMIN PORTAL INFORMATION
+               LEFT : ADMIN PORTAL BRANDING
           ====================================================== -->
           <div
-            class="bg-gradient-to-br from-[#f8f6ff] via-[#f5f1ff] to-[#eee9ff] p-6 sm:p-10 lg:p-12 flex flex-col justify-center"
+            class="bg-gradient-to-br from-[#f8f6ff] via-[#f5f1ff] to-[#eee9ff] px-6 py-8 sm:p-10 lg:p-12 flex flex-col items-center justify-center text-center"
           >
-            <div class="flex flex-col">
+            <div class="max-w-md w-full flex flex-col items-center">
+              <img
+                src="/amikom.png"
+                alt="Logo Universitas Amikom Purwokerto"
+                class="w-44 sm:w-52 h-auto object-contain mb-5 sm:mb-6"
+              />
 
-              <!-- Header -->
-              <div>
-                <h1
-                  class="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight leading-tight"
-                >
-                  Portal Manajemen Pemilihan
-                </h1>
+              <h1
+                class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight leading-tight"
+              >
+                Portal Panitia PEMIRA
+              </h1>
 
-                <p
-                  class="text-xs sm:text-sm text-slate-600 leading-relaxed mt-3 max-w-lg"
-                >
-                  Akses terbatas untuk Panitia PEMIRA Universitas Amikom Purwokerto.
-                </p>
-              </div>
+              <p
+                class="text-xs sm:text-sm text-slate-600 leading-relaxed mt-3 max-w-sm"
+              >
+                Sistem E-Voting Berbasis Web untuk Pemilihan Umum Mahasiswa Raya BEM Universitas Amikom Purwokerto.
+              </p>
 
-              <!-- Operational Highlights -->
-              <div class="mt-7 space-y-3.5">
-                <div
-                  class="bg-white/95 border border-purple-100/80 rounded-xl p-4 shadow-sm flex items-start gap-3.5"
-                >
-                  <div
-                    class="w-9 h-9 rounded-lg bg-purple-50 text-[#582be8] flex items-center justify-center shrink-0 border border-purple-100"
-                  >
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                    </svg>
-                  </div>
-                  <div class="min-w-0">
-                    <h2 class="text-xs sm:text-sm font-bold text-slate-900">
-                      Autentikasi Terlindungi
-                    </h2>
-                    <p class="text-xs text-slate-600 leading-relaxed mt-1">
-                      Login admin menggunakan akun terdaftar melalui Firebase Authentication.
-                    </p>
-                  </div>
-                </div>
-
-                <div
-                  class="bg-white/95 border border-purple-100/80 rounded-xl p-4 shadow-sm flex items-start gap-3.5"
-                >
-                  <div
-                    class="w-9 h-9 rounded-lg bg-purple-50 text-[#582be8] flex items-center justify-center shrink-0 border border-purple-100"
-                  >
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-                    </svg>
-                  </div>
-                  <div class="min-w-0">
-                    <h2 class="text-xs sm:text-sm font-bold text-slate-900">
-                      Pengelolaan Terpusat
-                    </h2>
-                    <p class="text-xs text-slate-600 leading-relaxed mt-1">
-                      Kelola agenda pemilihan, data mahasiswa/DPT, dan profil kandidat.
-                    </p>
-                  </div>
-                </div>
-
-                <div
-                  class="bg-white/95 border border-purple-100/80 rounded-xl p-4 shadow-sm flex items-start gap-3.5"
-                >
-                  <div
-                    class="w-9 h-9 rounded-lg bg-purple-50 text-[#582be8] flex items-center justify-center shrink-0 border border-purple-100"
-                  >
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                    </svg>
-                  </div>
-                  <div class="min-w-0">
-                    <h2 class="text-xs sm:text-sm font-bold text-slate-900">
-                      Monitoring &amp; Verifikasi Resi
-                    </h2>
-                    <p class="text-xs text-slate-600 leading-relaxed mt-1">
-                      Pantau partisipasi secara <em class="not-italic font-medium text-slate-700">real-time</em> dan verifikasi resi QR Code (<span class="font-mono text-[11px] text-[#582be8]">HMAC-SHA256</span>) tanpa membuka pilihan pemilih.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
+              <p
+                class="text-[11px] sm:text-xs font-medium text-slate-500 mt-4"
+              >
+                Akses terbatas bagi Panitia &amp; Pengawas Pemilihan.
+              </p>
             </div>
           </div>
 
