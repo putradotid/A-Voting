@@ -11,7 +11,6 @@ const { login, loading, error: authError } = useAdminAuth()
 const email = ref('')
 const password = ref('')
 const showPassword = ref(false)
-const rememberMe = ref(false)
 const localError = ref<string | null>(null)
 
 const validateForm = (): boolean => {
@@ -53,218 +52,88 @@ const handleLogin = async () => {
 
 
           <!-- =====================================================
-               LEFT : ADMIN SECURITY INFORMATION
+               LEFT : ADMIN PORTAL INFORMATION
           ====================================================== -->
           <div
-            class="bg-gradient-to-br from-[#f8f6ff] via-[#f5f1ff] to-[#eee9ff] p-6 sm:p-10 lg:p-12"
+            class="bg-gradient-to-br from-[#f8f6ff] via-[#f5f1ff] to-[#eee9ff] p-6 sm:p-10 lg:p-12 flex flex-col justify-center"
           >
-            <div class="h-full flex flex-col">
+            <div class="flex flex-col">
 
               <!-- Header -->
               <div>
                 <h1
-                  class="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight leading-tight"
+                  class="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight leading-tight"
                 >
-                  Portal Manajemen &amp;
-                  <br class="hidden sm:block" />
-                  Pengawasan Pleno
+                  Portal Manajemen Pemilihan
                 </h1>
 
                 <p
-                  class="text-xs sm:text-sm text-slate-600 leading-relaxed mt-4 max-w-lg"
+                  class="text-xs sm:text-sm text-slate-600 leading-relaxed mt-3 max-w-lg"
                 >
-                  Akses terbatas terotorisasi untuk Komisioner KPU,
-                  Badan Pengawas Pemilu Mahasiswa (Panwaslu), Saksi
-                  Pasangan Calon, dan Auditor Kriptografi Kampus.
+                  Akses terbatas untuk Panitia PEMIRA Universitas Amikom Purwokerto.
                 </p>
               </div>
 
-              <!-- Network Integrity Card -->
-              <div
-                class="bg-white border border-purple-100/80 rounded-xl p-4 sm:p-5 mt-6 shadow-sm"
-              >
-
-                <!-- Card Header -->
+              <!-- Operational Highlights -->
+              <div class="mt-7 space-y-3.5">
                 <div
-                  class="flex items-start justify-between gap-4"
+                  class="bg-white/95 border border-purple-100/80 rounded-xl p-4 shadow-sm flex items-start gap-3.5"
                 >
-                  <div class="flex items-start gap-3">
-                    <div
-                      class="w-8 h-8 rounded-lg bg-purple-50 text-[#582be8] flex items-center justify-center shrink-0"
-                    >
-                      <span class="text-lg">✣</span>
-                    </div>
-
-                    <div>
-                      <h2
-                        class="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wide leading-tight"
-                      >
-                        Integritas Jaringan Node
-                        <br />
-                        KPU
-                      </h2>
-                    </div>
-                  </div>
-
                   <div
-                    class="bg-[#e9e4ff] text-[#582be8] px-3 py-2 rounded-lg text-xs font-bold leading-tight"
+                    class="w-9 h-9 rounded-lg bg-purple-50 text-[#582be8] flex items-center justify-center shrink-0 border border-purple-100"
                   >
-                    <span class="block">5/5</span>
-                    <span class="block">SINKRON</span>
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
                   </div>
-                </div>
-
-                <!-- Byzantine -->
-                <div
-                  class="mt-4 bg-[#f3f6ff] rounded-lg p-3 flex items-center justify-between gap-3"
-                >
-                  <div class="flex items-center gap-3">
-                    <div
-                      class="w-11 h-11 rounded-full border-4 border-[#582be8] flex items-center justify-center shrink-0"
-                    >
-                      <span
-                        class="text-[10px] font-bold text-[#582be8]"
-                      >
-                        100%
-                      </span>
-                    </div>
-
-                    <div>
-                      <h3
-                        class="text-xs sm:text-sm font-bold text-slate-900"
-                      >
-                        Byzantine Fault Tolerant
-                      </h3>
-
-                      <p
-                        class="text-[11px] sm:text-xs text-slate-500 font-mono mt-0.5"
-                      >
-                        Blok Genesis #2025-PEMIRA-01
-                      </p>
-                    </div>
-                  </div>
-
-                  <span
-                    class="text-[#582be8] text-lg"
-                  >
-                    ♢
-                  </span>
-                </div>
-
-                <!-- Security Features -->
-                <div
-                  class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3"
-                >
-
-                  <!-- MFA -->
-                  <div
-                    class="bg-[#f3f6ff] rounded-lg p-3.5"
-                  >
-                    <div
-                      class="flex items-center gap-2 text-[#582be8] mb-2"
-                    >
-                      <span class="text-sm">♟</span>
-
-                      <h3
-                        class="text-xs font-bold uppercase tracking-wide"
-                      >
-                        Protokol MFA
-                      </h3>
-                    </div>
-
-                    <p
-                      class="text-xs sm:text-sm text-slate-600 leading-relaxed"
-                    >
-                      FIDO2 WebAuthn &amp;
-                      <br class="hidden sm:block" />
-                      Time-based OTP
-                      <br class="hidden sm:block" />
-                      terikat sesi.
-                    </p>
-                  </div>
-
-                  <!-- Zero Tamper -->
-                  <div
-                    class="bg-[#f3f6ff] rounded-lg p-3.5"
-                  >
-                    <div
-                      class="flex items-center gap-2 text-[#582be8] mb-2"
-                    >
-                      <span class="text-sm">♧</span>
-
-                      <h3
-                        class="text-xs font-bold uppercase tracking-wide"
-                      >
-                        Zero-Tamper
-                        <br />
-                        Trail
-                      </h3>
-                    </div>
-
-                    <p
-                      class="text-xs sm:text-sm text-slate-600 leading-relaxed"
-                    >
-                      Setiap penekanan
-                      <br class="hidden sm:block" />
-                      tombol tercatat di
-                      <br class="hidden sm:block" />
-                      ledger permanen.
-                    </p>
-                  </div>
-
-                </div>
-
-                <!-- Auto Lock -->
-                <div
-                  class="flex items-start gap-2.5 mt-4 px-2 text-slate-600"
-                >
-                  <span
-                    class="text-[#582be8] text-sm mt-0.5"
-                  >
-                    ◷
-                  </span>
-
-                  <p
-                    class="text-[11px] sm:text-xs font-mono leading-relaxed"
-                  >
-                    Auto-lock 15 menit
-                    inaktivitas | Subnet
-                    <br class="hidden sm:block" />
-                    Kampus Terdaftar
-                  </p>
-                </div>
-              </div>
-
-              <!-- Protocol Warning -->
-              <div
-                class="bg-[#f1ecff] border border-purple-100/60 rounded-xl p-4 sm:p-5 mt-4"
-              >
-                <div class="flex items-start gap-3">
-
-                  <div
-                    class="text-[#582be8] text-lg shrink-0"
-                  >
-                    ◉
-                  </div>
-
-                  <div>
-                    <h2
-                      class="text-xs sm:text-sm font-bold text-[#4c27c9] uppercase tracking-wide"
-                    >
-                      Peringatan Protokol Dewan Kehormatan
+                  <div class="min-w-0">
+                    <h2 class="text-xs sm:text-sm font-bold text-slate-900">
+                      Autentikasi Terlindungi
                     </h2>
-
-                    <p
-                      class="text-[11px] sm:text-xs text-[#582be8] leading-relaxed mt-2"
-                    >
-                      Sesuai UU Pemira Mahasiswa Pasal 42,
-                      setiap upaya penetrasi ilegal atau rekayasa
-                      data penghitungan suara diproses melalui
-                      Mahkamah Mahasiswa serta sanksi pidana UU ITE
-                      Republik Indonesia.
+                    <p class="text-xs text-slate-600 leading-relaxed mt-1">
+                      Login admin menggunakan akun terdaftar melalui Firebase Authentication.
                     </p>
                   </div>
+                </div>
 
+                <div
+                  class="bg-white/95 border border-purple-100/80 rounded-xl p-4 shadow-sm flex items-start gap-3.5"
+                >
+                  <div
+                    class="w-9 h-9 rounded-lg bg-purple-50 text-[#582be8] flex items-center justify-center shrink-0 border border-purple-100"
+                  >
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                    </svg>
+                  </div>
+                  <div class="min-w-0">
+                    <h2 class="text-xs sm:text-sm font-bold text-slate-900">
+                      Pengelolaan Terpusat
+                    </h2>
+                    <p class="text-xs text-slate-600 leading-relaxed mt-1">
+                      Kelola agenda pemilihan, data mahasiswa/DPT, dan profil kandidat.
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  class="bg-white/95 border border-purple-100/80 rounded-xl p-4 shadow-sm flex items-start gap-3.5"
+                >
+                  <div
+                    class="w-9 h-9 rounded-lg bg-purple-50 text-[#582be8] flex items-center justify-center shrink-0 border border-purple-100"
+                  >
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                    </svg>
+                  </div>
+                  <div class="min-w-0">
+                    <h2 class="text-xs sm:text-sm font-bold text-slate-900">
+                      Monitoring &amp; Verifikasi Resi
+                    </h2>
+                    <p class="text-xs text-slate-600 leading-relaxed mt-1">
+                      Pantau partisipasi secara <em class="not-italic font-medium text-slate-700">real-time</em> dan verifikasi resi QR Code (<span class="font-mono text-[11px] text-[#582be8]">HMAC-SHA256</span>) tanpa membuka pilihan pemilih.
+                    </p>
+                  </div>
                 </div>
               </div>
 
@@ -328,13 +197,13 @@ const handleLogin = async () => {
                   <span class="flex-1 leading-relaxed">{{ localError || authError }}</span>
                 </div>
 
-                <!-- Username -->
+                <!-- Email -->
                 <div>
                   <label
-                    for="username"
+                    for="email"
                     class="block text-sm font-semibold text-slate-800 mb-2"
                   >
-                    Email / Username
+                    Email
                   </label>
 
                   <div class="relative">
@@ -345,14 +214,14 @@ const handleLogin = async () => {
                     </span>
 
                     <input
-                      id="username"
-                      name="username"
+                      id="email"
+                      name="email"
                       type="email"
                       v-model="email"
                       :disabled="loading"
                       @input="localError = null"
                       placeholder="admin@kampus.ac.id"
-                      autocomplete="username"
+                      autocomplete="email"
                       class="w-full h-12 pl-11 pr-4 bg-slate-50 border border-purple-100 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#582be8] focus:ring-2 focus:ring-purple-100 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
                     />
                   </div>
@@ -397,39 +266,11 @@ const handleLogin = async () => {
                   </div>
                 </div>
 
-                <!-- Remember & Forgot -->
-                <div
-                  class="flex items-center justify-between gap-4"
-                >
-                  <label
-                    class="flex items-center gap-2 cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      v-model="rememberMe"
-                      class="w-4 h-4 rounded border-purple-200 text-[#582be8] focus:ring-purple-200"
-                    />
-
-                    <span
-                      class="text-xs sm:text-sm text-slate-600"
-                    >
-                      Ingat saya
-                    </span>
-                  </label>
-
-                  <a
-                    href="#forgot-password"
-                    class="text-xs sm:text-sm font-medium text-[#582be8] hover:underline"
-                  >
-                    Lupa password?
-                  </a>
-                </div>
-
                 <!-- Login Button -->
                 <button
                   type="submit"
                   :disabled="loading"
-                  class="w-full h-12 bg-[#582be8] hover:bg-[#4820ca] disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2 shadow-md shadow-purple-600/15 hover:shadow-lg hover:shadow-purple-600/20 transition-all duration-200 active:scale-[0.99]"
+                  class="w-full h-12 bg-[#582be8] hover:bg-[#4820ca] disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2 shadow-md shadow-purple-600/15 hover:shadow-lg hover:shadow-purple-600/20 transition-all duration-200 active:scale-[0.99] cursor-pointer"
                 >
                   <template v-if="loading">
                     <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -446,40 +287,9 @@ const handleLogin = async () => {
 
               </form>
 
-              <!-- Divider -->
-              <div
-                class="flex items-center gap-4 my-7"
-              >
-                <div
-                  class="flex-1 h-px bg-purple-100"
-                ></div>
-
-                <span
-                  class="text-xs text-slate-400"
-                >
-                  atau
-                </span>
-
-                <div
-                  class="flex-1 h-px bg-purple-100"
-                ></div>
-              </div>
-
-              <!-- OTP -->
-              <button
-                type="button"
-                class="w-full h-12 bg-white hover:bg-purple-50 text-[#582be8] border border-purple-300 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all duration-200"
-              >
-                <span class="text-lg">⚿</span>
-
-                <span>
-                  Login dengan OTP
-                </span>
-              </button>
-
               <!-- Security Info -->
               <div
-                class="mt-8 flex items-center justify-center gap-2 text-center"
+                class="mt-7 flex items-center justify-center gap-2 text-center"
               >
                 <span
                   class="text-[#582be8]"
@@ -488,9 +298,9 @@ const handleLogin = async () => {
                 </span>
 
                 <p
-                  class="text-[11px] text-slate-400"
+                  class="text-[11px] text-slate-400 leading-relaxed"
                 >
-                  Akses admin dilindungi autentikasi berlapis
+                  Akses terbatas khusus Panitia PEMIRA melalui Firebase Authentication.
                 </p>
               </div>
 
