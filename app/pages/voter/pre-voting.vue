@@ -636,7 +636,7 @@ const handleProceed = () => {
               </span>
 
               <p class="text-xs text-slate-500 leading-relaxed mt-1">
-                Panitia dan pengawas dapat memeriksa keabsahan resi QR Code (<code class="font-mono">HMAC-SHA256</code>) tanpa membuka pilihan kandidat.
+                Panitia dan pengawas dapat memeriksa keabsahan resi QR Code resmi tanpa membuka pilihan kandidat.
               </p>
 
             </div>
@@ -692,7 +692,7 @@ const handleProceed = () => {
 
           <p class="text-xs text-slate-500 leading-relaxed mt-2">
             Setelah selesai mencoblos di bilik suara, sistem akan
-            membuat <strong class="text-slate-800">token resi HMAC-SHA256</strong>
+            membuat <strong class="text-slate-800">token resi resmi</strong>
             unik dan kode QR. Anda dapat menyalin atau mengunduhnya sebagai
             tanda terima partisipasi yang sah tanpa membuka pilihan kandidat Anda.
           </p>

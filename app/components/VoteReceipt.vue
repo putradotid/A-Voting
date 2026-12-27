@@ -50,7 +50,7 @@ const handleFinish = () => {
     <!-- Header & Ucapan -->
     <h2 class="text-xl font-bold text-slate-800 text-center">Bilik Suara Tersegel</h2>
     <p class="text-xs text-slate-500 text-center mt-1 max-w-xs leading-relaxed">
-      Terima kasih, suara Anda telah masuk kotak suara enkripsi.
+      Terima kasih, suara Anda telah masuk kotak suara aman.
     </p>
 
     <!-- QR Code Container -->
@@ -64,7 +64,7 @@ const handleFinish = () => {
         />
       </div>
       <span class="text-[10px] font-mono font-medium text-purple-700 mt-2.5">
-        Scan untuk Verifikasi Resi Kriptografis
+        Scan untuk Verifikasi Bukti Suara
       </span>
     </div>
 
@@ -72,7 +72,7 @@ const handleFinish = () => {
     <div class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3.5 mb-6">
       <div class="flex items-center justify-between mb-1.5">
         <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
-          Kode Hash Kriptografi (SHA-256)
+          Kode Bukti Suara Resmi
         </span>
         <button
           type="button"

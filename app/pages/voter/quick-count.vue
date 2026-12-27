@@ -46,7 +46,7 @@ const currentDateFormatted = computed(() => {
           </div>
           <h4 class="text-xs font-bold text-slate-900 mb-1">Status Bilik</h4>
           <p class="text-[11px] text-slate-500 leading-normal">
-            Pemungutan suara sedang berlangsung di bilik terenkripsi.
+            Pemungutan suara sedang berlangsung di bilik suara aman.
           </p>
         </div>
 

@@ -34,7 +34,7 @@
           <span
             class="font-mono text-[11px] font-medium uppercase tracking-wider"
           >
-            Institutional Node ID #0942
+            Sistem Terverifikasi Aman
           </span>
         </div>
 
@@ -161,7 +161,7 @@
               </span>
 
               <span class="text-[#484456]">
-                Enkripsi Berakhir
+                Koneksi Aman Berakhir
               </span>
 
               <span class="text-[#797488]">
@@ -249,8 +249,8 @@
               <p
                 class="text-sm leading-relaxed text-[#484456]"
               >
-                Pilihan Anda telah tercatat permanen di ledger
-                terdesentralisasi dan tidak dapat diubah oleh siapa pun.
+                Pilihan Anda telah tercatat permanen di sistem
+                secara aman dan tidak dapat diubah oleh siapa pun.
               </p>
 
             </div>
@@ -265,7 +265,7 @@
               <span
                 class="font-mono text-[11px] font-medium uppercase tracking-wide"
               >
-                Immutable Ledger
+                Tercatat Permanen
               </span>
 
             </div>
@@ -357,7 +357,7 @@
               >
                 Bukti stempel suara digital
                 <span class="font-mono font-medium text-[#0b1c30]">
-                  (Ballot Receipt Cryptographic Hash)
+                  (Kode Bukti Suara Digital)
                 </span>
                 telah dikirimkan ke alamat email resmi kampus Anda:
 
@@ -376,7 +376,7 @@
                 <i class="fa-solid fa-triangle-exclamation text-sm shrink-0" aria-hidden="true"></i>
 
                 <span>
-                  Penting: Jangan pernah membagikan token hash audit
+                  Penting: Jangan pernah membagikan kode bukti suara
                   atau tanda terima rahasia ini kepada pihak manapun.
                 </span>
 
@@ -512,7 +512,7 @@
             <i class="fa-solid fa-lock text-sm text-[#4000c6]" aria-hidden="true"></i>
 
             <span class="font-mono text-[11px]">
-              Zero-Knowledge State Purged
+              Data Sesi Dibersihkan
             </span>
 
           </div>
@@ -523,7 +523,7 @@
             <i class="fa-solid fa-shield-halved text-sm text-[#4000c6]" aria-hidden="true"></i>
 
             <span class="font-mono text-[11px]">
-              TLS 1.3 End-to-End Cryptographic Clearance
+              Koneksi Aman &amp; Terlindung
             </span>
 
           </div>

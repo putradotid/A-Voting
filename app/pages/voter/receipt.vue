@@ -146,7 +146,7 @@ function copyToken() {
                 <span
                   class="inline-flex items-center gap-1 rounded-full bg-[#e9ddff] px-2.5 py-0.5 text-[11px] font-medium uppercase text-[#23005c]">
                   <span class="h-1.5 w-1.5 rounded-full bg-[#4000c6]"></span>
-                  SHA-256 Valid
+                  Tersegel &amp; Sah
                 </span>
 
               </div>
@@ -456,12 +456,12 @@ function copyToken() {
                     <div class="flex flex-wrap items-center justify-between gap-2">
 
                       <span class="text-[11px] uppercase tracking-wider text-[#797488]">
-                        Token Bukti Partisipasi Pemilih (Participation Token)
+                        Kode Bukti Partisipasi Pemilih
                       </span>
 
                       <span class="flex items-center gap-1 text-xs font-medium text-[#4000c6]">
                         <i class="fa-solid fa-shield-halved text-[13px]" aria-hidden="true"></i>
-                        HMAC-SHA256 Tersegel
+                        Token Terverifikasi
                       </span>
 
                     </div>
@@ -619,7 +619,7 @@ function copyToken() {
 
                   <p class="text-xs text-[#484456]">
                     Prinsip Asas LUBER JURDIL dengan Pemisahan
-                    Identitas &amp; Token HMAC-SHA256
+                    Identitas &amp; Token Resmi
                   </p>
 
                 </div>
@@ -882,7 +882,7 @@ function copyToken() {
             </span>
 
             <span class="text-[10px] text-[#484456]">
-              Sistem E-Voting Berbasis Web • Resi QR Code HMAC-SHA256
+              Sistem E-Voting Berbasis Web • Resi QR Code Resmi
             </span>
 
           </div>

@@ -25,7 +25,7 @@
           <span
             class="text-[10px] font-mono text-slate-400"
           >
-            Sistem Pemilihan Terbuka Terverifikasi Zero-Knowledge Proof
+            Sistem Pemilihan Mahasiswa yang Jujur &amp; Rahasia
           </span>
         </div>
       </div>
@@ -36,7 +36,7 @@
         <span
           class="hidden lg:block text-[10px] font-mono text-slate-400"
         >
-          Hash Protokol: 0x8f2d...94ca
+          Koneksi Aman &amp; Terlindung
         </span>
 
         <div class="flex items-center gap-4">

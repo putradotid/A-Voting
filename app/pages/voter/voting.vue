@@ -636,7 +636,7 @@ async function handleConfirmVote() {
             </div>
 
             <h3 class="font-semibold text-slate-900">
-              Zero-Knowledge Proof
+              Kerahasiaan Terjamin
             </h3>
 
             <p class="mt-2 text-sm text-slate-500">
@@ -651,7 +651,7 @@ async function handleConfirmVote() {
             </div>
 
             <h3 class="font-semibold text-slate-900">
-              Ballot Receipt
+              Resi Bukti Suara
             </h3>
 
             <p class="mt-2 text-sm text-slate-500">
@@ -665,7 +665,7 @@ async function handleConfirmVote() {
             </div>
 
             <h3 class="font-semibold text-slate-900">
-              Consensus BEM
+              Transparan &amp; Dapat Diaudit
             </h3>
 
             <p class="mt-2 text-sm text-slate-500">
