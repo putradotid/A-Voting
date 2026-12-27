@@ -402,49 +402,44 @@ function handleResetAuth(student: StudentMaster) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-5 w-full antialiased">
+  <div class="w-full antialiased">
     <!-- ══════════════════════════════════════════════════════════════════
          PAGE HEADER: MASTER DATA MAHASISWA
     ═══════════════════════════════════════════════════════════════════ -->
-    <section class="flex flex-col gap-4">
-      <div class="space-y-1">
+    <section class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-6">
+      <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-2.5">
-          <span
-            class="rounded-full bg-purple-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-[#582be8]">
-            DIREKTORI MASTER DATA KAMPUS
-          </span>
-
-          <span class="flex items-center gap-1.5 text-xs text-slate-500">
-            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-            Sumber Data: Cloud Firestore
+          <h1 class="text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Master Data Mahasiswa
+          </h1>
+          <span class="px-2.5 py-0.5 rounded-full bg-purple-50 text-[#582be8] font-mono text-[10px] font-semibold">
+            Cloud Firestore
           </span>
         </div>
 
-        <h1 class="text-2xl sm:text-[28px] font-extrabold text-slate-900 tracking-tight leading-tight">
-          Master Data Mahasiswa
-        </h1>
-
-        <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+        <p class="text-sm text-slate-500 mt-1.5 max-w-2xl leading-relaxed">
           Kelola data induk mahasiswa aktif, kelengkapan tanggal lahir, dan kesiapan kredensial NIM untuk penetapan DPT
           tiap pemilihan.
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
         <button type="button" :disabled="isRefreshing || studentsLoading" @click="handleRefresh"
-          class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition disabled:opacity-50 cursor-pointer">
+          class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition whitespace-nowrap disabled:opacity-50 cursor-pointer">
           <i :class="['fa-solid fa-rotate text-sm', (isRefreshing || studentsLoading) ? 'fa-spin' : '']"
             aria-hidden="true"></i>
           <span>Sinkronisasi Firestore</span>
         </button>
 
         <button type="button" @click="openAddModal"
-          class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition cursor-pointer">
+          class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition whitespace-nowrap cursor-pointer">
           <i class="fa-solid fa-user-plus text-sm" aria-hidden="true"></i>
           <span>Tambah Mahasiswa</span>
         </button>
       </div>
     </section>
+
+    <div class="flex flex-col gap-5">
 
     <!-- ══════════════════════════════════════════════════════════════════
          STATISTICS CARDS: MASTER DATA METRICS (NO ELECTION VOTING METRICS)
@@ -1576,6 +1571,7 @@ function handleResetAuth(student: StudentMaster) {
         </div>
       </Transition>
     </Teleport>
+    </div>
   </div>
 </template>
 

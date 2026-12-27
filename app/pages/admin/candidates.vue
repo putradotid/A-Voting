@@ -815,43 +815,44 @@ async function confirmDeleteCandidate() {
 </script>
 
 <template>
-  <div class="w-full flex flex-col gap-8 antialiased">
+  <div class="w-full antialiased">
     <!-- Page Heading -->
-    <section class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-      <div>
-        <div class="mb-2 flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-wider text-slate-400">
-          <span>A-Vote</span>
-          <span>/</span>
-          <span>{{ selectedElectionId === 'all' ? 'Seluruh Pemilihan' : getElectionName(selectedElectionId) }}</span>
-          <span>/</span>
-          <span class="font-semibold text-[#582be8]">Kandidat &amp; Paslon</span>
+    <section class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-6">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Kandidat &amp; Paslon
+          </h1>
+          <span class="px-2.5 py-0.5 rounded-full bg-purple-50 text-[#582be8] font-mono text-[10px] font-semibold">
+            {{ selectedElectionId === 'all' ? 'Seluruh Agenda' : getElectionName(selectedElectionId) }}
+          </span>
         </div>
-
-        <h1 class="text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">Kandidat &amp; Paslon</h1>
-        <p class="mt-1 max-w-3xl text-xs sm:text-sm text-slate-500 leading-relaxed">
+        <p class="text-sm text-slate-500 mt-1.5 max-w-2xl leading-relaxed">
           Pusat pengelolaan dan verifikasi berkas seluruh pasangan calon dan kandidat independen kampus. Sinkron otomatis dengan bilik suara digital per pemilihan.
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-3 shrink-0">
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
         <button
           type="button"
           @click="downloadArchive"
-          class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition cursor-pointer"
+          class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition whitespace-nowrap cursor-pointer"
         >
-          <i class="fa-solid fa-file-zipper text-[15px] text-[#582be8]" aria-hidden="true"></i>
-          Unduh Rekap Berkas
+          <i class="fa-solid fa-file-zipper text-sm text-[#582be8]" aria-hidden="true"></i>
+          <span>Unduh Rekap Berkas</span>
         </button>
         <button
           type="button"
           @click="openCreateCandidateModal"
-          class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition cursor-pointer"
+          class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition whitespace-nowrap cursor-pointer"
         >
-          <i class="fa-solid fa-plus text-[15px]" aria-hidden="true"></i>
-          Tambah Paslon / Kandidat
+          <i class="fa-solid fa-plus text-sm" aria-hidden="true"></i>
+          <span>Tambah Paslon / Kandidat</span>
         </button>
       </div>
     </section>
+
+    <div class="flex flex-col gap-8">
 
     <!-- Error State Alert (Firestore Read Error) -->
     <div
@@ -1854,6 +1855,7 @@ async function confirmDeleteCandidate() {
         </div>
       </Transition>
     </Teleport>
+    </div>
   </div>
 </template>
 

@@ -243,46 +243,43 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="mx-auto flex max-w-[1600px] flex-col gap-6">
+  <div class="mx-auto w-full max-w-[1600px]">
     <!-- Page Heading -->
-    <section class="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
-      <div>
-        <div class="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-400">
-          <NuxtLink to="/admin/dashboard" class="hover:text-purple-700">A-Vote Admin</NuxtLink>
-          <span>/</span>
-          <span>{{ selectedElection?.name || 'Agenda Pemilihan' }}</span>
-          <span>/</span>
-          <span class="font-bold text-[#582be8]">Audit Suara &amp; Rekapitulasi</span>
+    <section class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-6">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Audit &amp; Rekapitulasi Suara
+          </h1>
+          <span class="px-2.5 py-0.5 rounded-full bg-purple-50 text-[#582be8] font-mono text-[10px] font-semibold">
+            {{ selectedElection?.name || 'Rekapitulasi Sah' }}
+          </span>
         </div>
 
-        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-          Audit &amp; Rekapitulasi Suara
-        </h1>
-
-        <p class="mt-1.5 max-w-3xl text-xs sm:text-sm text-slate-500 leading-relaxed">
+        <p class="text-sm text-slate-500 mt-1.5 max-w-2xl leading-relaxed">
           Pantau integritas pemungutan suara, validasi perolehan suara sah paslon secara real-time dari Cloud Firestore, serta inspeksi jejak audit kriptografis kotak suara digital.
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
         <!-- Tombol Refresh Real-Time -->
         <button
           type="button"
           :disabled="isRefreshing"
           @click="handleManualRefresh"
-          class="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 cursor-pointer disabled:opacity-60"
+          class="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 whitespace-nowrap cursor-pointer disabled:opacity-60"
         >
-          <i :class="['fa-solid fa-arrows-rotate text-[15px] text-slate-500', isRefreshing ? 'animate-spin text-[#582be8]' : '']" aria-hidden="true"></i>
-          {{ isRefreshing ? 'Menyinkronkan...' : 'Refresh Data' }}
+          <i :class="['fa-solid fa-arrows-rotate text-sm text-slate-500', isRefreshing ? 'animate-spin text-[#582be8]' : '']" aria-hidden="true"></i>
+          <span>{{ isRefreshing ? 'Menyinkronkan...' : 'Refresh Data' }}</span>
         </button>
 
         <button
           type="button"
           onclick="window.print()"
-          class="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 cursor-pointer"
+          class="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 whitespace-nowrap cursor-pointer"
         >
-          <i class="fa-solid fa-print text-[15px] text-slate-500" aria-hidden="true"></i>
-          Cetak Berita Acara (BA)
+          <i class="fa-solid fa-print text-sm text-slate-500" aria-hidden="true"></i>
+          <span>Cetak Berita Acara (BA)</span>
         </button>
       </div>
     </section>

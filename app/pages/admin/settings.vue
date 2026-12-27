@@ -51,18 +51,18 @@ onMounted(() => {
 <template>
   <div class="mx-auto w-full max-w-6xl space-y-5 antialiased">
     <!-- Header -->
-    <section class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-      <div class="space-y-1.5 min-w-0">
-        <div class="inline-flex items-center gap-1.5 rounded-full bg-purple-50 border border-purple-100 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-[#582be8]">
-          <i class="fa-solid fa-gear text-[10px]" aria-hidden="true"></i>
-          <span>KONFIGURASI AKTUAL SISTEM</span>
+    <section class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-6">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Pengaturan Sistem
+          </h1>
+          <span class="px-2.5 py-0.5 rounded-full bg-purple-50 text-[#582be8] font-mono text-[10px] font-semibold">
+            Konfigurasi Aktual
+          </span>
         </div>
 
-        <h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900 leading-tight">
-          Pengaturan Sistem
-        </h1>
-
-        <p class="max-w-2xl text-xs sm:text-sm leading-relaxed text-slate-500">
+        <p class="text-sm text-slate-500 mt-1.5 max-w-2xl leading-relaxed">
           Ringkasan konfigurasi aktif portal pemilih pada Cloud Firestore (<code class="font-mono text-[#582be8]">system_settings/active_election</code>), daftar akses admin, dan parameter keamanan aktual A-Vote.
         </p>
       </div>
@@ -72,10 +72,10 @@ onMounted(() => {
           type="button"
           :disabled="isRefreshing || electionsLoading"
           @click="refreshSettingsOverview"
-          class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+          class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 whitespace-nowrap disabled:opacity-50 cursor-pointer"
         >
           <i
-            :class="['fa-solid fa-rotate text-sm', (isRefreshing || electionsLoading) ? 'fa-spin text-[#582be8]' : '']"
+            :class="['fa-solid fa-rotate text-sm text-slate-500', (isRefreshing || electionsLoading) ? 'fa-spin text-[#582be8]' : '']"
             aria-hidden="true"
           ></i>
           <span>Muat Ulang</span>
@@ -83,7 +83,7 @@ onMounted(() => {
 
         <NuxtLink
           to="/admin/elections"
-          class="inline-flex items-center gap-2 rounded-xl bg-[#582be8] px-4 py-2 text-sm font-semibold text-white shadow-md shadow-purple-600/20 transition hover:bg-[#471ec7]"
+          class="inline-flex items-center gap-2 rounded-xl bg-[#582be8] px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-purple-600/25 transition hover:bg-[#471ec7] whitespace-nowrap cursor-pointer"
         >
           <i class="fa-solid fa-check-to-slot text-sm" aria-hidden="true"></i>
           <span>Kelola Agenda Aktif</span>

@@ -265,35 +265,40 @@ onUnmounted(() => {
 <template>
   <div>
     <!-- Page Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-      <div>
-        <h1 class="text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
-          Admin Dashboard
-        </h1>
-        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-6">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Admin Dashboard
+          </h1>
+          <span class="px-2.5 py-0.5 rounded-full bg-purple-50 text-[#582be8] font-mono text-[10px] font-semibold">
+            {{ activePortalElection ? 'Portal Aktif' : 'Control Center' }}
+          </span>
+        </div>
+        <p class="text-sm text-slate-500 mt-1.5 max-w-2xl leading-relaxed">
           Pusat kontrol operasional agenda pemilihan, status jadwal portal, dan integritas data pemilihan.
         </p>
       </div>
 
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
         <!-- Refresh Button -->
         <button
           type="button"
           :disabled="isRefreshing"
           @click="handleManualRefresh"
-          class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition cursor-pointer disabled:opacity-60"
+          class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition whitespace-nowrap cursor-pointer disabled:opacity-60"
           title="Sinkronisasi ulang data dari Cloud Firestore"
         >
-          <i :class="['fa-solid fa-arrows-rotate text-[15px] text-slate-500', isRefreshing ? 'animate-spin text-[#582be8]' : '']" aria-hidden="true"></i>
+          <i :class="['fa-solid fa-arrows-rotate text-sm text-slate-500', isRefreshing ? 'animate-spin text-[#582be8]' : '']" aria-hidden="true"></i>
           <span>{{ isRefreshing ? 'Menyinkronkan...' : 'Refresh Data' }}</span>
         </button>
 
         <NuxtLink
           to="/admin/elections"
-          class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition cursor-pointer whitespace-nowrap"
+          class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition whitespace-nowrap cursor-pointer"
         >
-          <i class="fa-solid fa-plus text-[15px]" aria-hidden="true"></i>
-          Kelola Agenda Pemilihan
+          <i class="fa-solid fa-plus text-sm" aria-hidden="true"></i>
+          <span>Kelola Agenda Pemilihan</span>
         </NuxtLink>
       </div>
     </div>

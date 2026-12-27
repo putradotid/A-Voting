@@ -1278,35 +1278,34 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="mx-auto flex max-w-[1600px] flex-col gap-6">
+  <div class="mx-auto w-full max-w-[1600px]">
     <!-- Hidden host khusus fallback file decoder agar terpisah 100% dari DOM Vue -->
     <div id="qr-file-decoder-host" class="hidden" aria-hidden="true"></div>
 
     <!-- Page Heading -->
-    <section class="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
-      <div>
-        <div class="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-400">
-          <NuxtLink to="/admin/dashboard" class="hover:text-purple-700">A-Vote Admin</NuxtLink>
-          <span>/</span>
-          <span class="font-bold text-[#582be8]">Verifikasi Resi Suara</span>
+    <section class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-6">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Verifikasi Resi Suara
+          </h1>
+          <span class="px-2.5 py-0.5 rounded-full bg-purple-50 text-[#582be8] font-mono text-[10px] font-semibold">
+            HMAC-SHA256
+          </span>
         </div>
 
-        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-          Verifikasi Resi Suara
-        </h1>
-
-        <p class="mt-1.5 max-w-3xl text-xs sm:text-sm text-slate-500 leading-relaxed">
+        <p class="text-sm text-slate-500 mt-1.5 max-w-2xl leading-relaxed">
           Pindai stempel QR Code atau masukkan token hash bukti pencoblosan pemilih untuk memverifikasi keabsahan hak suara yang telah tercatat di sistem tanpa melanggar asas kerahasiaan pilihan (LUBER).
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
         <NuxtLink
           to="/admin/audit"
-          class="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 cursor-pointer"
+          class="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 whitespace-nowrap cursor-pointer"
         >
-          <i class="fa-solid fa-chart-column text-[15px] text-slate-500" aria-hidden="true"></i>
-          Rekapitulasi Suara &amp; Kuorum
+          <i class="fa-solid fa-chart-column text-sm text-slate-500" aria-hidden="true"></i>
+          <span>Rekapitulasi Suara &amp; Kuorum</span>
         </NuxtLink>
       </div>
     </section>

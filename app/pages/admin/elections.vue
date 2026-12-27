@@ -370,35 +370,37 @@ function confirmDeleteDraft(election: Election) {
 <template>
   <div class="w-full">
     <!-- Page Header Area -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-      <div>
-        <div class="flex items-center gap-2.5">
+    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-6">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2.5">
           <h1 class="text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
             Manajemen Pemilihan
           </h1>
           <span class="px-2.5 py-0.5 rounded-full bg-purple-50 text-[#582be8] font-mono text-[10px] font-semibold">
-            Semester Genap 2024/2025
+            {{ activeElection?.period ? `Periode ${activeElection.period}` : 'PEMIRA 2026' }}
           </span>
         </div>
-        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+        <p class="text-sm text-slate-500 mt-1.5 max-w-2xl leading-relaxed">
           Kelola, buat, dan pantau seluruh agenda pemilihan di lingkungan kampus — dari draft persiapan hingga pengumuman hasil rekapitulasi.
         </p>
       </div>
 
       <!-- Top Action Buttons -->
-      <div class="flex items-center gap-3 shrink-0">
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
         <button
-          class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition"
+          type="button"
+          class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition whitespace-nowrap cursor-pointer"
         >
-          <i class="fa-solid fa-download text-[15px]" aria-hidden="true"></i>
-          Export Data Pemilihan
+          <i class="fa-solid fa-download text-sm" aria-hidden="true"></i>
+          <span>Export Data Pemilihan</span>
         </button>
         <button
+          type="button"
           @click="openAddModal"
-          class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition"
+          class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition whitespace-nowrap cursor-pointer"
         >
-          <i class="fa-solid fa-circle-plus text-[15px]" aria-hidden="true"></i>
-          + Buat Pemilihan Baru
+          <i class="fa-solid fa-circle-plus text-sm" aria-hidden="true"></i>
+          <span>Buat Pemilihan Baru</span>
         </button>
       </div>
     </div>
