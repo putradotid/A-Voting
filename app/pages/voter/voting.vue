@@ -167,7 +167,7 @@ async function handleConfirmVote() {
         <span class="text-slate-300">•</span>
 
         <div class="flex items-center gap-2 text-slate-800">
-          <span class="text-[#582be8]">🪪</span>
+          <i class="fa-solid fa-id-card text-[#582be8] text-sm" aria-hidden="true"></i>
           <span class="font-semibold">
             {{ voter?.name || 'Mahasiswa Pemilih' }}
           </span>
@@ -185,9 +185,8 @@ async function handleConfirmVote() {
 
       <div
         class="inline-flex items-center gap-2 px-4 py-1.5 rounded-lg bg-purple-100 text-[#582be8] font-mono text-[10px] font-medium self-start lg:self-center">
-        <!-- Emoji disesuaikan untuk konteks Bilik Suara -->
-        🗳️
-        BILIK SUARA: RAHASIA & AMAN
+        <i class="fa-solid fa-check-to-slot text-xs" aria-hidden="true"></i>
+        <span>BILIK SUARA: RAHASIA &amp; AMAN</span>
       </div>
     </section>
 
@@ -214,7 +213,7 @@ async function handleConfirmVote() {
           <!-- Step 1 (Selesai) -->
           <div class="flex items-center gap-3 p-3 rounded-lg bg-slate-50">
             <div class="w-8 h-8 rounded-full bg-[#582be8] text-white flex items-center justify-center shrink-0">
-              ✓
+              <i class="fa-solid fa-check text-xs" aria-hidden="true"></i>
             </div>
 
             <div class="min-w-0">
@@ -232,7 +231,7 @@ async function handleConfirmVote() {
           <!-- Step 2 (Selesai) -->
           <div class="flex items-center gap-3 p-3 rounded-lg bg-slate-50">
             <div class="w-8 h-8 rounded-full bg-[#582be8] text-white flex items-center justify-center shrink-0">
-              ✓
+              <i class="fa-solid fa-check text-xs" aria-hidden="true"></i>
             </div>
 
             <div class="min-w-0">
@@ -340,10 +339,7 @@ async function handleConfirmVote() {
       <div class="mb-8 flex gap-4 rounded-xl border border-blue-200 bg-blue-50 p-5">
 
         <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 -960 960 960" fill="currentColor">
-            <path
-              d="M440-280h80v-240h-80v240Zm40-320q17 0 28.5-11.5T520-640q0-17-11.5-28.5T480-680q-17 0-28.5 11.5T440-640q0 17 11.5 28.5T480-600Zm0 520q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z" />
-          </svg>
+          <i class="fa-solid fa-circle-info text-xl" aria-hidden="true"></i>
         </div>
 
         <div>
@@ -377,10 +373,7 @@ async function handleConfirmVote() {
         <!-- State 1: Memuat Kandidat -->
         <div v-if="loadingCandidates" class="rounded-2xl border border-purple-100 bg-white p-12 text-center shadow-sm">
           <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-50 text-[#582be8] mb-4">
-            <svg class="animate-spin h-7 w-7 text-[#582be8]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-            </svg>
+            <i class="fa-solid fa-spinner fa-spin text-2xl text-[#582be8]" aria-hidden="true"></i>
           </div>
           <h3 class="text-base font-bold text-slate-800">Memuat Surat Suara Digital...</h3>
           <p class="text-xs text-slate-500 mt-1">Mengambil daftar pasangan calon terverifikasi Panitia PEMIRA dari server.</p>
@@ -389,7 +382,7 @@ async function handleConfirmVote() {
         <!-- State 2: Gagal Memuat Kandidat -->
         <div v-else-if="candidateLoadError" class="rounded-2xl border border-red-200 bg-red-50 p-8 text-center shadow-sm">
           <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-100 text-red-600 mb-3 text-xl font-bold">
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </div>
           <h3 class="text-base font-bold text-red-900">Gagal Memuat Daftar Pasangan Calon</h3>
           <p class="text-xs text-red-700 mt-1 max-w-md mx-auto">{{ candidateLoadError }}</p>
@@ -399,14 +392,14 @@ async function handleConfirmVote() {
             class="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#582be8] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#471ec7] transition cursor-pointer"
           >
             <span>Coba Lagi / Muat Ulang</span>
-            <span>↻</span>
+            <i class="fa-solid fa-arrows-rotate text-xs" aria-hidden="true"></i>
           </button>
         </div>
 
         <!-- State 3: Daftar Kandidat Kosong -->
         <div v-else-if="activeCandidates.length === 0" class="rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center shadow-sm">
           <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 mb-3 text-xl">
-            ⚠️
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
           </div>
           <h3 class="text-base font-bold text-amber-900">Belum Ada Kandidat Terverifikasi</h3>
           <p class="text-xs text-amber-700 mt-1 max-w-md mx-auto">
@@ -540,11 +533,7 @@ async function handleConfirmVote() {
                     :key="idx"
                     class="flex items-start gap-2"
                   >
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-[#582be8] shrink-0 mt-0.5"
-                      viewBox="0 -960 960 960" fill="currentColor">
-                      <path
-                        d="m424-296 282-282-56-56-226 226-114-114-56 56 170 170Zm56 216q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z" />
-                    </svg>
+                    <i class="fa-solid fa-circle-check text-sm text-[#582be8] shrink-0 mt-0.5" aria-hidden="true"></i>
                     <span><strong>{{ pilar.title }}:</strong> {{ pilar.desc }}</span>
                   </li>
                 </ul>
@@ -569,11 +558,7 @@ async function handleConfirmVote() {
                     : 'border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300'
                 ]"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500" viewBox="0 -960 960 960"
-                  fill="currentColor">
-                  <path
-                    d="M480-320q75 0 127.5-52.5T660-500q0-75-52.5-127.5T480-680q-75 0-127.5 52.5T300-500q0 75 52.5 127.5T480-320Zm0-72q-45 0-76.5-31.5T372-500q0-45 31.5-76.5T480-608q45 0 76.5 31.5T588-500q0 45-31.5 76.5T480-392Zm0 192q-146 0-266-81.5T40-500q54-137 174-218.5T480-800q146 0 266 81.5T920-500q-54 137-174 218.5T480-200Zm0-300Zm0 220q113 0 207.5-59.5T832-500q-47-101-141.5-160.5T480-720q-113 0-207.5 59.5T128-500q47 101 141.5 160.5T480-280Z" />
-                </svg>
+                <i class="fa-regular fa-eye text-sm text-slate-500" aria-hidden="true"></i>
                 Visi &amp; Misi
               </button>
 
@@ -585,11 +570,7 @@ async function handleConfirmVote() {
                 class="flex-1 rounded-xl bg-[#582be8] px-4 py-3 text-xs font-bold text-white shadow-md shadow-purple-600/30 ring-2 ring-purple-300/60 flex items-center justify-center gap-1.5 transition active:scale-95"
                 title="Klik untuk membatalkan pilihan ini"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-white" viewBox="0 -960 960 960"
-                  fill="currentColor">
-                  <path
-                    d="m424-296 282-282-56-56-226 226-114-114-56 56 170 170Zm56 216q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z" />
-                </svg>
+                <i class="fa-solid fa-circle-check text-sm text-white" aria-hidden="true"></i>
                 Terpilih (Siap Dikirim)
               </button>
 
@@ -599,11 +580,7 @@ async function handleConfirmVote() {
                 @click="selectCandidate(candidate.id)"
                 class="flex-1 rounded-xl bg-purple-600 hover:bg-purple-700 px-4 py-3 text-xs font-semibold text-white shadow-sm shadow-purple-600/20 transition flex items-center justify-center gap-1.5 active:scale-95"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-white" viewBox="0 -960 960 960"
-                  fill="currentColor">
-                  <path
-                    d="M200-120v-680h360l16 80h224v400H520l-16-80H280v280h-80Zm300-440h220v-240H560l-16-80H280v240h204l16 80Z" />
-                </svg>
+                <i class="fa-solid fa-flag text-xs text-white" aria-hidden="true"></i>
                 Pilih Paslon {{ candidate.number }}
               </button>
             </div>
@@ -632,10 +609,7 @@ async function handleConfirmVote() {
 
           <div class="rounded-xl bg-slate-50 p-5 border border-slate-100">
             <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100 text-[#582be8] mb-3">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 -960 960 960" fill="currentColor">
-                <path
-                  d="M240-80q-33 0-56.5-23.5T160-160v-400q0-33 23.5-56.5T240-640h40v-80q0-83 58.5-141.5T480-920q83 0 141.5 58.5T680-720v80h40q33 0 56.5 23.5T800-560v400q0 33-23.5 56.5T720-80H240Zm0-80h480v-400H240v400Zm240-120q33 0 56.5-23.5T560-360q0-33-23.5-56.5T480-440q-33 0-56.5 23.5T400-360q0 33 23.5 56.5T480-280ZM360-640h240v-80q0-50-35-85t-85-35q-50 0-85 35t-35 85v80Z" />
-              </svg>
+              <i class="fa-solid fa-lock text-lg" aria-hidden="true"></i>
             </div>
 
             <h3 class="font-semibold text-slate-900">
@@ -650,10 +624,7 @@ async function handleConfirmVote() {
 
           <div class="rounded-xl bg-slate-50 p-5 border border-slate-100">
             <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100 text-[#582be8] mb-3">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 -960 960 960" fill="currentColor">
-                <path
-                  d="M280-280h280v-80H280v80Zm0-160h400v-80H280v80Zm0-160h400v-80H280v80Zm-80 480q-33 0-56.5-23.5T120-200v-640l60 60 60-60 60 60 60-60 60 60 60-60 60 60 60-60 60 60 60-60v640q0 33-23.5 56.5T760-120H200Zm0-80h560v-600H200v600Zm0 0v-600 600Z" />
-              </svg>
+              <i class="fa-solid fa-receipt text-lg" aria-hidden="true"></i>
             </div>
 
             <h3 class="font-semibold text-slate-900">
@@ -667,10 +638,7 @@ async function handleConfirmVote() {
 
           <div class="rounded-xl bg-slate-50 p-5 border border-slate-100">
             <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100 text-[#582be8] mb-3">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 -960 960 960" fill="currentColor">
-                <path
-                  d="m344-60-76-128-144-32 14-148-98-112 98-112-14-148 144-32 76-128 136 58 136-58 76 128 144 32-14 148 98 112-98 112 14 148-144 32-76 128-136-58-136 58Zm34-114 102-44 104 44 56-96 110-26-10-112 74-86-74-86 10-112-110-26-58-96-102 44-102-44-56 96-110 26 10 112-74 86 74 86-10 112 110 26 56 96Zm102-306 154-156-56-56-98 98-42-42-56 58 98 98Z" />
-              </svg>
+              <i class="fa-solid fa-shield-halved text-lg" aria-hidden="true"></i>
             </div>
 
             <h3 class="font-semibold text-slate-900">
@@ -740,7 +708,7 @@ async function handleConfirmVote() {
             ]"
           >
             <span>Kirim &amp; Kunci Suara Saya</span>
-            <span class="text-xs">🔒</span>
+            <i class="fa-solid fa-lock text-xs" aria-hidden="true"></i>
           </button>
 
         </div>
@@ -791,9 +759,7 @@ async function handleConfirmVote() {
                 @click="closeVisiMisiModal"
                 aria-label="Tutup"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 -960 960 960" fill="currentColor">
-                  <path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"/>
-                </svg>
+                <i class="fa-solid fa-xmark text-base w-5 h-5 inline-flex items-center justify-center" aria-hidden="true"></i>
               </button>
             </div>
 
@@ -900,7 +866,10 @@ async function handleConfirmVote() {
                 class="rounded-xl bg-[#582be8] px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#471ec7] transition flex items-center gap-1.5"
                 @click="selectCandidate(activeVisiMisiCandidate.id); closeVisiMisiModal()"
               >
-                <span v-if="selectedCandidateId === activeVisiMisiCandidate.id">✓ Terpilih Saat Ini</span>
+                <span v-if="selectedCandidateId === activeVisiMisiCandidate.id" class="inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-check text-xs" aria-hidden="true"></i>
+                  <span>Terpilih Saat Ini</span>
+                </span>
                 <span v-else>Pilih Paslon {{ activeVisiMisiCandidate.number }} Ini</span>
               </button>
             </div>
@@ -931,9 +900,7 @@ async function handleConfirmVote() {
           >
             <!-- Header Icon -->
             <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-100 text-[#582be8] shadow-inner mb-4">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 -960 960 960" fill="currentColor">
-                <path d="M240-80q-33 0-56.5-23.5T160-160v-400q0-33 23.5-56.5T240-640h40v-80q0-83 58.5-141.5T480-920q83 0 141.5 58.5T680-720v80h40q33 0 56.5 23.5T800-560v400q0 33-23.5 56.5T720-80H240Zm0-80h480v-400H240v400Zm240-120q33 0 56.5-23.5T560-360q0-33-23.5-56.5T480-440q-33 0-56.5 23.5T400-360q0 33 23.5 56.5T480-280ZM360-640h240v-80q0-50-35-85t-85-35q-50 0-85 35t-35 85v80Z"/>
-              </svg>
+              <i class="fa-solid fa-lock text-2xl" aria-hidden="true"></i>
             </div>
 
             <div class="text-center mb-6">
@@ -968,7 +935,7 @@ async function handleConfirmVote() {
             <!-- Warning Box -->
             <div class="rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-800 leading-relaxed mb-6">
               <div class="flex items-start gap-2">
-                <span class="text-amber-600 font-bold">⚠️</span>
+                <i class="fa-solid fa-triangle-exclamation text-amber-600 text-sm mt-0.5 shrink-0" aria-hidden="true"></i>
                 <span>
                   <strong>Perhatian:</strong> Setelah suara dikirim dan dikunci, hak suara Anda dinyatakan selesai dan pilihan tidak dapat diubah kembali dengan alasan apa pun.
                 </span>
@@ -978,7 +945,7 @@ async function handleConfirmVote() {
             <!-- Error Box -->
             <div v-if="submitError" class="rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs text-red-800 leading-relaxed mb-6">
               <div class="flex items-start gap-2">
-                <span class="text-red-600 font-bold">✕</span>
+                <i class="fa-solid fa-xmark text-red-600 text-sm mt-0.5 shrink-0" aria-hidden="true"></i>
                 <div>
                   <strong>Gagal Mengirim Suara:</strong> {{ submitError }}
                 </div>
@@ -1003,15 +970,12 @@ async function handleConfirmVote() {
                 @click="handleConfirmVote"
               >
                 <template v-if="isSubmitting">
-                  <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                  </svg>
+                  <i class="fa-solid fa-spinner fa-spin text-sm text-white" aria-hidden="true"></i>
                   <span>Mengunci Suara...</span>
                 </template>
                 <template v-else>
                   <span>Ya, Kirim &amp; Kunci Suara</span>
-                  <span>✓</span>
+                  <i class="fa-solid fa-check text-xs" aria-hidden="true"></i>
                 </template>
               </button>
             </div>
@@ -1023,5 +987,5 @@ async function handleConfirmVote() {
 </template>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
 </style>

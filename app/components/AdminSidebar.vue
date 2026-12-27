@@ -6,7 +6,7 @@ import { useElections } from '~/composables/useElections'
 interface SidebarMenuItem {
   to: string
   label: string
-  paths: string[]
+  icon: string
   badgeType?: 'election-active' | 'dpt'
 }
 
@@ -18,46 +18,34 @@ const mainMenuItems: SidebarMenuItem[] = [
   {
     to: '/admin/dashboard',
     label: 'Dashboard',
-    paths: [
-      'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z'
-    ]
+    icon: 'fa-solid fa-gauge-high'
   },
   {
     to: '/admin/elections',
     label: 'Pemilihan',
     badgeType: 'election-active',
-    paths: [
-      'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4'
-    ]
+    icon: 'fa-solid fa-check-to-slot'
   },
   {
     to: '/admin/voter-list',
     label: 'Daftar Pemilih',
     badgeType: 'dpt',
-    paths: [
-      'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z'
-    ]
+    icon: 'fa-solid fa-users'
   },
   {
     to: '/admin/candidates',
     label: 'Kandidat & Paslon',
-    paths: [
-      'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'
-    ]
+    icon: 'fa-solid fa-user-tie'
   },
   {
     to: '/admin/audit',
     label: 'Audit & Rekapitulasi',
-    paths: [
-      'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'
-    ]
+    icon: 'fa-solid fa-chart-column'
   },
   {
     to: '/admin/verify-receipt',
     label: 'Verifikasi Resi',
-    paths: [
-      'M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z'
-    ]
+    icon: 'fa-solid fa-qrcode'
   }
 ]
 
@@ -65,10 +53,7 @@ const configMenuItems: SidebarMenuItem[] = [
   {
     to: '/admin/settings',
     label: 'Pengaturan Sistem',
-    paths: [
-      'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z',
-      'M15 12a3 3 0 11-6 0 3 3 0 016 0z'
-    ]
+    icon: 'fa-solid fa-gear'
   }
 ]
 
@@ -179,22 +164,10 @@ const isRouteActive = (path: string) => {
         ]"
       >
         <div class="flex items-center gap-3 min-w-0">
-          <svg
-            :class="['w-5 h-5 shrink-0', isRouteActive(item.to) ? 'text-[#582be8]' : 'text-slate-400']"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
+          <i
+            :class="[item.icon, 'w-5 text-center text-base shrink-0', isRouteActive(item.to) ? 'text-[#582be8]' : 'text-slate-400']"
             aria-hidden="true"
-          >
-            <path
-              v-for="(d, idx) in item.paths"
-              :key="idx"
-              :d="d"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-            />
-          </svg>
+          ></i>
 
           <span class="truncate">{{ item.label }}</span>
         </div>
@@ -242,22 +215,10 @@ const isRouteActive = (path: string) => {
             : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50'
         ]"
       >
-        <svg
-          :class="['w-5 h-5 shrink-0', isRouteActive(item.to) ? 'text-[#582be8]' : 'text-slate-400']"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
+        <i
+          :class="[item.icon, 'w-5 text-center text-base shrink-0', isRouteActive(item.to) ? 'text-[#582be8]' : 'text-slate-400']"
           aria-hidden="true"
-        >
-          <path
-            v-for="(d, idx) in item.paths"
-            :key="idx"
-            :d="d"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-          />
-        </svg>
+        ></i>
 
         <span class="truncate">{{ item.label }}</span>
       </NuxtLink>
@@ -367,20 +328,7 @@ const isRouteActive = (path: string) => {
             title="Tutup"
             class="inline-flex items-center justify-center w-10 h-10 -mr-1 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer shrink-0"
           >
-            <svg
-              class="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
+            <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -407,22 +355,10 @@ const isRouteActive = (path: string) => {
             ]"
           >
             <div class="flex items-center gap-3 min-w-0">
-              <svg
-                :class="['w-5 h-5 shrink-0', isRouteActive(item.to) ? 'text-[#582be8]' : 'text-slate-400']"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+              <i
+                :class="[item.icon, 'w-5 text-center text-base shrink-0', isRouteActive(item.to) ? 'text-[#582be8]' : 'text-slate-400']"
                 aria-hidden="true"
-              >
-                <path
-                  v-for="(d, idx) in item.paths"
-                  :key="idx"
-                  :d="d"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                />
-              </svg>
+              ></i>
 
               <span class="truncate">{{ item.label }}</span>
             </div>
@@ -471,22 +407,10 @@ const isRouteActive = (path: string) => {
                 : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             ]"
           >
-            <svg
-              :class="['w-5 h-5 shrink-0', isRouteActive(item.to) ? 'text-[#582be8]' : 'text-slate-400']"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+            <i
+              :class="[item.icon, 'w-5 text-center text-base shrink-0', isRouteActive(item.to) ? 'text-[#582be8]' : 'text-slate-400']"
               aria-hidden="true"
-            >
-              <path
-                v-for="(d, idx) in item.paths"
-                :key="idx"
-                :d="d"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-              />
-            </svg>
+            ></i>
 
             <span class="truncate">{{ item.label }}</span>
           </NuxtLink>

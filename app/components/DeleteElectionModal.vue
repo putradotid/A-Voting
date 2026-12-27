@@ -25,9 +25,7 @@
           <div class="px-6 py-5 bg-gradient-to-r from-red-600 to-rose-600 text-white flex items-start justify-between gap-4">
             <div class="flex items-start gap-3.5 min-w-0">
               <div class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
-                <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                </svg>
+                <i class="fa-solid fa-triangle-exclamation text-xl text-white" aria-hidden="true"></i>
               </div>
               <div class="min-w-0">
                 <h3 id="delete-election-modal-title" class="text-base font-bold tracking-tight">
@@ -54,9 +52,7 @@
               class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
               aria-label="Tutup modal"
             >
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <i class="fa-solid fa-xmark text-base w-5 h-5 inline-flex items-center justify-center" aria-hidden="true"></i>
             </button>
           </div>
 
@@ -66,10 +62,7 @@
               v-if="previewLoading"
               class="flex flex-col items-center justify-center py-8 px-4 rounded-xl bg-slate-50 border border-slate-200 text-center"
             >
-              <svg class="w-7 h-7 text-red-600 animate-spin mb-3" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
+              <i class="fa-solid fa-spinner fa-spin text-2xl text-red-600 mb-3" aria-hidden="true"></i>
               <p class="text-xs font-semibold text-slate-700">Memuat rincian data pemilihan...</p>
               <p class="text-[11px] text-slate-500 mt-1">Menghitung jumlah DPT, paslon, suara masuk, dan status portal.</p>
             </div>
@@ -80,9 +73,7 @@
               class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 space-y-2"
             >
               <div class="flex items-start gap-2.5">
-                <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
+                <i class="fa-solid fa-circle-exclamation text-lg text-red-600 shrink-0 mt-0.5" aria-hidden="true"></i>
                 <div class="text-xs space-y-1 flex-1">
                   <p class="font-bold">Gagal Memuat Rincian Data</p>
                   <p class="text-red-700 leading-relaxed">{{ previewError }}</p>
@@ -94,9 +85,7 @@
                   @click="loadPreview(election.id)"
                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-100 transition cursor-pointer"
                 >
-                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                  </svg>
+                  <i class="fa-solid fa-arrows-rotate text-xs" aria-hidden="true"></i>
                   Coba Muat Ulang
                 </button>
               </div>
@@ -109,9 +98,7 @@
                 v-if="showActiveWarning"
                 class="p-3.5 rounded-xl bg-amber-50 border border-amber-300 flex items-start gap-2.5 text-amber-900"
               >
-                <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-                </svg>
+                <i class="fa-solid fa-triangle-exclamation text-base text-amber-600 shrink-0 mt-0.5" aria-hidden="true"></i>
                 <div class="text-xs leading-relaxed">
                   <p class="font-bold text-amber-950">
                     {{ previewData.isActiveInPortal ? 'Agenda Sedang Aktif di Portal Pemilih!' : `Peringatan Agenda Berstatus ${displayStatus}` }}
@@ -130,9 +117,7 @@
               <!-- Kotak Rincian Data Permanen -->
               <div class="rounded-xl bg-red-50/70 border border-red-200 p-4 space-y-3">
                 <p class="text-xs font-bold text-red-900 flex items-center gap-1.5">
-                  <svg class="w-4 h-4 text-red-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
+                  <i class="fa-solid fa-trash-can text-sm text-red-600 shrink-0" aria-hidden="true"></i>
                   Data berikut akan dihapus secara permanen:
                 </p>
 
@@ -167,9 +152,7 @@
 
               <!-- Catatan Penenang -->
               <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5 text-xs text-emerald-900">
-                <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
+                <i class="fa-solid fa-shield-halved text-sm text-emerald-600 shrink-0 mt-0.5" aria-hidden="true"></i>
                 <p class="leading-relaxed">
                   Data induk di <strong>Master Data Mahasiswa</strong> dan <strong>Master Kandidat</strong> tetap aman dan tidak ikut terhapus.
                 </p>
@@ -231,27 +214,16 @@
               @click="handleDelete"
               class="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-md shadow-red-600/25 transition disabled:opacity-45 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer"
             >
-              <svg
+              <i
                 v-if="isDeleting"
-                class="w-4 h-4 animate-spin text-white"
-                fill="none"
-                viewBox="0 0 24 24"
+                class="fa-solid fa-spinner fa-spin text-sm text-white"
                 aria-hidden="true"
-              >
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              <svg
+              ></i>
+              <i
                 v-else
-                class="w-4 h-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="2"
+                class="fa-solid fa-trash-can text-sm"
                 aria-hidden="true"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
+              ></i>
               <span>{{ isDeleting ? 'Menghapus...' : 'Hapus Permanen' }}</span>
             </button>
           </div>

@@ -507,20 +507,7 @@ const isLogoutDisabled = computed(() => {
           title="Menu"
           class="md:hidden inline-flex items-center justify-center w-9 h-9 -ml-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition shrink-0 cursor-pointer"
         >
-          <svg
-            class="w-5 h-5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M4 6h16M4 12h16M4 18h16"
-            />
-          </svg>
+          <i class="fa-solid fa-bars text-lg" aria-hidden="true"></i>
         </button>
 
         <NuxtLink to="/admin/dashboard" class="flex items-center gap-2 sm:gap-2.5 min-w-0">
@@ -565,19 +552,7 @@ const isLogoutDisabled = computed(() => {
           <span
             class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400"
           >
-            <svg
-              class="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-              />
-            </svg>
+            <i class="fa-solid fa-magnifying-glass text-sm" aria-hidden="true"></i>
           </span>
 
           <input
@@ -600,20 +575,7 @@ const isLogoutDisabled = computed(() => {
             @click="toggleNotifPopover"
             class="relative p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition cursor-pointer"
           >
-            <svg
-              class="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-              />
-            </svg>
+            <i class="fa-regular fa-bell text-lg w-5 text-center" aria-hidden="true"></i>
 
             <span
               v-if="totalBadgeCount > 0"
@@ -656,9 +618,7 @@ const isLogoutDisabled = computed(() => {
                     @click="closeNotifPopover"
                     class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition cursor-pointer"
                   >
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+                    <i class="fa-solid fa-xmark text-sm w-4 h-4 inline-flex items-center justify-center" aria-hidden="true"></i>
                   </button>
                 </div>
 
@@ -727,28 +687,16 @@ const isLogoutDisabled = computed(() => {
                     ]"
                   >
                     <div class="flex items-start gap-2">
-                      <svg
+                      <i
                         v-if="item.severity === 'warning'"
-                        class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        stroke-width="2"
+                        class="fa-solid fa-triangle-exclamation text-sm text-amber-600 shrink-0 mt-0.5"
                         aria-hidden="true"
-                      >
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-                      </svg>
-                      <svg
+                      ></i>
+                      <i
                         v-else
-                        class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        stroke-width="2"
+                        class="fa-solid fa-circle-info text-sm text-blue-600 shrink-0 mt-0.5"
                         aria-hidden="true"
-                      >
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
+                      ></i>
                       <div class="min-w-0 text-xs">
                         <p class="font-bold text-slate-900">{{ item.title }}</p>
                         <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">{{ item.description }}</p>
@@ -762,7 +710,7 @@ const isLogoutDisabled = computed(() => {
                         class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-[#582be8] hover:bg-purple-50 hover:border-purple-200 transition whitespace-nowrap"
                       >
                         <span>{{ item.actionLabel }}</span>
-                        <span>→</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
                       </NuxtLink>
                     </div>
                   </div>
@@ -771,9 +719,7 @@ const isLogoutDisabled = computed(() => {
                     v-if="actionWarnings.length === 0"
                     class="p-4 rounded-xl bg-emerald-50/80 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2.5"
                   >
-                    <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
+                    <i class="fa-solid fa-circle-check text-lg text-emerald-600 shrink-0" aria-hidden="true"></i>
                     <span class="font-medium leading-relaxed">Semua agenda dan berkas kandidat sudah tertangani.</span>
                   </div>
                 </div>
@@ -831,9 +777,7 @@ const isLogoutDisabled = computed(() => {
                     >
                       <div class="flex items-center gap-2 min-w-0">
                         <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 shrink-0">
-                          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                          </svg>
+                          <i class="fa-solid fa-check text-xs" aria-hidden="true"></i>
                         </span>
                         <div class="min-w-0">
                           <p class="font-semibold text-slate-800 truncate">+1 suara sah tercatat</p>
@@ -895,14 +839,7 @@ const isLogoutDisabled = computed(() => {
             aria-label="Logout"
             class="inline-flex items-center justify-center p-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
-            <svg
-              class="w-5 h-5"
-              viewBox="0 -960 960 960"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h280v80H200v560h280v80H200Zm440-160-55-58 102-102H360v-80h327L585-622l55-58 200 200-200 200Z" />
-            </svg>
+            <i class="fa-solid fa-right-from-bracket text-[18px] w-5 h-5 inline-flex items-center justify-center" aria-hidden="true"></i>
           </button>
         </div>
       </div>

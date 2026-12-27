@@ -58,7 +58,7 @@ const { voter, logout } = useVoterSession()
           <div
             class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-[#582be8] text-[10px] font-mono"
           >
-            <span>🔒</span>
+            <i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>
 
             Keamanan Suara Aktif
           </div>
@@ -80,7 +80,10 @@ const { voter, logout } = useVoterSession()
         <div
           class="w-8 h-8 rounded-full bg-[#582be8] flex items-center justify-center text-white ring-2 ring-purple-100 font-bold text-xs"
         >
-          {{ voter?.name ? voter.name.split(' ').map((n: string) => n[0]).slice(0, 2).join('').toUpperCase() : '👤' }}
+          <template v-if="voter?.name">
+            {{ voter.name.split(' ').map((n: string) => n[0]).slice(0, 2).join('').toUpperCase() }}
+          </template>
+          <i v-else class="fa-solid fa-user text-xs" aria-hidden="true"></i>
         </div>
 
         <button
@@ -88,11 +91,9 @@ const { voter, logout } = useVoterSession()
           @click="logout"
           class="inline-flex items-center justify-center p-2 rounded-lg text-red-600 hover:bg-red-100 hover:text-red-900 transition-all cursor-pointer"
           title="Keluar / Selesai"
+          aria-label="Keluar / Selesai"
         >
-          <!-- Ikon Logout bawaan Google Material (tanpa perlu install font) -->
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 -960 960 960" fill="currentColor">
-            <path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h280v80H200v560h280v80H200Zm440-160-55-58 102-102H360v-80h327L585-622l55-58 200 200-200 200Z"/>
-          </svg>
+          <i class="fa-solid fa-right-from-bracket text-[18px] w-5 h-5 inline-flex items-center justify-center" aria-hidden="true"></i>
         </button>
       </div>
     </div>

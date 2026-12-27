@@ -80,9 +80,7 @@ function copyToken() {
 
             <div
               class="inline-flex items-center gap-2 rounded-full bg-[#eff4ff] px-3 py-1 text-[11px] font-medium text-[#4000c6]">
-              <span class="material-symbols-outlined text-[14px]">
-                lock
-              </span>
+              <i class="fa-solid fa-lock text-[12px]" aria-hidden="true"></i>
               Keamanan Suara Aktif
             </div>
 
@@ -104,13 +102,14 @@ function copyToken() {
 
           <div
             class="flex h-8 w-8 items-center justify-center rounded-full bg-[#4000c6] text-white ring-2 ring-[#e6deff] text-xs font-bold">
-            {{ voter?.name ? voter.name.split(' ').map((n: string) => n[0]).slice(0, 2).join('').toUpperCase() : '👤' }}
+            <template v-if="voter?.name">
+              {{ voter.name.split(' ').map((n: string) => n[0]).slice(0, 2).join('').toUpperCase() }}
+            </template>
+            <i v-else class="fa-solid fa-user text-xs" aria-hidden="true"></i>
           </div>
 
-          <button @click="logout" type="button" title="Keluar / Selesai" class="rounded-lg p-2 text-red-600 hover:bg-red-50 cursor-pointer">
-            <span class="material-symbols-outlined text-[20px]">
-              logout
-            </span>
+          <button @click="logout" type="button" title="Keluar / Selesai" aria-label="Keluar / Selesai" class="inline-flex items-center justify-center rounded-lg p-2 text-red-600 hover:bg-red-50 cursor-pointer">
+            <i class="fa-solid fa-right-from-bracket text-[18px] w-5 h-5 inline-flex items-center justify-center" aria-hidden="true"></i>
           </button>
 
         </div>
@@ -133,9 +132,7 @@ function copyToken() {
 
             <div
               class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#4000c6] text-white shadow-md">
-              <span class="material-symbols-outlined text-[20px]">
-                verified
-              </span>
+              <i class="fa-solid fa-circle-check text-[18px]" aria-hidden="true"></i>
             </div>
 
             <div class="flex min-w-0 flex-col">
@@ -182,9 +179,7 @@ function copyToken() {
 
             <div
               class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-[#4000c6] shadow-sm">
-              <span class="material-symbols-outlined text-[16px]">
-                lock
-              </span>
+              <i class="fa-solid fa-lock text-[13px]" aria-hidden="true"></i>
               Terkunci & Sah
             </div>
 
@@ -199,9 +194,7 @@ function copyToken() {
           <div class="mb-4 flex items-center justify-between gap-2 border-b border-[#dce9ff]/40 pb-2">
 
             <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-[16px] text-[#4000c6]">
-                linear_scale
-              </span>
+              <i class="fa-solid fa-bars-progress text-[14px] text-[#4000c6]" aria-hidden="true"></i>
 
               <span class="text-[11px] font-semibold uppercase tracking-wider text-[#797488]">
                 Progres Alur Pemilihan
@@ -232,9 +225,7 @@ function copyToken() {
             <div class="flex items-center gap-3 rounded-lg bg-[#eff4ff] p-3">
 
               <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e9ddff] text-[#4000c6]">
-                <span class="material-symbols-outlined text-[18px]">
-                  check_circle
-                </span>
+                <i class="fa-solid fa-circle-check text-[16px]" aria-hidden="true"></i>
               </div>
 
               <div class="flex min-w-0 flex-col">
@@ -258,9 +249,7 @@ function copyToken() {
             <div class="flex items-center gap-3 rounded-lg bg-[#eff4ff] p-3">
 
               <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e9ddff] text-[#4000c6]">
-                <span class="material-symbols-outlined text-[18px]">
-                  check_circle
-                </span>
+                <i class="fa-solid fa-circle-check text-[16px]" aria-hidden="true"></i>
               </div>
 
               <div class="flex min-w-0 flex-col">
@@ -284,9 +273,7 @@ function copyToken() {
             <div class="flex items-center gap-3 rounded-lg bg-[#eff4ff] p-3">
 
               <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e9ddff] text-[#4000c6]">
-                <span class="material-symbols-outlined text-[18px]">
-                  check_circle
-                </span>
+                <i class="fa-solid fa-circle-check text-[16px]" aria-hidden="true"></i>
               </div>
 
               <div class="flex min-w-0 flex-col">
@@ -311,9 +298,7 @@ function copyToken() {
               class="flex items-center gap-3 rounded-lg bg-[#582be8] p-3 text-white shadow-[0_2px_8px_-2px_rgba(88,43,232,0.3)]">
 
               <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#4000c6]">
-                <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">
-                  verified
-                </span>
+                <i class="fa-solid fa-circle-check text-[16px]" aria-hidden="true"></i>
               </div>
 
               <div class="flex min-w-0 flex-col">
@@ -364,9 +349,7 @@ function copyToken() {
 
                     <div
                       class="relative flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-2xl bg-[#e6deff] text-[#4000c6] shadow-inner">
-                      <span class="material-symbols-outlined text-[32px] sm:text-[36px]" style="font-variation-settings: 'FILL' 1;">
-                        check_circle
-                      </span>
+                      <i class="fa-solid fa-circle-check text-[30px] sm:text-[34px]" aria-hidden="true"></i>
 
                       <span class="absolute -right-1 -top-1 flex h-3.5 w-3.5">
                         <span
@@ -391,9 +374,7 @@ function copyToken() {
 
 
                   <div class="flex items-center gap-2 self-start rounded-xl bg-[#eff4ff] px-4 py-2.5 sm:self-auto shrink-0">
-                    <span class="material-symbols-outlined text-[18px] text-[#6b38d4]">
-                      verified_user
-                    </span>
+                    <i class="fa-solid fa-shield-halved text-[16px] text-[#6b38d4]" aria-hidden="true"></i>
 
                     <span class="font-mono text-xs sm:text-sm font-semibold">
                       PEMIRA 2026/CERT-892
@@ -454,9 +435,7 @@ function copyToken() {
 
                         <span
                           class="inline-flex items-center gap-1 rounded-full bg-[#e9ddff] px-2.5 py-0.5 text-[11px] font-medium text-[#23005c]">
-                          <span class="material-symbols-outlined text-[13px]">
-                            domain_verification
-                          </span>
+                          <i class="fa-solid fa-circle-check text-[11px]" aria-hidden="true"></i>
                           Data Pemilih Terverifikasi
                         </span>
 
@@ -481,9 +460,7 @@ function copyToken() {
                       </span>
 
                       <span class="flex items-center gap-1 text-xs font-medium text-[#4000c6]">
-                        <span class="material-symbols-outlined text-[15px]">
-                          shield
-                        </span>
+                        <i class="fa-solid fa-shield-halved text-[13px]" aria-hidden="true"></i>
                         HMAC-SHA256 Tersegel
                       </span>
 
@@ -499,9 +476,11 @@ function copyToken() {
                       <button type="button"
                         @click="copyToken"
                         class="inline-flex shrink-0 items-center justify-center gap-1.5 self-end sm:self-center rounded-lg bg-[#e6deff] px-4 py-2 text-xs sm:text-sm font-semibold text-[#1b0062] cursor-pointer hover:bg-[#d8ccff] transition print:hidden">
-                        <span class="material-symbols-outlined text-[16px]">
-                          {{ isCopied ? 'done' : 'content_copy' }}
-                        </span>
+                        <i
+                          :class="isCopied ? 'fa-solid fa-check' : 'fa-regular fa-copy'"
+                          class="text-[14px]"
+                          aria-hidden="true"
+                        ></i>
 
                         {{ isCopied ? 'Tersalin!' : 'Salin' }}
                       </button>
@@ -515,9 +494,7 @@ function copyToken() {
                   <div class="mt-5 grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2 print:mt-3 print:gap-3">
 
                     <div class="flex items-center gap-2.5 rounded-xl bg-white p-3.5">
-                      <span class="material-symbols-outlined text-[20px] text-[#6b38d4]">
-                        dns
-                      </span>
+                      <i class="fa-solid fa-server text-[18px] text-[#6b38d4]" aria-hidden="true"></i>
 
                       <div class="flex min-w-0 flex-col">
 
@@ -534,9 +511,7 @@ function copyToken() {
 
 
                     <div class="flex items-center gap-2.5 rounded-xl bg-white p-3.5">
-                      <span class="material-symbols-outlined text-[20px] text-[#6b38d4]">
-                        hub
-                      </span>
+                      <i class="fa-solid fa-network-wired text-[18px] text-[#6b38d4]" aria-hidden="true"></i>
 
                       <div class="flex min-w-0 flex-col">
 
@@ -608,9 +583,7 @@ function copyToken() {
 
                   <button type="button" onclick="window.print()"
                     class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#582be8] px-4 sm:px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-[#4000c6] cursor-pointer">
-                    <span class="material-symbols-outlined text-[18px]">
-                      download
-                    </span>
+                    <i class="fa-solid fa-download text-[16px]" aria-hidden="true"></i>
 
                     Unduh Bukti Suara (PDF Receipt)
                   </button>
@@ -618,9 +591,7 @@ function copyToken() {
 
                   <NuxtLink to="/voter/logout"
                     class="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 hover:bg-slate-200 px-4 sm:px-5 py-2.5 text-sm font-semibold text-slate-700 transition">
-                    <span class="material-symbols-outlined text-[18px] text-slate-600">
-                      logout
-                    </span>
+                    <i class="fa-solid fa-right-from-bracket text-[16px] text-slate-600" aria-hidden="true"></i>
                     Selesai &amp; Keluar
                   </NuxtLink>
 
@@ -637,9 +608,7 @@ function copyToken() {
               <div class="mb-6 flex items-center gap-3">
 
                 <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e9ddff] text-[#4000c6]">
-                  <span class="material-symbols-outlined text-[20px]">
-                    security
-                  </span>
+                  <i class="fa-solid fa-shield-halved text-[16px]" aria-hidden="true"></i>
                 </div>
 
                 <div>
@@ -680,9 +649,7 @@ function copyToken() {
                 <div class="flex flex-col gap-2 rounded-xl bg-[#eff4ff] p-4">
 
                   <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#4000c6] shadow-sm">
-                    <span class="material-symbols-outlined text-[18px]">
-                      block
-                    </span>
+                    <i class="fa-solid fa-ban text-[16px]" aria-hidden="true"></i>
                   </div>
 
                   <span class="text-sm font-semibold">
@@ -700,9 +667,7 @@ function copyToken() {
                 <div class="flex flex-col gap-2 rounded-xl bg-[#eff4ff] p-4">
 
                   <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#4000c6] shadow-sm">
-                    <span class="material-symbols-outlined text-[18px]">
-                      lock_clock
-                    </span>
+                    <i class="fa-solid fa-clock text-[16px]" aria-hidden="true"></i>
                   </div>
 
                   <span class="text-sm font-semibold">
@@ -721,9 +686,7 @@ function copyToken() {
                 <div class="flex flex-col gap-2 rounded-xl bg-[#eff4ff] p-4">
 
                   <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#4000c6] shadow-sm">
-                    <span class="material-symbols-outlined text-[18px]">
-                      policy
-                    </span>
+                    <i class="fa-solid fa-file-shield text-[16px]" aria-hidden="true"></i>
                   </div>
 
                   <span class="text-sm font-semibold">
@@ -753,9 +716,7 @@ function copyToken() {
 
               <div class="mb-3 flex items-center gap-2 text-red-600">
 
-                <span class="material-symbols-outlined text-[20px]">
-                  warning
-                </span>
+                <i class="fa-solid fa-triangle-exclamation text-[18px]" aria-hidden="true"></i>
 
                 <h2 class="text-base font-bold text-[#0b1c30]">
                   Peringatan Keamanan Perangkat
@@ -773,9 +734,7 @@ function copyToken() {
 
               <NuxtLink to="/voter/logout"
                 class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700">
-                <span class="material-symbols-outlined text-[18px]">
-                  logout
-                </span>
+                <i class="fa-solid fa-right-from-bracket text-[16px]" aria-hidden="true"></i>
 
                 Keluar dari Sesi (Logout Aman)
               </NuxtLink>
@@ -795,9 +754,7 @@ function copyToken() {
 
               <div class="flex items-center gap-2">
 
-                <span class="material-symbols-outlined text-[20px] text-[#4000c6]">
-                  event_upcoming
-                </span>
+                <i class="fa-solid fa-calendar-days text-[18px] text-[#4000c6]" aria-hidden="true"></i>
 
                 <h3 class="text-base font-bold">
                   Jadwal Sidang Pleno Panitia PEMIRA
@@ -863,9 +820,7 @@ function copyToken() {
 
               <h3 class="mb-3 flex items-center gap-2 text-base font-bold">
 
-                <span class="material-symbols-outlined text-[20px] text-[#6b38d4]">
-                  support_agent
-                </span>
+                <i class="fa-solid fa-headset text-[18px] text-[#6b38d4]" aria-hidden="true"></i>
 
                 Pusat Bantuan & Pengaduan
 
@@ -882,9 +837,7 @@ function copyToken() {
               <div class="flex flex-col gap-2 text-xs">
 
                 <div class="flex items-center gap-2">
-                  <span class="material-symbols-outlined text-[18px] text-[#4000c6]">
-                    call
-                  </span>
+                  <i class="fa-solid fa-phone text-[15px] text-[#4000c6]" aria-hidden="true"></i>
 
                   <span class="font-mono">
                     Helpdesk Panitia PEMIRA: +62 812-9988-7766
@@ -893,9 +846,7 @@ function copyToken() {
 
 
                 <div class="flex items-center gap-2">
-                  <span class="material-symbols-outlined text-[18px] text-[#4000c6]">
-                    mail
-                  </span>
+                  <i class="fa-solid fa-envelope text-[15px] text-[#4000c6]" aria-hidden="true"></i>
 
                   <span>
                     panwaslu.pemira@kampus.ac.id
@@ -904,9 +855,7 @@ function copyToken() {
 
 
                 <div class="flex items-center gap-2">
-                  <span class="material-symbols-outlined text-[18px] text-[#4000c6]">
-                    location_on
-                  </span>
+                  <i class="fa-solid fa-location-dot text-[15px] text-[#4000c6]" aria-hidden="true"></i>
 
                   <span>
                     Sekretariat BEM Gedung Graha Mahasiswa Lt. 1
@@ -934,9 +883,7 @@ function copyToken() {
         <div class="flex items-center gap-4">
 
           <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#582be8] text-white">
-            <span class="material-symbols-outlined text-[18px]">
-              verified_user
-            </span>
+            <i class="fa-solid fa-shield-halved text-[16px]" aria-hidden="true"></i>
           </div>
 
           <div class="flex flex-col">

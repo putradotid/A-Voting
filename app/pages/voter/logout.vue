@@ -29,9 +29,7 @@
         <div
           class="flex items-center gap-2 rounded-full bg-[#eff4ff] px-3 py-1"
         >
-          <span class="material-symbols-outlined text-[16px] text-[#4000c6]">
-            verified
-          </span>
+          <i class="fa-solid fa-circle-check text-sm text-[#4000c6]" aria-hidden="true"></i>
 
           <span
             class="font-mono text-[11px] font-medium uppercase tracking-wider"
@@ -85,12 +83,7 @@
                 <div
                   class="flex h-14 w-14 items-center justify-center rounded-xl bg-[#582be8] text-white"
                 >
-                  <span
-                    class="material-symbols-outlined text-[36px]"
-                    style="font-variation-settings: 'FILL' 1;"
-                  >
-                    verified_user
-                  </span>
+                  <i class="fa-solid fa-shield-halved text-3xl" aria-hidden="true"></i>
                 </div>
 
               </div>
@@ -114,12 +107,10 @@
 
             <!-- ELECTION LABEL -->
             <div
-              class="mb-3 inline-flex items-center gap-1 rounded-full bg-[#eff4ff] px-3 py-1 text-[#4000c6]"
+              class="mb-3 inline-flex items-center gap-1.5 rounded-full bg-[#eff4ff] px-3 py-1 text-[#4000c6]"
             >
 
-              <span class="material-symbols-outlined text-[15px]">
-                lock_reset
-              </span>
+              <i class="fa-solid fa-key text-xs" aria-hidden="true"></i>
 
               <span
                 class="font-mono text-[11px] font-semibold uppercase tracking-wider"
@@ -204,9 +195,7 @@
               <div
                 class="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-[#eff4ff] text-[#4000c6]"
               >
-                <span class="material-symbols-outlined text-[22px]">
-                  vpn_key_off
-                </span>
+                <i class="fa-solid fa-key text-lg" aria-hidden="true"></i>
               </div>
 
               <h2 class="mb-1 text-base font-semibold">
@@ -224,12 +213,10 @@
 
 
             <div
-              class="mt-4 flex items-center gap-1 pt-1 text-[#4000c6]"
+              class="mt-4 flex items-center gap-1.5 pt-1 text-[#4000c6]"
             >
 
-              <span class="material-symbols-outlined text-[16px]">
-                check_circle
-              </span>
+              <i class="fa-solid fa-circle-check text-sm" aria-hidden="true"></i>
 
               <span
                 class="font-mono text-[11px] font-medium uppercase tracking-wide"
@@ -252,9 +239,7 @@
               <div
                 class="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-[#eff4ff] text-[#4000c6]"
               >
-                <span class="material-symbols-outlined text-[22px]">
-                  how_to_reg
-                </span>
+                <i class="fa-solid fa-user-check text-lg" aria-hidden="true"></i>
               </div>
 
               <h2 class="mb-1 text-base font-semibold">
@@ -272,12 +257,10 @@
 
 
             <div
-              class="mt-4 flex items-center gap-1 pt-1 text-[#4000c6]"
+              class="mt-4 flex items-center gap-1.5 pt-1 text-[#4000c6]"
             >
 
-              <span class="material-symbols-outlined text-[16px]">
-                verified
-              </span>
+              <i class="fa-solid fa-circle-check text-sm" aria-hidden="true"></i>
 
               <span
                 class="font-mono text-[11px] font-medium uppercase tracking-wide"
@@ -300,9 +283,7 @@
               <div
                 class="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-[#eff4ff] text-[#4000c6]"
               >
-                <span class="material-symbols-outlined text-[22px]">
-                  devices
-                </span>
+                <i class="fa-solid fa-laptop text-lg" aria-hidden="true"></i>
               </div>
 
               <h2 class="mb-1 text-base font-semibold">
@@ -320,12 +301,10 @@
 
 
             <div
-              class="mt-4 flex items-center gap-1 pt-1 text-[#4000c6]"
+              class="mt-4 flex items-center gap-1.5 pt-1 text-[#4000c6]"
             >
 
-              <span class="material-symbols-outlined text-[16px]">
-                shield
-              </span>
+              <i class="fa-solid fa-shield-halved text-sm" aria-hidden="true"></i>
 
               <span
                 class="font-mono text-[11px] font-medium uppercase tracking-wide"
@@ -350,9 +329,7 @@
             <div
               class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#d3e4fe] text-[#4000c6]"
             >
-              <span class="material-symbols-outlined text-[24px]">
-                mark_email_read
-              </span>
+              <i class="fa-solid fa-envelope-circle-check text-xl" aria-hidden="true"></i>
             </div>
 
 
@@ -396,9 +373,7 @@
                 class="flex items-center gap-2 text-sm font-medium text-red-600"
               >
 
-                <span class="material-symbols-outlined text-[16px]">
-                  warning
-                </span>
+                <i class="fa-solid fa-triangle-exclamation text-sm shrink-0" aria-hidden="true"></i>
 
                 <span>
                   Penting: Jangan pernah membagikan token hash audit
@@ -421,11 +396,9 @@
 
           <a
             href="/"
-            class="flex w-full items-center justify-center gap-1 rounded-lg bg-[#582be8] px-6 py-3 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-[#4000c6] sm:w-auto"
+            class="flex w-full items-center justify-center gap-2 rounded-lg bg-[#582be8] px-6 py-3 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-[#4000c6] sm:w-auto"
           >
-            <span class="material-symbols-outlined text-[20px]">
-              home
-            </span>
+            <i class="fa-solid fa-house text-base" aria-hidden="true"></i>
 
             <span>
               Kembali ke Beranda A-Vote
@@ -440,18 +413,14 @@
 
           <a
             href="#"
-            class="group inline-flex items-center gap-1 text-sm font-medium text-[#4000c6] transition-colors hover:text-[#4600d7]"
+            class="group inline-flex items-center gap-1.5 text-sm font-medium text-[#4000c6] transition-colors hover:text-[#4600d7]"
           >
 
             <span>
               Masuk Kembali ke Portal Mahasiswa
             </span>
 
-            <span
-              class="material-symbols-outlined text-[16px] transition-transform group-hover:translate-x-0.5"
-            >
-              open_in_new
-            </span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-xs transition-transform group-hover:translate-x-0.5" aria-hidden="true"></i>
 
           </a>
 
@@ -493,14 +462,10 @@
                 href="https://wa.me/6281299887766"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex items-center gap-1 rounded-lg bg-[#eff4ff] px-4 py-2 font-mono text-[11px] font-semibold transition hover:bg-[#e5eeff]"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-[#eff4ff] px-4 py-2 font-mono text-[11px] font-semibold transition hover:bg-[#e5eeff]"
               >
 
-                <span
-                  class="material-symbols-outlined text-[18px] text-emerald-600"
-                >
-                  chat
-                </span>
+                <i class="fa-solid fa-comment-dots text-sm text-emerald-600" aria-hidden="true"></i>
 
                 WA: +62 812-9988-7766
 
@@ -509,14 +474,10 @@
 
               <button
                 type="button"
-                class="inline-flex items-center gap-1 rounded-lg bg-[#eff4ff] px-4 py-2 font-mono text-[11px] font-semibold transition hover:bg-[#e5eeff]"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-[#eff4ff] px-4 py-2 font-mono text-[11px] font-semibold transition hover:bg-[#e5eeff]"
               >
 
-                <span
-                  class="material-symbols-outlined text-[18px] text-[#4000c6]"
-                >
-                  mail
-                </span>
+                <i class="fa-solid fa-envelope text-sm text-[#4000c6]" aria-hidden="true"></i>
 
                 panwaslu@kampus.ac.id
 
@@ -546,11 +507,9 @@
           class="flex flex-wrap items-center justify-center gap-4 md:justify-start"
         >
 
-          <div class="flex items-center gap-1 text-[#484456]">
+          <div class="flex items-center gap-1.5 text-[#484456]">
 
-            <span class="material-symbols-outlined text-[16px] text-[#4000c6]">
-              lock
-            </span>
+            <i class="fa-solid fa-lock text-sm text-[#4000c6]" aria-hidden="true"></i>
 
             <span class="font-mono text-[11px]">
               Zero-Knowledge State Purged
@@ -559,11 +518,9 @@
           </div>
 
 
-          <div class="flex items-center gap-1 text-[#484456]">
+          <div class="flex items-center gap-1.5 text-[#484456]">
 
-            <span class="material-symbols-outlined text-[16px] text-[#4000c6]">
-              verified_user
-            </span>
+            <i class="fa-solid fa-shield-halved text-sm text-[#4000c6]" aria-hidden="true"></i>
 
             <span class="font-mono text-[11px]">
               TLS 1.3 End-to-End Cryptographic Clearance

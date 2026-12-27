@@ -2,127 +2,195 @@
 definePageMeta({
   layout: false
 })
+
+useHead({
+  htmlAttrs: {
+    class: 'scroll-smooth'
+  }
+})
+
+interface VotingFlowStep {
+  step: string
+  iconClass: string
+  title: string
+  description: string
+  footerLabel: string
+}
+
+const votingSteps: VotingFlowStep[] = [
+  {
+    step: 'LANGKAH 01',
+    iconClass: 'fa-solid fa-id-card',
+    title: 'Login Pemilih',
+    description: 'Masuk menggunakan NIM dan tanggal lahir yang terdaftar pada Daftar Pemilih Tetap (DPT) aktif.',
+    footerLabel: 'Terdaftar di DPT'
+  },
+  {
+    step: 'LANGKAH 02',
+    iconClass: 'fa-solid fa-camera',
+    title: 'Syarat & Liveness Check',
+    description: 'Setujui pernyataan integritas lalu lakukan deteksi wajah dan kedipan mata langsung di kamera peramban.',
+    footerLabel: 'Tanpa Simpan Foto'
+  },
+  {
+    step: 'LANGKAH 03',
+    iconClass: 'fa-solid fa-check-to-slot',
+    title: 'Bilik Suara Digital',
+    description: 'Tinjau profil serta visi-misi pasangan calon, pilih satu kandidat, lalu konfirmasi penguncian suara.',
+    footerLabel: '1 Pemilih, 1 Suara'
+  },
+  {
+    step: 'LANGKAH 04',
+    iconClass: 'fa-solid fa-qrcode',
+    title: 'Bukti Suara QR Code',
+    description: 'Pilihan dicatat anonim terpisah dari identitas pemilih dan menghasilkan resi QR Code (HMAC-SHA256).',
+    footerLabel: 'Dapat Diunduh PDF'
+  }
+]
 </script>
 
 <template>
-  <main class="relative overflow-hidden bg-white font-sans text-slate-900 antialiased selection:bg-purple-100 selection:text-[#582be8] min-h-screen">
-    <div class="absolute -top-36 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-gradient-to-tr from-purple-200/40 via-violet-100/30 to-indigo-100/20 blur-3xl pointer-events-none -z-10 rounded-full"></div>
-    
-    <section class="pt-16 pb-6 px-4 sm:px-6 text-center max-w-5xl mx-auto">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f4f0ff] border border-purple-200/80 text-[#582be8] text-xs font-semibold tracking-wide mb-6 shadow-sm">
-        <img
-          src="/A-voting%20logo.png"
-          alt="A-Vote Logo"
-          class="w-4 h-4 object-contain shrink-0"
-        />
-        <span>A-Voting System</span>
-        <span class="w-1.5 h-1.5 rounded-full bg-[#582be8] animate-pulse"></span>
+  <main class="relative min-h-screen overflow-x-clip bg-white font-sans text-slate-900 antialiased selection:bg-purple-100 selection:text-[#582be8]">
+    <!-- Top Bar Ringkas -->
+    <header class="sticky top-0 z-40 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+      <div class="h-full max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img
+            src="/A-voting%20logo.png"
+            alt="Logo A-Vote"
+            class="w-8 h-8 object-contain shrink-0"
+          />
+          <span class="text-lg font-bold tracking-tight text-[#582be8] shrink-0">
+            A-Vote
+          </span>
+          <span class="hidden sm:inline-block text-xs font-medium text-slate-500 border-l border-slate-200 pl-2.5 truncate">
+            PEMIRA BEM Universitas Amikom Purwokerto
+          </span>
+        </div>
+
+        <a
+          href="#alur"
+          class="text-sm font-medium text-slate-600 hover:text-[#582be8] transition-colors shrink-0"
+        >
+          Alur Pemilihan
+        </a>
       </div>
-      
-      <h1 class="text-4xl sm:text-[54px] font-extrabold text-slate-950 tracking-tight leading-[1.14] mb-4">
-        Suara Anda, Masa Depan Kita.<br class="hidden sm:inline"> Pemilihan Digital Aman &amp; Transparan.
-      </h1>
-      
-      <p class="text-base sm:text-[17px] text-slate-600 max-w-2xl mx-auto font-normal leading-relaxed mb-8">
-        Solusi e-voting modern berbasis enkripsi end-to-end untuk pemilihan organisasi, kampus, komunitas, hingga pemilihan umum dengan audit real-time.
-      </p>
-      
-      <div class="flex flex-wrap items-center justify-center gap-3.5">
-        <NuxtLink to="/voter/login" class="inline-flex items-center gap-2 px-7 py-3.5 bg-[#582be8] hover:bg-[#471ecc] text-white font-semibold text-sm rounded-lg shadow-lg shadow-purple-600/25 transition-all duration-150 transform hover:-translate-y-0.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-          </svg>
-          Student Login
-        </NuxtLink>
-        
-        <NuxtLink to="/admin/login" class="inline-flex items-center gap-2 px-7 py-3.5 bg-white hover:bg-purple-50/50 text-[#582be8] font-semibold text-sm border border-purple-200 hover:border-purple-300 rounded-lg transition-all duration-150 shadow-sm">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
-          </svg>
-          Admin Login
-        </NuxtLink>
+    </header>
+
+    <!-- Section 1: Hero (Utuh 1 Layar Laptop) -->
+    <section class="relative md:min-h-[calc(100svh-4rem)] md:max-h-[760px] flex flex-col items-center justify-center px-4 sm:px-6 py-10 md:py-8 text-center">
+      <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[min(92vw,720px)] h-[320px] bg-gradient-to-tr from-purple-200/40 via-violet-100/30 to-indigo-100/20 blur-3xl -z-10 rounded-full"></div>
+
+      <div class="max-w-5xl w-full mx-auto flex flex-col items-center">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-violet-50 border border-purple-200/80 text-[#582be8] text-xs font-semibold tracking-wide mb-5 shadow-xs">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#582be8] animate-pulse shrink-0"></span>
+          <span>A-Vote &bull; PEMIRA BEM</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-4xl lg:text-[46px] font-extrabold text-slate-950 tracking-tight leading-[1.16] mb-4 max-w-4xl mx-auto">
+          <span class="block">Suara Anda, Masa Depan Kita.</span>
+          <span class="block text-[#582be8]">Pemilihan Digital Aman &amp; Transparan.</span>
+        </h1>
+
+        <p class="text-sm sm:text-base lg:text-[17px] text-slate-600 max-w-2xl mx-auto font-normal leading-relaxed mb-7">
+          Platform e-voting berbasis web untuk PEMIRA BEM Universitas Amikom Purwokerto dengan verifikasi kehadiran wajah (Liveness Detection), surat suara anonim terpisah, dan bukti resi QR Code.
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3.5 w-full max-w-xs sm:max-w-none mb-7">
+          <NuxtLink
+            to="/voter/login"
+            class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 bg-[#582be8] hover:bg-[#471ecc] text-white font-semibold text-sm rounded-xl shadow-lg shadow-purple-600/20 transition-all duration-150 hover:-translate-y-0.5"
+          >
+            <i class="fa-solid fa-user" aria-hidden="true"></i>
+            <span>Masuk sebagai Pemilih</span>
+          </NuxtLink>
+
+          <NuxtLink
+            to="/admin/login"
+            class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 bg-white hover:bg-purple-50/70 text-[#582be8] font-semibold text-sm border border-purple-200 hover:border-purple-300 rounded-xl transition-all duration-150 shadow-xs"
+          >
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+            <span>Masuk Admin / Panitia</span>
+          </NuxtLink>
+        </div>
+
+        <a
+          href="#alur"
+          class="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-500 hover:text-[#582be8] transition-colors"
+        >
+          <span>Lihat Alur Pemungutan Suara</span>
+          <i class="fa-solid fa-arrow-down text-xs" aria-hidden="true"></i>
+        </a>
       </div>
     </section>
-    <section class="mt-4 max-w-[1240px] mx-auto px-4 pb-20">
-      <div class="bg-white rounded-2xl border border-purple-100/80 shadow-lg shadow-purple-600/5 p-6 sm:p-12 relative overflow-hidden">
-        <div class="max-w-5xl mx-auto">
-          <div class="text-center mb-10">
-            <span class="text-xs font-semibold text-[#582be8] bg-[#f4f0ff] border border-purple-200/80 px-3.5 py-1 rounded-full uppercase tracking-wider">Alur Pemungutan Suara</span>
-            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-3">4 Langkah Mudah Memberikan Suara</h2>
-            <p class="text-sm text-slate-500 mt-2 max-w-lg mx-auto">Praktis, aman, dan dapat diselesaikan dalam hitungan menit dari mana saja.</p>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
-            
-            <div class="bg-slate-50 border border-purple-100/80 rounded-xl p-5 hover:border-purple-200 transition-all duration-200 flex flex-col justify-between">
-              <div>
-                <div class="flex items-center justify-between mb-4">
-                  <span class="text-[11px] font-bold text-[#582be8] bg-purple-50 px-2.5 py-0.5 rounded-full uppercase tracking-wider">Langkah 01</span>
-                  <span class="text-xs font-semibold text-emerald-600 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Siap</span>
-                </div>
-                <div class="w-12 h-12 rounded-xl bg-white border border-purple-100 text-[#582be8] flex items-center justify-center text-2xl mb-3 shadow-xs">🪪</div>
-                <h3 class="text-base font-bold text-slate-800 mb-1.5">Masuk &amp; Verifikasi</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">Verifikasi identitas resmi dengan NIK atau kode akses unik pemilih.</p>
+
+    <!-- Section 2: Alur Pemungutan Suara -->
+    <section id="alur" class="scroll-mt-16 bg-slate-50/80 border-t border-slate-200/70 py-14 sm:py-20">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
+          <span class="inline-block text-xs font-semibold text-[#582be8] bg-violet-50 border border-purple-200/80 px-3.5 py-1 rounded-full uppercase tracking-wider mb-3">
+            Alur Pemungutan Suara
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+            4 Langkah Mudah Memberikan Suara
+          </h2>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+            Tahapan pemungutan suara dirancang terstruktur, mudah diikuti mahasiswa, dan terlindungi di setiap langkah.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <article
+            v-for="item in votingSteps"
+            :key="item.step"
+            class="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between shadow-xs hover:border-purple-200 transition-colors"
+          >
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-4">
+                <span class="text-[11px] font-bold text-[#582be8] bg-violet-50 px-2.5 py-1 rounded-full uppercase tracking-wider">
+                  {{ item.step }}
+                </span>
               </div>
-              <div class="mt-4 pt-3 border-t border-purple-100/80 flex items-center gap-1.5 text-[11px] font-medium text-purple-700 bg-purple-50/50 px-2.5 py-1.5 rounded-lg">
-                <span>🛡️</span> Terotentikasi &amp; Sah
+
+              <div class="w-10 h-10 rounded-xl bg-violet-50 text-[#582be8] flex items-center justify-center text-lg mb-4">
+                <i :class="item.iconClass" aria-hidden="true"></i>
               </div>
+
+              <h3 class="text-base font-bold text-slate-900 mb-2">
+                {{ item.title }}
+              </h3>
+
+              <p class="text-sm text-slate-600 leading-relaxed">
+                {{ item.description }}
+              </p>
             </div>
-            
-            <div class="bg-[#faf9ff] border-2 border-[#582be8] rounded-xl p-5 shadow-sm transition-all duration-200 flex flex-col justify-between relative">
-              <div class="absolute -top-2.5 right-4 bg-[#582be8] text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Tahap Ini</div>
-              <div>
-                <div class="flex items-center justify-between mb-4">
-                  <span class="text-[11px] font-bold text-purple-700 bg-purple-100 px-2.5 py-0.5 rounded-full uppercase tracking-wider">Langkah 02</span>
-                </div>
-                <div class="w-12 h-12 rounded-xl bg-[#582be8] text-white flex items-center justify-center text-2xl mb-3 shadow-xs">🗳️</div>
-                <h3 class="text-base font-bold text-slate-800 mb-1.5">Pilih Kandidat</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">Tentukan pilihan calon secara langsung dan mudah.</p>
-              </div>
-              <div class="mt-4 pt-3 border-t border-purple-100/80 flex items-center gap-1.5 text-[11px] font-semibold text-[#582be8]">
-                <span>✓ Bilik Suara Terjaga</span>
-              </div>
+
+            <div class="mt-5 pt-3.5 border-t border-slate-100 text-xs font-semibold text-slate-500">
+              {{ item.footerLabel }}
             </div>
-            
-            <div class="bg-slate-50 border border-purple-100/80 rounded-xl p-5 hover:border-purple-200 transition-all duration-200 flex flex-col justify-between">
-              <div>
-                <div class="flex items-center justify-between mb-4">
-                  <span class="text-[11px] font-bold text-[#582be8] bg-purple-50 px-2.5 py-0.5 rounded-full uppercase tracking-wider">Langkah 03</span>
-                  <span class="text-xs text-slate-400">Rahasia</span>
-                </div>
-                <div class="w-12 h-12 rounded-xl bg-white border border-purple-100 text-[#582be8] flex items-center justify-center text-2xl mb-3 shadow-xs">🔒</div>
-                <h3 class="text-base font-bold text-slate-800 mb-1.5">Kirim &amp; Enkripsi</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">Suara otomatis dienkripsi dan dijamin kerahasiaannya tanpa jejak profil.</p>
-              </div>
-              <div class="mt-4 pt-3 border-t border-purple-100/80 flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1.5 rounded-lg">
-                <span>✓</span> Jaminan Kerahasiaan 100%
-              </div>
-            </div>
-            
-            <div class="bg-slate-50 border border-purple-100/80 rounded-xl p-5 hover:border-purple-200 transition-all duration-200 flex flex-col justify-between">
-              <div>
-                <div class="flex items-center justify-between mb-4">
-                  <span class="text-[11px] font-bold text-[#582be8] bg-purple-50 px-2.5 py-0.5 rounded-full uppercase tracking-wider">Langkah 04</span>
-                  <span class="text-xs text-purple-600 font-medium">Selesai</span>
-                </div>
-                <div class="w-12 h-12 rounded-xl bg-white border border-purple-100 text-[#582be8] flex items-center justify-center text-2xl mb-3 shadow-xs">🧾</div>
-                <h3 class="text-base font-bold text-slate-800 mb-1.5">Terima Bukti Suara</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">Dapatkan tanda terima digital sah sebagai bukti pemilihan.</p>
-              </div>
-              <div class="mt-4 pt-3 border-t border-purple-100/80 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[#582be8] bg-purple-50 border border-purple-200/80 rounded-lg py-1.5">
-                <span>📜</span> Unduh Bukti Suara
-              </div>
-            </div>
-            
-          </div>
-          <div class="flex justify-center">
-            <div class="bg-white border border-purple-200 rounded-full py-2 px-5 shadow-sm text-xs text-slate-700 flex items-center space-x-2 whitespace-nowrap">
-              <span class="text-purple-600 font-semibold text-xs">✨ Proses Cepat, Rahasia, dan Sah</span>
-              <span class="text-slate-400">•</span>
-              <span class="font-medium text-slate-600">100% Bebas Kendala</span>
-            </div>
-          </div>
+          </article>
+        </div>
+
+        <div class="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-600">
+          <span class="inline-flex items-center gap-2">
+            <i class="fa-solid fa-lock text-[#582be8]" aria-hidden="true"></i>
+            <span>Transaksi atomik anti-suara ganda</span>
+          </span>
+          <span class="inline-flex items-center gap-2">
+            <i class="fa-solid fa-shield-halved text-[#582be8]" aria-hidden="true"></i>
+            <span>Transmisi HTTPS</span>
+          </span>
+          <span class="inline-flex items-center gap-2">
+            <i class="fa-solid fa-qrcode text-[#582be8]" aria-hidden="true"></i>
+            <span>Verifikasi resi tanpa membuka pilihan</span>
+          </span>
         </div>
       </div>
     </section>
-    </main>
+
+    <!-- Footer Ringkas -->
+    <footer class="py-6 border-t border-slate-200/80 bg-white text-center text-sm text-slate-500 px-4">
+      A-Vote &bull; PEMIRA BEM Universitas Amikom Purwokerto
+    </footer>
+  </main>
 </template>

@@ -20,14 +20,10 @@ const currentDateFormatted = computed(() => {
       <!-- Shield & Lock Badge Icon -->
       <div class="relative inline-flex items-center justify-center mb-6">
         <div class="w-24 h-24 rounded-3xl bg-purple-50 border border-purple-100 flex items-center justify-center shadow-lg shadow-purple-500/10">
-          <span class="material-symbols-outlined text-[48px] text-[#582be8]">
-            lock
-          </span>
+          <i class="fa-solid fa-lock text-[40px] text-[#582be8]" aria-hidden="true"></i>
         </div>
         <div class="absolute -bottom-2 -right-2 w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-md">
-          <span class="material-symbols-outlined text-[20px]">
-            visibility_off
-          </span>
+          <i class="fa-solid fa-eye-slash text-base" aria-hidden="true"></i>
         </div>
       </div>
 
@@ -46,7 +42,7 @@ const currentDateFormatted = computed(() => {
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-8 text-left">
         <div class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm">
           <div class="w-8 h-8 rounded-xl bg-purple-50 text-[#582be8] flex items-center justify-center mb-2.5">
-            <span class="material-symbols-outlined text-[18px]">how_to_vote</span>
+            <i class="fa-solid fa-check-to-slot text-base" aria-hidden="true"></i>
           </div>
           <h4 class="text-xs font-bold text-slate-900 mb-1">Status Bilik</h4>
           <p class="text-[11px] text-slate-500 leading-normal">
@@ -56,7 +52,7 @@ const currentDateFormatted = computed(() => {
 
         <div class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm">
           <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2.5">
-            <span class="material-symbols-outlined text-[18px]">verified_user</span>
+            <i class="fa-solid fa-shield-halved text-base" aria-hidden="true"></i>
           </div>
           <h4 class="text-xs font-bold text-slate-900 mb-1">Integritas Suara</h4>
           <p class="text-[11px] text-slate-500 leading-normal">
@@ -66,7 +62,7 @@ const currentDateFormatted = computed(() => {
 
         <div class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm">
           <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-2.5">
-            <span class="material-symbols-outlined text-[18px]">campaign</span>
+            <i class="fa-solid fa-bullhorn text-base" aria-hidden="true"></i>
           </div>
           <h4 class="text-xs font-bold text-slate-900 mb-1">Pengumuman Resmi</h4>
           <p class="text-[11px] text-slate-500 leading-normal">
@@ -77,7 +73,7 @@ const currentDateFormatted = computed(() => {
 
       <!-- Detail Notice Box -->
       <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 text-left leading-relaxed mb-8 flex items-start gap-3">
-        <span class="material-symbols-outlined text-[20px] text-slate-400 shrink-0 mt-0.5">info</span>
+        <i class="fa-solid fa-circle-info text-base text-slate-400 shrink-0 mt-0.5" aria-hidden="true"></i>
         <div>
           <p class="font-semibold text-slate-800 mb-0.5">Mengapa Live Count Tidak Terbuka untuk Umum?</p>
           <p class="text-[11px] text-slate-500">
@@ -92,7 +88,7 @@ const currentDateFormatted = computed(() => {
           to="/voter/voting"
           class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#582be8] hover:bg-[#471ec7] text-white text-xs font-bold shadow-md shadow-purple-600/20 transition cursor-pointer"
         >
-          <span class="material-symbols-outlined text-[18px]">how_to_vote</span>
+          <i class="fa-solid fa-check-to-slot text-sm" aria-hidden="true"></i>
           Masuk ke Bilik Suara
         </NuxtLink>
 
@@ -100,7 +96,7 @@ const currentDateFormatted = computed(() => {
           to="/voter/receipt"
           class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold shadow-sm transition cursor-pointer"
         >
-          <span class="material-symbols-outlined text-[18px]">receipt_long</span>
+          <i class="fa-solid fa-receipt text-sm" aria-hidden="true"></i>
           Cek Resi Suara Saya
         </NuxtLink>
 
@@ -108,7 +104,7 @@ const currentDateFormatted = computed(() => {
           to="/"
           class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-semibold text-slate-500 hover:text-slate-800 transition cursor-pointer"
         >
-          <span class="material-symbols-outlined text-[18px]">home</span>
+          <i class="fa-solid fa-house text-sm" aria-hidden="true"></i>
           Beranda Utama
         </NuxtLink>
       </div>

@@ -43,8 +43,8 @@ const handleFinish = () => {
 <template>
   <div class="w-full max-w-md mx-auto p-6 bg-white rounded-3xl shadow-xl border border-slate-100 flex flex-col items-center print:shadow-none print:border-none">
     <!-- Icon Status Sukses -->
-    <div class="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center text-3xl font-bold mb-3 shadow-inner">
-      ✓
+    <div class="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center text-2xl font-bold mb-3 shadow-inner">
+      <i class="fa-solid fa-check" aria-hidden="true"></i>
     </div>
 
     <!-- Header & Ucapan -->
@@ -77,9 +77,13 @@ const handleFinish = () => {
         <button
           type="button"
           @click="copyHash"
-          class="text-[10px] font-semibold text-purple-600 hover:text-purple-700 cursor-pointer"
+          class="inline-flex items-center gap-1 text-[10px] font-semibold text-purple-600 hover:text-purple-700 cursor-pointer"
         >
-          {{ isCopied ? 'Tersalin! ✓' : 'Salin' }}
+          <template v-if="isCopied">
+            <span>Tersalin!</span>
+            <i class="fa-solid fa-check" aria-hidden="true"></i>
+          </template>
+          <span v-else>Salin</span>
         </button>
       </div>
       <p class="font-mono text-[11px] text-slate-700 break-all select-all leading-snug">
@@ -94,7 +98,7 @@ const handleFinish = () => {
         @click="handleDownload"
         class="w-full py-2.5 px-4 bg-purple-600 hover:bg-purple-700 active:scale-[0.99] text-white text-xs font-semibold rounded-xl shadow-md shadow-purple-600/20 transition duration-150 flex items-center justify-center gap-2 cursor-pointer"
       >
-        <span>📥</span>
+        <i class="fa-solid fa-download" aria-hidden="true"></i>
         <span>Unduh Bukti (Cetak / Simpan PDF)</span>
       </button>
 

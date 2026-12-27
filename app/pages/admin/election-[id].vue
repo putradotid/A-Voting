@@ -2015,7 +2015,7 @@ async function confirmCloseElection() {
             class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition"
           >
             <span class="material-symbols-outlined text-[16px] text-slate-500">open_in_new</span>
-            Rekap Berkas KPU
+            Rekap Berkas Panitia
           </NuxtLink>
 
           <button
@@ -2046,7 +2046,7 @@ async function confirmCloseElection() {
             <span class="material-symbols-outlined text-[20px] text-emerald-600">how_to_vote</span>
           </div>
           <p class="text-2xl font-extrabold text-emerald-600 mt-2">{{ candidateStats.inBallot }}</p>
-          <p class="text-[11px] text-slate-400 mt-0.5">Lolos verifikasi KPU (100% Sah)</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Lolos verifikasi Panitia (Sah)</p>
         </div>
 
         <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -2064,7 +2064,7 @@ async function confirmCloseElection() {
             <span class="material-symbols-outlined text-[20px] text-slate-400">block</span>
           </div>
           <p class="text-2xl font-extrabold text-slate-500 mt-2">{{ candidateStats.rejected }}</p>
-          <p class="text-[11px] text-slate-400 mt-0.5">Tidak memenuhi syarat KPU</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Tidak memenuhi syarat Panitia</p>
         </div>
       </div>
 
@@ -2087,52 +2087,52 @@ async function confirmCloseElection() {
       </div>
 
       <!-- Candidate Cards Grid -->
-      <div v-else-if="currentElectionCandidates.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div v-else-if="currentElectionCandidates.length > 0" class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
         <div
           v-for="c in currentElectionCandidates"
           :key="c.id"
           class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between hover:border-purple-200 hover:shadow-md transition"
         >
-          <div class="p-5 sm:p-6 space-y-4">
-            <!-- Header: Number, Type & Badges -->
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex items-center gap-3">
+          <div class="p-4 sm:p-5 space-y-3.5">
+            <!-- Header: Number, Type, Name & Status Badges -->
+            <div class="space-y-2.5">
+              <div class="flex items-start gap-3">
                 <span
-                  class="w-12 h-12 rounded-2xl text-white text-xl font-extrabold flex items-center justify-center shadow-md shrink-0"
+                  class="w-11 h-11 rounded-2xl text-white text-lg font-extrabold flex items-center justify-center shadow-md shrink-0"
                   :style="{ backgroundColor: c.color || '#582be8' }"
                 >
                   {{ c.ballotNumber }}
                 </span>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="font-mono text-[10px] uppercase font-bold text-slate-400">Nomor Urut</span>
-                    <span class="text-[10px] font-semibold px-2 py-0.2 rounded bg-slate-100 text-slate-600">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                    <span class="font-mono text-[10px] uppercase font-bold text-slate-400 shrink-0">Nomor Urut</span>
+                    <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-slate-100 text-slate-600 whitespace-nowrap shrink-0">
                       {{ c.type === 'pair' ? 'Pasangan Calon' : 'Kandidat Tunggal' }}
                     </span>
                   </div>
-                  <h4 class="text-base font-bold text-slate-900 truncate mt-0.5">{{ c.name }}</h4>
+                  <h4 class="text-base font-bold text-slate-900 mt-1 break-words leading-snug">{{ c.name }}</h4>
                 </div>
               </div>
 
-              <!-- Status Badge -->
-              <div class="flex flex-col items-end gap-1 shrink-0">
+              <!-- Status Badges -->
+              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
                 <span
                   :class="[
-                    'text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap',
+                    'px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap shrink-0',
                     c.status === 'Terverifikasi KPU' ? 'bg-emerald-100 text-emerald-800' :
                     c.status === 'Ditolak' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'
                   ]"
                 >
-                  {{ c.status }}
+                  {{ c.status === 'Terverifikasi KPU' ? 'Terverifikasi Panitia' : c.status }}
                 </span>
                 <span
                   :class="[
-                    'text-[9px] font-semibold px-2 py-0.5 rounded-md flex items-center gap-1',
+                    'px-2 py-0.5 text-[11px] font-semibold rounded-md inline-flex items-center gap-1 whitespace-nowrap shrink-0',
                     c.isInBallot ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'
                   ]"
                 >
-                  <span class="material-symbols-outlined text-[12px]">{{ c.isInBallot ? 'check' : 'close' }}</span>
-                  {{ c.isInBallot ? 'Masuk Bilik Suara' : 'Belum di Bilik' }}
+                  <span class="material-symbols-outlined text-[13px]">{{ c.isInBallot ? 'check' : 'close' }}</span>
+                  {{ c.isInBallot ? 'Siap di Bilik' : 'Belum di Bilik' }}
                 </span>
               </div>
             </div>
@@ -2178,18 +2178,18 @@ async function confirmCloseElection() {
             <!-- Pillars Snippet -->
             <div v-if="c.pillars && c.pillars.length > 0" class="space-y-1.5 pt-1">
               <span class="font-mono text-[10px] uppercase text-slate-400 font-bold">Pilar Program Kerja:</span>
-              <ul class="space-y-1 text-xs text-slate-600">
+              <ul class="space-y-1.5 text-xs text-slate-600">
                 <li v-for="(p, idx) in c.pillars.slice(0, 3)" :key="idx" class="flex items-start gap-1.5">
                   <span class="material-symbols-outlined text-emerald-600 text-[15px] shrink-0 mt-0.5">check_circle</span>
-                  <span class="line-clamp-1">{{ p }}</span>
+                  <span class="break-words leading-relaxed min-w-0">{{ p }}</span>
                 </li>
               </ul>
             </div>
           </div>
 
           <!-- Card Actions Footer -->
-          <div class="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
-            <span class="text-slate-500 font-mono text-[11px] truncate max-w-[140px]" :title="c.coalition">
+          <div class="p-3.5 sm:p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+            <span class="text-slate-500 font-mono text-[11px] truncate min-w-0 flex-1" :title="c.coalition">
               {{ c.coalition || 'Independen' }}
             </span>
 
@@ -2255,7 +2255,7 @@ async function confirmCloseElection() {
         </div>
       </div>
 
-      <!-- SOP & Regulasi KPU Card -->
+      <!-- SOP & Regulasi Panitia Card -->
       <div class="p-6 rounded-2xl border border-purple-100 bg-purple-50/50 flex flex-col sm:flex-row items-start gap-4">
         <div class="w-10 h-10 rounded-xl bg-purple-100 text-[#582be8] flex items-center justify-center shrink-0">
           <span class="material-symbols-outlined text-[24px]">gavel</span>
@@ -2263,7 +2263,7 @@ async function confirmCloseElection() {
         <div class="space-y-1 text-xs flex-1">
           <h4 class="font-bold text-slate-900">Aturan Bisnis &amp; Regulasi Pengelolaan Paslon</h4>
           <p class="text-slate-600 leading-relaxed">
-            Nomor urut bersifat unik khusus pada agenda pemilihan ini. Kandidat hanya berhak tampil di bilik suara digital pemilih jika telah berstatus <strong>Terverifikasi KPU</strong>. Penghapusan calon dilarang keras apabila pemilihan sedang/telah berjalan atau telah mengantongi suara tercatat demi menjaga integritas data audit.
+            Nomor urut bersifat unik khusus pada agenda pemilihan ini. Kandidat hanya berhak tampil di bilik suara digital pemilih jika telah berstatus <strong>Terverifikasi Panitia</strong>. Penghapusan calon dilarang keras apabila pemilihan sedang/telah berjalan atau telah mengantongi suara tercatat demi menjaga integritas data audit.
           </p>
         </div>
       </div>

@@ -206,7 +206,7 @@ onBeforeUnmount(() => {
         Verifikasi Kehadiran Wajah (Liveness Check)
       </div>
       <div class="text-xs font-mono font-bold" :class="timeLeft <= 10 ? 'text-rose-600 animate-pulse' : 'text-slate-500'">
-        ⏱️ {{ timeLeft }}s
+        <i class="fa-solid fa-stopwatch mr-1" aria-hidden="true"></i>{{ timeLeft }}s
       </div>
     </div>
 
@@ -232,8 +232,8 @@ onBeforeUnmount(() => {
 
       <!-- Success State -->
       <div v-if="isFinished && statusMessage.includes('Berhasil')" class="absolute inset-0 bg-emerald-600/95 flex flex-col items-center justify-center text-white">
-        <div class="w-14 h-14 bg-white text-emerald-600 rounded-full flex items-center justify-center text-3xl font-black mb-2 shadow-lg">
-          ✓
+        <div class="w-14 h-14 bg-white text-emerald-600 rounded-full flex items-center justify-center text-2xl font-black mb-2 shadow-lg">
+          <i class="fa-solid fa-check" aria-hidden="true"></i>
         </div>
         <span class="text-sm font-bold">Terverifikasi!</span>
       </div>

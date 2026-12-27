@@ -12,7 +12,7 @@
         <div
           class="w-8 h-8 rounded-lg bg-[#582be8] flex items-center justify-center text-white"
         >
-          ✓
+          <i class="fa-solid fa-check text-sm" aria-hidden="true"></i>
         </div>
 
         <div class="flex flex-col">

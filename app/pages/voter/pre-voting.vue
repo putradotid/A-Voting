@@ -71,7 +71,7 @@ const handleProceed = () => {
         <span class="text-slate-300">•</span>
 
         <div class="flex items-center gap-2 text-slate-800">
-          <span class="text-[#582be8]">🪪</span>
+          <i class="fa-solid fa-id-card text-[#582be8] text-sm" aria-hidden="true"></i>
 
           <span class="font-semibold">
             {{ voter?.name || 'Mahasiswa Pemilih' }}
@@ -93,7 +93,7 @@ const handleProceed = () => {
 
       <div
         class="inline-flex items-center gap-2 px-4 py-1.5 rounded-lg bg-purple-100 text-[#582be8] font-mono text-[10px] font-medium self-start lg:self-center">
-        ⚖️
+        <i class="fa-solid fa-scale-balanced text-xs" aria-hidden="true"></i>
 
         PRA-BILIK SUARA:
         WAJIB DISETUJUI
@@ -125,7 +125,7 @@ const handleProceed = () => {
           <!-- Step 1 -->
           <div class="flex items-center gap-3 p-3 rounded-lg bg-slate-50">
             <div class="w-8 h-8 rounded-full bg-[#582be8] text-white flex items-center justify-center shrink-0">
-              ✓
+              <i class="fa-solid fa-check text-xs" aria-hidden="true"></i>
             </div>
 
             <div class="min-w-0">
@@ -214,7 +214,7 @@ const handleProceed = () => {
 
           <div
             class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-[10px] font-mono font-semibold mb-5">
-            ✓
+            <i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i>
 
             Keputusan Panitia PEMIRA
             No. 01/PEMIRA/2026
@@ -237,7 +237,7 @@ const handleProceed = () => {
           <div class="inline-flex flex-wrap items-center gap-4 p-4 rounded-xl bg-purple-50 text-[#582be8]">
 
             <div class="flex items-center gap-2 text-xs font-mono font-semibold">
-              <span class="text-lg">⏱</span>
+              <i class="fa-solid fa-stopwatch text-sm" aria-hidden="true"></i>
 
               Batas Waktu Penggunaan Sesi Bilik:
             </div>
@@ -258,8 +258,8 @@ const handleProceed = () => {
 
         <!-- Watermark -->
         <div
-          class="absolute -right-8 -bottom-10 opacity-[0.04] pointer-events-none select-none text-[#582be8] text-[220px]">
-          ⚖
+          class="absolute -right-8 -bottom-10 opacity-[0.04] pointer-events-none select-none text-[#582be8] text-[200px]">
+          <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
         </div>
 
       </div>
@@ -285,7 +285,7 @@ const handleProceed = () => {
             <div class="flex items-center gap-3">
 
               <div class="w-10 h-10 rounded-xl bg-purple-100 text-[#582be8] flex items-center justify-center">
-                ⚖
+                <i class="fa-solid fa-scale-balanced text-lg" aria-hidden="true"></i>
               </div>
 
               <div>
@@ -465,7 +465,7 @@ const handleProceed = () => {
           <div class="flex items-start gap-4">
 
             <div class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
-              ⚠
+              <i class="fa-solid fa-triangle-exclamation text-lg" aria-hidden="true"></i>
             </div>
 
             <div>
@@ -488,7 +488,7 @@ const handleProceed = () => {
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
 
                 <div class="p-3 rounded-lg bg-slate-50 flex items-center gap-2">
-                  <span class="text-red-500">✕</span>
+                  <i class="fa-solid fa-xmark text-red-500 text-xs shrink-0" aria-hidden="true"></i>
 
                   <span class="text-xs font-semibold text-slate-800">
                     Pembatalan Hak Pilih Terdaftar
@@ -496,7 +496,7 @@ const handleProceed = () => {
                 </div>
 
                 <div class="p-3 rounded-lg bg-slate-50 flex items-center gap-2">
-                  <span class="text-red-500">⚖</span>
+                  <i class="fa-solid fa-scale-balanced text-red-500 text-xs shrink-0" aria-hidden="true"></i>
 
                   <span class="text-xs font-semibold text-slate-800">
                     Sanksi Skorsing Akademik 1 Semester
@@ -527,7 +527,7 @@ const handleProceed = () => {
             <div class="flex items-center gap-3">
 
               <div class="w-10 h-10 rounded-xl bg-purple-100 text-[#582be8] flex items-center justify-center">
-                📅
+                <i class="fa-solid fa-calendar-days text-lg" aria-hidden="true"></i>
               </div>
 
               <div>
@@ -691,7 +691,7 @@ const handleProceed = () => {
         <section class="p-6 rounded-xl bg-purple-50 border border-purple-100">
 
           <div class="flex items-center gap-2 text-[#582be8]">
-            <span>🧾</span>
+            <i class="fa-solid fa-receipt text-sm" aria-hidden="true"></i>
 
             <span class="text-[10px] font-mono font-bold uppercase tracking-wider">
               Transparansi Pemilih
@@ -711,7 +711,7 @@ const handleProceed = () => {
           </p>
 
           <div class="flex items-center gap-2 mt-3 text-[#582be8] text-[10px] font-mono font-semibold">
-            ✓
+            <i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i>
 
             Protokol Verifikasi Mandiri Terbuka (Public Audit)
           </div>
@@ -723,9 +723,7 @@ const handleProceed = () => {
         <section class="p-6 rounded-xl bg-white shadow-sm border border-purple-100/50">
 
           <div class="flex items-center gap-2">
-            <span class="text-[#582be8] text-lg">
-              ☎
-            </span>
+            <i class="fa-solid fa-phone text-[#582be8] text-sm" aria-hidden="true"></i>
 
             <h2 class="text-base font-bold text-slate-900">
               Pusat Bantuan &amp; Pengaduan Panwaslu
@@ -741,8 +739,9 @@ const handleProceed = () => {
 
             <a href="tel:+6281299887766"
               class="flex items-center justify-between gap-3 p-2 rounded-lg bg-slate-50 text-[#582be8] hover:bg-purple-50 transition text-[10px] font-mono">
-              <span>
-                ☎ Hotline WhatsApp Panitia PEMIRA:
+              <span class="inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                <span>Hotline WhatsApp Panitia PEMIRA:</span>
               </span>
 
               <span class="font-bold">
@@ -752,8 +751,9 @@ const handleProceed = () => {
 
             <a href="mailto:panwaslu.pemira@kampus.ac.id"
               class="flex items-center justify-between gap-3 p-2 rounded-lg bg-slate-50 text-[#582be8] hover:bg-purple-50 transition text-[10px] font-mono">
-              <span>
-                ✉ Email Panwaslu:
+              <span class="inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                <span>Email Panwaslu:</span>
               </span>
 
               <span class="font-bold">
@@ -797,7 +797,8 @@ const handleProceed = () => {
                 v-if="isFaceVerified"
                 class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800"
               >
-                ✓ Wajah Terverifikasi
+                <i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i>
+                <span>Wajah Terverifikasi</span>
               </span>
             </div>
 
@@ -819,13 +820,15 @@ const handleProceed = () => {
             to="/voter/login"
             class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-50 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition font-semibold text-sm"
           >
-            ← Kembali ke Verifikasi Data
+            <i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i>
+            <span>Kembali ke Verifikasi Data</span>
           </NuxtLink>
 
           <!-- Right -->
           <div class="w-full sm:w-auto flex flex-col sm:flex-row items-center gap-4">
             <div class="hidden md:flex items-center gap-2 text-[10px] font-mono text-slate-400">
-              🔒 256-Bit TLS &amp; MPC Ledger Validated
+              <i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>
+              <span>256-Bit TLS &amp; MPC Ledger Validated</span>
             </div>
 
             <!-- Proceed Button (Hanya aktif jika wajah sudah terverifikasi) -->
@@ -841,7 +844,7 @@ const handleProceed = () => {
               ]"
             >
               <span>Setujui &amp; Masuk ke Bilik Suara</span>
-              <span class="text-lg">→</span>
+              <i class="fa-solid fa-arrow-right text-sm" aria-hidden="true"></i>
             </button>
           </div>
         </div>
