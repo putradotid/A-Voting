@@ -862,15 +862,15 @@ async function confirmDeleteCandidate() {
       </div>
     </section>
 
-    <!-- SECTION 1: Pasangan Calon (Eksekutif) Grid Cards -->
-    <section v-if="pairCandidates.length > 0">
-      <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <!-- SECTION: Daftar Terpadu Pasangan Calon & Kandidat Tunggal -->
+    <section v-if="filteredCandidates.length > 0">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3">
           <h2 class="text-lg font-bold text-slate-900">
-            {{ selectedElectionId === 'all' ? 'Daftar Pasangan Calon Tetap' : 'Pasangan Calon Tetap ' + getElectionName(selectedElectionId) }}
+            {{ selectedElectionId === 'all' ? 'Daftar Kandidat & Paslon' : 'Kandidat & Paslon ' + getElectionName(selectedElectionId) }}
           </h2>
           <span class="rounded-full bg-purple-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#582be8]">
-            {{ pairCandidates.length }} Paslon Resmi
+            {{ filteredCandidates.length }} Kandidat
           </span>
         </div>
         <span class="font-mono text-[10px] text-slate-400">
@@ -878,308 +878,78 @@ async function confirmDeleteCandidate() {
         </span>
       </div>
 
-      <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
         <article
-          v-for="c in pairCandidates"
+          v-for="c in filteredCandidates"
           :key="c.id"
-          class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-purple-200 hover:shadow-md"
+          class="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-purple-200 hover:shadow-md"
         >
-          <div class="flex-1 space-y-5 p-5">
-            <!-- Header: Nomor Urut & Status -->
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <div
-                  class="flex h-12 w-12 items-center justify-center rounded-2xl text-xl font-extrabold text-white shadow-sm"
-                  :style="{ backgroundColor: c.color || '#582be8' }"
-                >
-                  {{ c.ballotNumber && c.ballotNumber !== '-' ? c.ballotNumber : '—' }}
-                </div>
-                <div>
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <p class="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                      {{ c.electionId === 'none' ? 'Master Kandidat' : 'Nomor Urut · ' + c.electionId }}
-                    </p>
-                    <span
-                      v-if="getCandidateParticipationsList(c.candidateId || c.id).length > 0"
-                      class="px-1.5 py-0.2 rounded bg-purple-50 text-[#582be8] font-bold text-[9px]"
-                      :title="getCandidateParticipationsList(c.candidateId || c.id).map(p => p.electionId + ' (#' + p.ballotNumber + ')').join(', ')"
-                    >
-                      {{ getCandidateParticipationsList(c.candidateId || c.id).length }} Agenda Diikuti
-                    </span>
-                    <span v-else class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-500 font-semibold text-[9px]">
-                      Master Standby
-                    </span>
-                  </div>
-                  <span
-                    :class="[
-                      'mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold',
-                      c.status === 'Terverifikasi KPU' ? 'bg-emerald-100 text-emerald-800' :
-                      c.status === 'Ditolak' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'
-                    ]"
-                  >
-                    <span
-                      :class="[
-                        'h-1.5 w-1.5 rounded-full',
-                        c.status === 'Terverifikasi KPU' ? 'bg-emerald-500' :
-                        c.status === 'Ditolak' ? 'bg-red-500' : 'bg-amber-500'
-                      ]"
-                    ></span>
-                    {{ c.status }}
-                  </span>
-                </div>
-              </div>
-
-              <!-- Quick action more -->
-              <button
-                type="button"
-                @click="promptDeleteCandidate(c)"
-                class="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 transition"
-                title="Hapus kandidat"
-              >
-                <i class="fa-solid fa-trash text-[16px]" aria-hidden="true"></i>
-              </button>
+          <!-- Foto Kandidat -->
+          <div class="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 border-b border-slate-100">
+            <img
+              v-if="c.photo"
+              :src="c.photo"
+              :alt="'Foto ' + c.name"
+              class="h-full w-full object-cover object-top transition duration-300 group-hover:scale-[1.02]"
+              loading="lazy"
+            />
+            <div
+              v-else
+              class="flex h-full w-full items-center justify-center bg-purple-50 text-[#582be8]/40"
+            >
+              <i :class="[c.type === 'pair' ? 'fa-solid fa-users' : 'fa-solid fa-user', 'text-4xl']" aria-hidden="true"></i>
             </div>
 
-            <!-- Foto & Nama Paslon Hero -->
-            <div class="relative h-48 overflow-hidden rounded-xl bg-purple-50 border border-slate-100">
-              <img
-                :src="c.photo"
-                :alt="'Foto pasangan calon ' + c.name"
-                class="h-full w-full object-cover object-top"
-                loading="lazy"
-              />
-              <div class="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-slate-950/80 to-transparent p-4 text-white">
-                <span
-                  class="w-fit rounded px-2 py-0.5 text-[10px] font-semibold backdrop-blur-sm"
-                  :style="{ backgroundColor: c.color ? `${c.color}dd` : 'rgba(88,43,232,0.9)' }"
-                >
-                  {{ c.coalition || 'Paslon Resmi' }}
-                </span>
-                <h3 class="mt-1.5 text-lg font-bold">{{ c.name }}</h3>
-              </div>
-            </div>
-
-            <!-- Lead & Vice Candidate Meta -->
-            <div class="space-y-2">
-              <div class="rounded-xl border border-slate-100 bg-slate-50/80 p-3">
-                <p class="text-[10px] font-bold uppercase text-[#582be8]">Calon Ketua</p>
-                <p class="mt-1 text-sm font-bold text-slate-900">{{ c.leadCandidate.name }}</p>
-                <p class="mt-1 text-xs text-slate-500">NIM {{ c.leadCandidate.nim }} • {{ c.leadCandidate.major }} ({{ c.leadCandidate.faculty }})</p>
-              </div>
-
-              <div v-if="c.viceCandidate" class="rounded-xl border border-slate-100 bg-slate-50/80 p-3">
-                <p class="text-[10px] font-bold uppercase text-[#582be8]">Calon Wakil Ketua</p>
-                <p class="mt-1 text-sm font-bold text-slate-900">{{ c.viceCandidate.name }}</p>
-                <p class="mt-1 text-xs text-slate-500">NIM {{ c.viceCandidate.nim }} • {{ c.viceCandidate.major }} ({{ c.viceCandidate.faculty }})</p>
-              </div>
-            </div>
-
-            <!-- Tagline Slogan -->
-            <div class="rounded-xl border border-purple-100/60 bg-purple-50/60 p-3 text-center text-xs font-semibold italic text-[#582be8]">
-              {{ c.tagline || '“Sinergi Nyata, Berdampak Bersama”' }}
-            </div>
-
-            <!-- Pilar Program Kerja -->
-            <div v-if="c.pillars && c.pillars.length > 0">
-              <p class="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">Pilar Program Kerja</p>
-              <ul class="space-y-1.5 text-xs leading-5">
-                <li v-for="(p, idx) in c.pillars.slice(0, 3)" :key="idx" class="flex gap-2">
-                  <i class="fa-solid fa-circle-check text-[14px] text-[#582be8] shrink-0 mt-0.5" aria-hidden="true"></i>
-                  <span class="line-clamp-1">{{ p }}</span>
-                </li>
-              </ul>
-            </div>
-
-            <!-- Persyaratan & Kelengkapan Berkas -->
-            <div class="space-y-2 border-t border-slate-100 pt-3.5 text-xs">
-              <div class="flex justify-between gap-2">
-                <span class="text-slate-500">IPK &amp; SKCK</span>
-                <span class="font-semibold text-emerald-700">Lengkap (Valid)</span>
-              </div>
-              <div class="flex justify-between gap-2">
-                <span class="text-slate-500">Status Bilik Suara</span>
-                <span
-                  :class="[
-                    'font-semibold inline-flex items-center gap-1',
-                    isAssignedToElection(c)
-                      ? (c.isInBallot ? 'text-emerald-700' : 'text-amber-700')
-                      : (c.status === 'Terverifikasi KPU' ? 'text-[#582be8]' : 'text-amber-700')
-                  ]"
-                >
-                  <i
-                    v-if="isAssignedToElection(c) ? c.isInBallot : c.status === 'Terverifikasi KPU'"
-                    class="fa-solid fa-check text-[11px]"
-                    aria-hidden="true"
-                  ></i>
-                  <span>{{
-                    isAssignedToElection(c)
-                      ? (c.isInBallot ? 'Siap Masuk Bilik' : 'Menunggu Penetapan')
-                      : (c.status === 'Terverifikasi KPU' ? 'Terverifikasi (Master)' : 'Menunggu Penetapan')
-                  }}</span>
-                </span>
-              </div>
-            </div>
+            <!-- Badge Nomor Urut -->
+            <span
+              class="absolute left-3 top-3 inline-flex items-center rounded-xl px-2.5 py-1 font-mono text-xs font-extrabold text-white shadow-md ring-1 ring-white/25"
+              :style="{ backgroundColor: c.color || '#582be8' }"
+              :title="c.ballotNumber && c.ballotNumber !== '-' ? 'Nomor Urut ' + c.ballotNumber : 'Nomor urut belum ditetapkan'"
+            >
+              {{ c.ballotNumber && c.ballotNumber !== '-' ? `#${c.ballotNumber}` : 'Belum Ada' }}
+            </span>
           </div>
 
-          <!-- Action Buttons -->
-          <div class="flex gap-2 px-5 pb-5">
+          <!-- Informasi Inti: Nama & Slogan -->
+          <div class="flex flex-1 flex-col gap-1.5 p-4">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 line-clamp-1" :title="c.name">
+              {{ c.name }}
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500 italic line-clamp-2 leading-relaxed">
+              {{ c.tagline && c.tagline.trim() ? c.tagline : 'Belum ada slogan' }}
+            </p>
+          </div>
+
+          <!-- Footer Aksi -->
+          <div class="flex items-center gap-2 border-t border-slate-100 bg-slate-50/50 px-4 py-3">
             <button
               type="button"
               @click="openDetailCandidate(c)"
-              class="inline-flex items-center justify-center gap-1.5 flex-1 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition cursor-pointer"
+              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#582be8] hover:border-purple-200 shadow-xs transition cursor-pointer"
             >
-              <i class="fa-regular fa-eye text-[14px]" aria-hidden="true"></i>
-              Lihat Detail
+              <i class="fa-regular fa-eye text-[13px]" aria-hidden="true"></i>
+              <span>Lihat Detail</span>
             </button>
             <button
               type="button"
               @click="openEditCandidateModal(c)"
-              class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition cursor-pointer"
+              class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-[#582be8] hover:border-purple-200 shadow-xs transition cursor-pointer"
+              title="Edit Kandidat"
+              aria-label="Edit Kandidat"
             >
-              <i class="fa-solid fa-pen-to-square text-[14px]" aria-hidden="true"></i>
-              Edit
+              <i class="fa-solid fa-pen-to-square text-[13px]" aria-hidden="true"></i>
+            </button>
+            <button
+              type="button"
+              @click="promptDeleteCandidate(c)"
+              class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200 shadow-xs transition cursor-pointer"
+              title="Hapus Kandidat"
+              aria-label="Hapus Kandidat"
+            >
+              <i class="fa-solid fa-trash text-[13px]" aria-hidden="true"></i>
             </button>
           </div>
         </article>
-      </div>
-    </section>
-
-    <!-- SECTION 2: Kandidat Tunggal / Legislatif (DPM) Table -->
-    <section v-if="singleCandidates.length > 0" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      <div class="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <h2 class="text-base sm:text-lg font-bold text-slate-900">
-              {{ selectedElectionId === 'all' ? 'Daftar Calon Anggota Legislatif / Independen' : 'Daftar Calon Anggota ' + getElectionName(selectedElectionId) }}
-            </h2>
-            <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600">
-              {{ singleCandidates.length }} Kandidat
-            </span>
-          </div>
-          <p class="mt-1 text-xs leading-5 text-slate-500">
-            Perwakilan departemen &amp; fakultas dengan nomor urut unik lokal per pemilihan.
-          </p>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            @click="openCreateCandidateModal"
-            class="inline-flex items-center gap-1.5 rounded-xl bg-[#582be8] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#471ec7] shadow-sm shadow-purple-600/20 transition cursor-pointer"
-          >
-            <i class="fa-solid fa-user-plus text-[13px]" aria-hidden="true"></i>
-            + Tambah Calon
-          </button>
-        </div>
-      </div>
-
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-[850px] text-left text-xs">
-          <thead>
-            <tr class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-100">
-              <th class="rounded-l-xl px-4 py-3.5">No. Urut</th>
-              <th class="px-4 py-3.5">Foto &amp; Nama Calon</th>
-              <th class="px-4 py-3.5">NIM &amp; Program Studi</th>
-              <th class="px-4 py-3.5">Semester / IPK</th>
-              <th class="px-4 py-3.5">Kelengkapan Berkas</th>
-              <th class="px-4 py-3.5">Status Bilik Suara</th>
-              <th class="rounded-r-xl px-4 py-3.5 text-right">Aksi KPU</th>
-            </tr>
-          </thead>
-
-          <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
-            <tr v-for="c in singleCandidates" :key="c.id" class="hover:bg-slate-50/70 transition">
-              <td class="px-4 py-4 font-mono font-bold text-[#582be8]">
-                {{ c.ballotNumber && c.ballotNumber !== '-' ? '#' + c.ballotNumber : '—' }}
-              </td>
-
-              <td class="px-4 py-4">
-                <div class="flex items-center gap-3">
-                  <img
-                    :src="c.photo"
-                    :alt="c.name"
-                    class="h-10 w-10 rounded-xl object-cover shrink-0 border border-slate-200"
-                    loading="lazy"
-                  />
-                  <div>
-                    <p class="font-semibold text-slate-900">{{ c.name }}</p>
-                    <p class="mt-0.5 text-[10px] text-slate-500 font-mono">{{ c.coalition }} · {{ c.electionId }}</p>
-                  </div>
-                </div>
-              </td>
-
-              <td class="px-4 py-4">
-                <p class="font-mono text-slate-900">{{ c.leadCandidate.nim }}</p>
-                <p class="mt-0.5 text-xs text-slate-500">{{ c.leadCandidate.major }}</p>
-              </td>
-
-              <td class="px-4 py-4">
-                <p>Sem. {{ c.leadCandidate.semester || 6 }}</p>
-                <p class="mt-0.5 font-semibold text-emerald-700">IPK {{ (c.leadCandidate.gpa || 3.5).toFixed(2) }}</p>
-              </td>
-
-              <td class="px-4 py-4">
-                <span
-                  :class="[
-                    'font-semibold inline-flex items-center gap-1',
-                    c.status === 'Terverifikasi KPU' ? 'text-emerald-700' : 'text-amber-700'
-                  ]"
-                >
-                  <i v-if="c.status === 'Terverifikasi KPU'" class="fa-solid fa-check text-[11px]" aria-hidden="true"></i>
-                  <span>{{ c.status === 'Terverifikasi KPU' ? '100% Lengkap' : c.status }}</span>
-                </span>
-              </td>
-
-              <td class="px-4 py-4">
-                <span
-                  :class="[
-                    'whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-semibold',
-                    getBallotStatusBadgeClass(c)
-                  ]"
-                >
-                  {{ getBallotStatusLabel(c) }}
-                </span>
-              </td>
-
-              <td class="px-4 py-4 text-right">
-                <div class="inline-flex items-center gap-1.5 justify-end">
-                  <button
-                    v-if="canQuickVerify(c)"
-                    type="button"
-                    :disabled="verifyingCandidateId === c.id"
-                    @click="quickVerify(c)"
-                    class="rounded-lg bg-[#582be8] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#471ec7] shadow-sm shadow-purple-600/20 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {{ verifyingCandidateId === c.id ? 'Memproses...' : 'Verifikasi' }}
-                  </button>
-                  <button
-                    type="button"
-                    @click="openDetailCandidate(c)"
-                    class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition cursor-pointer"
-                  >
-                    Detail
-                  </button>
-                  <button
-                    type="button"
-                    @click="openEditCandidateModal(c)"
-                    class="rounded-lg border border-slate-200 bg-white p-1.5 text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition cursor-pointer"
-                    title="Edit"
-                  >
-                    <i class="fa-solid fa-pen-to-square text-[14px]" aria-hidden="true"></i>
-                  </button>
-                  <button
-                    type="button"
-                    @click="promptDeleteCandidate(c)"
-                    class="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 transition cursor-pointer"
-                    title="Hapus"
-                  >
-                    <i class="fa-solid fa-trash text-[14px]" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
       </div>
     </section>
 
