@@ -1424,25 +1424,25 @@ async function confirmCloseElection() {
     <!-- ══════════════════════════════════════════════════════════════════
          TOP BREADCRUMB & BACK ACTION BAR
     ═══════════════════════════════════════════════════════════════════ -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-200/80">
-      <div class="flex items-center gap-2 text-xs text-slate-500">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-2 border-b border-slate-200/80">
+      <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 min-w-0">
         <NuxtLink
           to="/admin/elections"
-          class="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-[#582be8] transition"
+          class="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-[#582be8] transition whitespace-nowrap"
         >
           <i class="fa-solid fa-arrow-left text-[14px]" aria-hidden="true"></i>
           <span>Daftar Pemilihan</span>
         </NuxtLink>
         <span>/</span>
-        <span class="font-mono text-slate-400">#{{ currentElection.id }}</span>
+        <span class="font-mono text-slate-400 whitespace-nowrap">#{{ currentElection.id }}</span>
         <span>/</span>
-        <span class="font-semibold text-[#582be8]">Kelola &amp; Monitoring</span>
+        <span class="font-semibold text-[#582be8] whitespace-nowrap">Kelola &amp; Monitoring</span>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap lg:justify-end xl:flex-nowrap items-center gap-2 shrink-0">
         <button
           @click="copyElectionId"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition whitespace-nowrap shrink-0 cursor-pointer"
           title="Salin ID Pemilihan"
         >
           <i :class="[copiedToast ? 'fa-solid fa-check text-emerald-600' : 'fa-regular fa-copy text-slate-500', 'text-[14px]']" aria-hidden="true"></i>
@@ -1452,7 +1452,7 @@ async function confirmCloseElection() {
         <!-- Active Election Badge & Controls in Top Bar -->
         <span
           v-if="isActiveElection(currentElection.id)"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#582be8] bg-purple-50 border border-purple-200 rounded-xl shadow-xs"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#582be8] bg-purple-50 border border-purple-200 rounded-xl shadow-xs whitespace-nowrap shrink-0"
           title="Pemilihan ini aktif ditampilkan pada portal pemilih"
         >
           <i class="fa-solid fa-check-to-slot text-[14px]" aria-hidden="true"></i>
@@ -1461,7 +1461,7 @@ async function confirmCloseElection() {
         <button
           v-if="isActiveElection(currentElection.id)"
           @click="handleSetActiveElection(null)"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-red-600 shadow-sm transition cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-red-600 shadow-sm transition whitespace-nowrap shrink-0 cursor-pointer"
           title="Lepas penetapan pemilihan aktif"
         >
           <i class="fa-solid fa-circle-xmark text-[14px]" aria-hidden="true"></i>
@@ -1470,7 +1470,7 @@ async function confirmCloseElection() {
         <button
           v-else-if="currentElection.status !== 'Selesai'"
           @click="handleSetActiveElection(currentElection.id)"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#582be8] bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-xl shadow-sm transition cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#582be8] bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-xl shadow-sm transition whitespace-nowrap shrink-0 cursor-pointer"
           title="Tetapkan pemilihan ini sebagai pemilihan aktif untuk pemilih"
         >
           <i class="fa-solid fa-check-to-slot text-[14px]" aria-hidden="true"></i>
@@ -1479,29 +1479,11 @@ async function confirmCloseElection() {
 
         <button
           @click="openEditModal"
-          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition whitespace-nowrap shrink-0 cursor-pointer"
         >
           <i class="fa-solid fa-pen-to-square text-[14px] text-slate-500" aria-hidden="true"></i>
           <span>Edit Agenda</span>
         </button>
-
-        <button
-          type="button"
-          @click="promptDeleteDraft"
-          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-red-600 bg-white border border-red-200 rounded-xl hover:bg-red-50 hover:text-red-700 shadow-sm transition cursor-pointer"
-          title="Hapus Pemilihan"
-        >
-          <i class="fa-solid fa-trash text-[14px]" aria-hidden="true"></i>
-          <span>Hapus</span>
-        </button>
-
-        <NuxtLink
-          to="/admin/audit"
-          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-sm shadow-purple-600/20 transition"
-        >
-          <i class="fa-solid fa-file-invoice text-[14px]" aria-hidden="true"></i>
-          <span>Berita Acara</span>
-        </NuxtLink>
       </div>
     </div>
 

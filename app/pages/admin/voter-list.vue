@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useStudentsMaster, isValidBirthDate, type StudentMaster, type StudentMigrationResult } from '~/composables/useStudentsMaster'
+import { useStudentsMaster, isValidBirthDate, type StudentMaster } from '~/composables/useStudentsMaster'
 
 definePageMeta({
   layout: 'admin',
@@ -18,8 +18,7 @@ const {
   fetchMasterStudents,
   addStudent,
   updateStudent,
-  deleteStudent,
-  migrateDummyStudents
+  deleteStudent
 } = useStudentsMaster()
 
 onMounted(async () => {
@@ -134,9 +133,8 @@ function triggerToast(msg: string, type: 'success' | 'error' | 'info' = 'success
   }, type === 'error' ? 6000 : 3500)
 }
 
-// ─── Operation States (Refresh & Migration) ──────────────────────────
+// ─── Operation States (Refresh) ──────────────────────────────────────
 const isRefreshing = ref(false)
-const isMigrating = ref(false)
 
 async function handleRefresh() {
   if (isRefreshing.value) return
@@ -149,42 +147,6 @@ async function handleRefresh() {
     triggerToast(`Gagal sinkronisasi: ${codeStr}${err.message || 'Terjadi kesalahan sistem'}`, 'error')
   } finally {
     isRefreshing.value = false
-  }
-}
-
-async function handleMigrateSeedData() {
-  if (isMigrating.value) return
-  isMigrating.value = true
-  console.log('[voter-list] Tombol migrasi diklik, memulai handleMigrateSeedData()...')
-  try {
-    const res: StudentMigrationResult = await migrateDummyStudents()
-    console.log(`[voter-list] Respon migrasi diterima: added=${res.added}, skipped=${res.skipped}, failed=${res.failed}, errors=${res.errors?.length || 0}`)
-
-    // 1. Periksa kegagalan secara eksplisit sebelum menampilkan notifikasi sukses
-    if (res.errors && res.errors.length > 0) {
-      const firstErr = res.errors[0]
-      const codeStr = firstErr.code && firstErr.code !== 'unknown' ? `[${firstErr.code}] ` : ''
-      console.error(`[Migrasi Master Mahasiswa] Gagal memigrasikan ${res.errors.length} data. Error pertama: ${codeStr}${firstErr.message}`)
-      triggerToast(`Migrasi gagal (${res.errors.length} data): ${codeStr}${firstErr.message}`, 'error')
-      return
-    }
-
-    // 2. Jika seluruh proses berhasil tanpa error, tampilkan detail penambahan dan data yang dilewati
-    if (res.added > 0 && res.skipped === 0) {
-      triggerToast(`Migrasi sukses: ${res.added} data mahasiswa berhasil disimpan ke Firestore.`, 'success')
-    } else if (res.added > 0 && res.skipped > 0) {
-      triggerToast(`Migrasi selesai: ${res.added} ditambahkan, ${res.skipped} dilewati (sudah ada).`, 'success')
-    } else if (res.added === 0 && res.skipped > 0) {
-      triggerToast(`Seluruh 12 data dummy (${res.skipped}) sudah ada di Firestore. Tidak ada data yang ditimpa.`, 'info')
-    } else {
-      triggerToast('Tidak ada data yang dimigrasikan.', 'info')
-    }
-  } catch (err: any) {
-    console.error('[Migrasi Master Mahasiswa] Exception tidak terduga:', err)
-    const codeStr = err.code ? `[${err.code}] ` : ''
-    triggerToast(`Gagal migrasi: ${codeStr}${err.message || 'Terjadi kesalahan sistem'}`, 'error')
-  } finally {
-    isMigrating.value = false
   }
 }
 
@@ -444,7 +406,7 @@ function handleResetAuth(student: StudentMaster) {
     <!-- ══════════════════════════════════════════════════════════════════
          PAGE HEADER: MASTER DATA MAHASISWA
     ═══════════════════════════════════════════════════════════════════ -->
-    <section class="flex flex-col gap-3.5">
+    <section class="flex flex-col gap-4">
       <div class="space-y-1">
         <div class="flex flex-wrap items-center gap-2.5">
           <span
@@ -468,29 +430,16 @@ function handleResetAuth(student: StudentMaster) {
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-3">
         <button type="button" :disabled="isRefreshing || studentsLoading" @click="handleRefresh"
-          class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition disabled:opacity-50 cursor-pointer">
+          class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition disabled:opacity-50 cursor-pointer">
           <i :class="['fa-solid fa-rotate text-sm', (isRefreshing || studentsLoading) ? 'fa-spin' : '']"
             aria-hidden="true"></i>
           <span>Sinkronisasi Firestore</span>
         </button>
 
-        <button type="button" :disabled="isMigrating" @click="handleMigrateSeedData"
-          title="Migrasikan 12 data dummy awal secara idempotent ke koleksi master_students Firestore"
-          class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-[#582be8] bg-purple-50 border border-purple-200 rounded-xl hover:bg-purple-100 shadow-sm transition disabled:opacity-50 cursor-pointer">
-          <i class="fa-solid fa-cloud-arrow-up text-sm" aria-hidden="true"></i>
-          <span>{{ isMigrating ? 'Memigrasikan...' : 'Migrasi Data Awal' }}</span>
-        </button>
-
-        <button type="button" @click="triggerToast('Berkas master data mahasiswa sedang diunduh (CSV/XLSX).')"
-          class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition cursor-pointer">
-          <i class="fa-solid fa-download text-sm" aria-hidden="true"></i>
-          <span>Export CSV/XLSX</span>
-        </button>
-
         <button type="button" @click="openAddModal"
-          class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition cursor-pointer">
+          class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition cursor-pointer">
           <i class="fa-solid fa-user-plus text-sm" aria-hidden="true"></i>
           <span>Tambah Mahasiswa</span>
         </button>
@@ -576,14 +525,7 @@ function handleResetAuth(student: StudentMaster) {
         <div class="mt-3 flex flex-col gap-1 border-t border-slate-100 pt-2.5 text-xs">
           <span class="font-mono text-[10px] font-semibold text-amber-700">{{ needsVerifyPct }}% Data Belum
             Lengkap</span>
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-mono text-[10px] text-slate-500">Perlu Dilengkapi</span>
-            <button type="button"
-              @click="triggerToast(`Surel konfirmasi verifikasi data telah dikirim ulang ke ${needsVerifyCount} mahasiswa.`)"
-              class="font-mono text-[10px] font-semibold text-[#582be8] hover:underline cursor-pointer shrink-0">
-              Kirim Ulang
-            </button>
-          </div>
+          <span class="font-mono text-[10px] text-slate-500">Perlu Dilengkapi</span>
         </div>
       </div>
 
@@ -778,18 +720,12 @@ function handleResetAuth(student: StudentMaster) {
                     <p class="text-xs text-slate-500 mt-1 leading-relaxed">
                       Belum ada data mahasiswa di koleksi <code
                         class="font-mono text-[#582be8] bg-purple-50 px-1 py-0.5 rounded">master_students</code> Cloud
-                      Firestore. Anda dapat menambahkan data manual atau memigrasikan 12 data awal sivitas kampus secara
-                      aman.
+                      Firestore. Silakan tambahkan data mahasiswa secara manual melalui tombol di bawah.
                     </p>
                   </div>
                   <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-                    <button type="button" :disabled="isMigrating" @click="handleMigrateSeedData"
-                      class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition disabled:opacity-50 cursor-pointer">
-                      <i class="fa-solid fa-cloud-arrow-up text-sm" aria-hidden="true"></i>
-                      {{ isMigrating ? 'Memigrasikan...' : 'Migrasi 12 Data Awal ke Firestore' }}
-                    </button>
                     <button type="button" @click="openAddModal"
-                      class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition cursor-pointer">
+                      class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition cursor-pointer">
                       <i class="fa-solid fa-user-plus text-sm" aria-hidden="true"></i>
                       Tambah Mahasiswa
                     </button>
