@@ -1690,7 +1690,7 @@ async function confirmCloseElection() {
           </div>
           <p class="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
             <i class="fa-solid fa-lock text-[13px] text-emerald-600" aria-hidden="true"></i>
-            256-Bit SHA Enkripsi Aktif
+            Koneksi Aman &amp; Tersegel
           </p>
         </div>
       </div>
@@ -2462,7 +2462,7 @@ async function confirmCloseElection() {
                 <th class="px-5 py-3.5">Fakultas &amp; Program Studi</th>
                 <th class="px-5 py-3.5">Angkatan / Sem</th>
                 <th class="px-5 py-3.5">Status Hak Suara (Agenda Ini)</th>
-                <th class="px-5 py-3.5">Kesiapan Token</th>
+                <th class="px-5 py-3.5">Kesiapan Akses</th>
                 <th class="px-5 py-3.5 text-right">Waktu Memilih</th>
                 <th class="px-5 py-3.5 text-center min-w-[170px]">Aksi</th>
               </tr>
@@ -2537,7 +2537,7 @@ async function confirmCloseElection() {
                   </span>
                 </td>
 
-                <!-- Status Token Auth -->
+                <!-- Status Akses Pemilih (NIM & Tanggal Lahir) -->
                 <td class="px-5 py-3.5">
                   <span
                     :class="[
@@ -2546,7 +2546,7 @@ async function confirmCloseElection() {
                     ]"
                   >
                     <span :class="['w-1.5 h-1.5 rounded-full', v.tokenSent ? 'bg-emerald-500' : 'bg-slate-400']"></span>
-                    {{ v.tokenSent ? 'Token Terkirim' : 'Belum Generate' }}
+                    {{ v.tokenSent ? 'Siap Digunakan' : 'Belum Siap' }}
                   </span>
                 </td>
 

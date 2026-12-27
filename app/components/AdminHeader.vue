@@ -541,7 +541,7 @@ const isLogoutDisabled = computed(() => {
           ></span>
 
           <span>
-            Sistem Enkripsi: Aktif &amp; Terlindungi (SHA-256)
+            Sistem Aktif &amp; Terverifikasi
           </span>
         </div>
       </div>

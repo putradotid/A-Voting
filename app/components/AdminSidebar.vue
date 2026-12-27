@@ -239,18 +239,18 @@ const isRouteActive = (path: string) => {
           ></span>
 
           <span>
-            256-Bit SSL Enkripsi
+            Koneksi HTTPS Aman
           </span>
         </div>
 
         <p class="text-[11px] text-slate-500 mt-1">
-          Konsensus node terverifikasi.
+          Terhubung ke Cloud Firestore
         </p>
 
         <div
           class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400"
         >
-          <span>v2.4.0-Production</span>
+          <span>v1.0.0</span>
 
           <span class="font-mono text-[#582be8]">
             ONLINE
@@ -432,18 +432,18 @@ const isRouteActive = (path: string) => {
             ></span>
 
             <span>
-              256-Bit SSL Enkripsi
+              Koneksi HTTPS Aman
             </span>
           </div>
 
           <p class="text-[11px] text-slate-500 mt-1">
-            Konsensus node terverifikasi.
+            Terhubung ke Cloud Firestore
           </p>
 
           <div
             class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400"
           >
-            <span>v2.4.0-Production</span>
+            <span>v1.0.0</span>
 
             <span class="font-mono text-[#582be8]">
               ONLINE
