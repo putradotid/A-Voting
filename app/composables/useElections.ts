@@ -34,6 +34,7 @@ export interface Election {
   status: ElectionStatus
   startDate: string
   endDate: string
+  announcementDate?: string
   candidates: number
   candidatesCount: number
   candidateLabel: string
@@ -160,6 +161,7 @@ export function normalizeFirestoreElection(id: string, data: DocumentData): Elec
     status: (data.status as ElectionStatus) || 'Draft',
     startDate: parseDate(data.startDate),
     endDate: parseDate(data.endDate),
+    announcementDate: parseDate(data.announcementDate),
     candidates: candidatesCount,
     candidatesCount,
     candidateLabel: String(data.candidateLabel || 'Calon').trim(),
@@ -584,6 +586,7 @@ export const useElections = () => {
       status: data.status || (data.startDate && data.endDate ? 'Terjadwal' : 'Draft'),
       startDate: data.startDate || '',
       endDate: data.endDate || '',
+      announcementDate: data.announcementDate || '',
       candidates: candidatesCount,
       candidatesCount: candidatesCount,
       candidateLabel: data.candidateLabel || 'Calon',
@@ -668,6 +671,9 @@ export const useElections = () => {
     const updated: Election = {
       ...existing,
       ...updates,
+      announcementDate: updates.announcementDate !== undefined
+        ? (updates.announcementDate ? String(updates.announcementDate).trim() : '')
+        : (existing.announcementDate || ''),
       candidates: candidatesCount,
       candidatesCount: candidatesCount,
       updatedAt: new Date().toISOString()

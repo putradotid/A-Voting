@@ -6,6 +6,7 @@ definePageMeta({
 
 // ─── Composables & Types ─────────────────────────────────────────────
 import { onMounted } from 'vue'
+import { mapMaterialIconToFa } from '~/utils/iconMap'
 import type { Election, ElectionStatus } from '~/composables/useElections'
 import {
   useElections,
@@ -389,14 +390,14 @@ function confirmDeleteDraft(election: Election) {
         <button
           class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition"
         >
-          <span class="material-symbols-outlined text-[18px]">download</span>
+          <i class="fa-solid fa-download text-[15px]" aria-hidden="true"></i>
           Export Data Pemilihan
         </button>
         <button
           @click="openAddModal"
           class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition"
         >
-          <span class="material-symbols-outlined text-[18px]">add_circle</span>
+          <i class="fa-solid fa-circle-plus text-[15px]" aria-hidden="true"></i>
           + Buat Pemilihan Baru
         </button>
       </div>
@@ -407,7 +408,7 @@ function confirmDeleteDraft(election: Election) {
       <!-- Stat 1: Total -->
       <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-purple-200 hover:shadow transition flex items-center gap-4">
         <div class="w-11 h-11 rounded-xl bg-purple-50 text-[#582be8] flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-[24px]">ballot</span>
+          <i class="fa-solid fa-check-to-slot text-[20px]" aria-hidden="true"></i>
         </div>
         <div class="min-w-0">
           <p class="font-mono text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Total Agenda</p>
@@ -428,7 +429,7 @@ function confirmDeleteDraft(election: Election) {
       >
         <div class="flex items-center gap-4 min-w-0">
           <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-            <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">how_to_vote</span>
+            <i class="fa-solid fa-check-to-slot text-[20px]" aria-hidden="true"></i>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
@@ -440,15 +441,13 @@ function confirmDeleteDraft(election: Election) {
             </p>
           </div>
         </div>
-        <span class="material-symbols-outlined text-[18px] text-slate-300 group-hover:text-emerald-600 transition">
-          arrow_forward
-        </span>
+        <i class="fa-solid fa-arrow-right text-[15px] text-slate-300 group-hover:text-emerald-600 transition" aria-hidden="true"></i>
       </div>
 
       <!-- Stat 3: Terjadwal -->
       <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-amber-200 hover:shadow transition flex items-center gap-4">
         <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-[24px]">schedule</span>
+          <i class="fa-regular fa-clock text-[20px]" aria-hidden="true"></i>
         </div>
         <div class="min-w-0">
           <p class="font-mono text-[10px] text-amber-700 uppercase tracking-wider font-semibold">Terjadwal</p>
@@ -461,7 +460,7 @@ function confirmDeleteDraft(election: Election) {
       <!-- Stat 4: Draft -->
       <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-slate-300 hover:shadow transition flex items-center gap-4">
         <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-[24px]">edit_note</span>
+          <i class="fa-solid fa-pen-to-square text-[20px]" aria-hidden="true"></i>
         </div>
         <div class="min-w-0">
           <p class="font-mono text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Draft</p>
@@ -474,7 +473,7 @@ function confirmDeleteDraft(election: Election) {
       <!-- Stat 5: Selesai -->
       <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-indigo-200 hover:shadow transition flex items-center gap-4 col-span-2 md:col-span-1">
         <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-[24px]">task_alt</span>
+          <i class="fa-solid fa-circle-check text-[20px]" aria-hidden="true"></i>
         </div>
         <div class="min-w-0">
           <p class="font-mono text-[10px] text-indigo-700 uppercase tracking-wider font-semibold">Selesai</p>
@@ -496,7 +495,7 @@ function confirmDeleteDraft(election: Election) {
         >
           <div class="flex items-start sm:items-center gap-3.5">
             <div class="w-10 h-10 rounded-xl bg-[#582be8] text-white flex items-center justify-center shrink-0 shadow-sm shadow-purple-600/30">
-              <span class="material-symbols-outlined text-[22px]">how_to_vote</span>
+              <i class="fa-solid fa-check-to-slot text-[18px]" aria-hidden="true"></i>
             </div>
             <div>
               <div class="flex items-center gap-2">
@@ -516,7 +515,7 @@ function confirmDeleteDraft(election: Election) {
               :to="`/admin/elections/${activeElection.id}`"
               class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#582be8] text-white text-xs font-semibold rounded-xl hover:bg-[#471ec7] shadow-sm shadow-purple-600/20 transition cursor-pointer"
             >
-              <span class="material-symbols-outlined text-[16px]">query_stats</span>
+              <i class="fa-solid fa-chart-line text-[14px]" aria-hidden="true"></i>
               Buka Pemilihan Aktif
             </NuxtLink>
             <button
@@ -534,7 +533,7 @@ function confirmDeleteDraft(election: Election) {
           class="bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
         >
           <div class="flex items-center gap-2.5 text-slate-600">
-            <span class="material-symbols-outlined text-[20px] text-slate-400">info</span>
+            <i class="fa-solid fa-circle-info text-[17px] text-slate-400" aria-hidden="true"></i>
             <span>Belum ada agenda pemilihan yang ditetapkan aktif di portal pemilih. Tetapkan salah satu agenda berstatus <strong>Berlangsung</strong> sebagai pemilihan aktif.</span>
           </div>
         </div>
@@ -545,7 +544,7 @@ function confirmDeleteDraft(election: Election) {
           <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
             <div class="relative flex-1">
               <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <span class="material-symbols-outlined text-[20px]">search</span>
+                <i class="fa-solid fa-magnifying-glass text-[15px]" aria-hidden="true"></i>
               </span>
               <input
                 v-model="searchQuery"
@@ -582,7 +581,7 @@ function confirmDeleteDraft(election: Election) {
             class="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-center justify-between text-xs text-rose-800"
           >
             <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-[18px] text-rose-600">warning</span>
+              <i class="fa-solid fa-triangle-exclamation text-[15px] text-rose-600" aria-hidden="true"></i>
               <span>{{ electionsError }}</span>
             </div>
             <button
@@ -613,7 +612,7 @@ function confirmDeleteDraft(election: Election) {
             class="bg-rose-50/70 p-10 rounded-2xl border border-rose-200 text-center flex flex-col items-center justify-center"
           >
             <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-3">
-              <span class="material-symbols-outlined text-[32px]">cloud_off</span>
+              <i class="fa-solid fa-plug-circle-xmark text-[28px]" aria-hidden="true"></i>
             </div>
             <h3 class="text-sm font-bold text-rose-900 mb-1">Gagal Memuat Agenda Pemilihan</h3>
             <p class="text-xs text-rose-700 max-w-md leading-relaxed mb-4">
@@ -623,7 +622,7 @@ function confirmDeleteDraft(election: Election) {
               @click="fetchElections(true); fetchActiveElection(true)"
               class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-rose-600 rounded-xl hover:bg-rose-700 shadow-sm transition"
             >
-              <span class="material-symbols-outlined text-[16px]">refresh</span>
+              <i class="fa-solid fa-arrows-rotate text-[14px]" aria-hidden="true"></i>
               Coba Lagi
             </button>
           </div>
@@ -634,7 +633,7 @@ function confirmDeleteDraft(election: Election) {
             class="bg-white p-12 rounded-2xl border border-dashed border-slate-300 shadow-sm flex flex-col items-center justify-center text-center"
           >
             <div class="w-16 h-16 rounded-2xl bg-purple-50 text-[#582be8] flex items-center justify-center mb-4">
-              <span class="material-symbols-outlined text-[36px]">ballot</span>
+              <i class="fa-solid fa-check-to-slot text-[32px]" aria-hidden="true"></i>
             </div>
             <h3 class="text-base font-bold text-slate-800 mb-1">Belum Ada Agenda Pemilihan</h3>
             <p class="text-xs text-slate-500 max-w-md leading-relaxed mb-5">
@@ -644,7 +643,7 @@ function confirmDeleteDraft(election: Election) {
               @click="openAddModal"
               class="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition"
             >
-              <span class="material-symbols-outlined text-[18px]">add_circle</span>
+              <i class="fa-solid fa-circle-plus text-[15px]" aria-hidden="true"></i>
               + Buat Pemilihan Perdana
             </button>
           </div>
@@ -655,7 +654,7 @@ function confirmDeleteDraft(election: Election) {
             class="bg-white p-12 rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center justify-center text-center"
           >
             <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-4">
-              <span class="material-symbols-outlined text-[36px]">search_off</span>
+              <i class="fa-solid fa-magnifying-glass text-[30px]" aria-hidden="true"></i>
             </div>
             <h3 class="text-base font-bold text-slate-700 mb-1">Tidak Ada Hasil</h3>
             <p class="text-xs text-slate-500 max-w-sm">
@@ -672,7 +671,7 @@ function confirmDeleteDraft(election: Election) {
               @click="searchQuery = ''; activeStatusFilter = 'Semua'"
               class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#582be8] bg-purple-50 rounded-xl hover:bg-purple-100 transition"
             >
-              <span class="material-symbols-outlined text-[16px]">refresh</span>
+              <i class="fa-solid fa-arrows-rotate text-[14px]" aria-hidden="true"></i>
               Reset Filter
             </button>
           </div>
@@ -694,7 +693,7 @@ function confirmDeleteDraft(election: Election) {
                   statusConfig[election.status]?.iconBg || 'bg-purple-50',
                   statusConfig[election.status]?.iconText || 'text-[#582be8]'
                 ]">
-                  <span class="material-symbols-outlined text-[26px]">{{ election.icon }}</span>
+                  <i :class="[mapMaterialIconToFa(election.icon), 'text-[22px]']" aria-hidden="true"></i>
                 </div>
                 <div class="space-y-1">
                   <div class="flex flex-wrap items-center gap-2">
@@ -706,7 +705,7 @@ function confirmDeleteDraft(election: Election) {
                       class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-[#582be8] border border-purple-200 shadow-xs"
                       title="Pemilihan ini aktif ditampilkan pada portal pemilih"
                     >
-                      <span class="material-symbols-outlined text-[12px]">how_to_vote</span>
+                      <i class="fa-solid fa-check-to-slot text-[11px]" aria-hidden="true"></i>
                       Aktif di Pemilih
                     </span>
                     <!-- Active Toggle Button -->
@@ -724,7 +723,7 @@ function confirmDeleteDraft(election: Election) {
                       class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium text-slate-600 bg-slate-100 hover:bg-purple-50 hover:text-[#582be8] hover:border-purple-200 border border-transparent transition cursor-pointer"
                       title="Tetapkan pemilihan ini sebagai pemilihan aktif untuk pemilih"
                     >
-                      <span class="material-symbols-outlined text-[12px]">check_box_outline_blank</span>
+                      <i class="fa-regular fa-square text-[11px]" aria-hidden="true"></i>
                       Set Aktif
                     </button>
                   </div>
@@ -734,51 +733,51 @@ function confirmDeleteDraft(election: Election) {
                       class="text-slate-900 hover:text-[#582be8] transition inline-flex items-center gap-1.5 group"
                     >
                       <span>{{ election.name }}</span>
-                      <span class="material-symbols-outlined text-[16px] text-slate-400 group-hover:text-[#582be8] transition">arrow_outward</span>
+                      <i class="fa-solid fa-arrow-up-right-from-square text-[13px] text-slate-400 group-hover:text-[#582be8] transition" aria-hidden="true"></i>
                     </NuxtLink>
                   </h3>
                   <div class="flex flex-wrap items-center gap-4 text-slate-500 text-xs pt-1">
                     <!-- Date Info -->
                     <template v-if="election.status === 'Berlangsung'">
                       <span class="flex items-center gap-1.5">
-                        <span class="material-symbols-outlined text-[16px]">event</span>
+                        <i class="fa-regular fa-calendar text-[14px]" aria-hidden="true"></i>
                         {{ formatDateRange(election.startDate, election.endDate) }}
                       </span>
                     </template>
                     <template v-else-if="election.status === 'Terjadwal'">
                       <span class="flex items-center gap-1.5 text-amber-700 font-medium">
-                        <span class="material-symbols-outlined text-[16px]">schedule</span>
+                        <i class="fa-regular fa-clock text-[14px]" aria-hidden="true"></i>
                         Mulai {{ formatDate(election.startDate) }} WIB
                       </span>
                     </template>
                     <template v-else-if="election.status === 'Selesai'">
                       <span class="flex items-center gap-1.5">
-                        <span class="material-symbols-outlined text-[16px]">history</span>
+                        <i class="fa-solid fa-clock-rotate-left text-[14px]" aria-hidden="true"></i>
                         Berakhir {{ formatDate(election.endDate) }} • {{ election.candidates }} {{ election.candidateLabel }}
                       </span>
                     </template>
                     <template v-else>
                       <span class="flex items-center gap-1.5 text-slate-500">
-                        <span class="material-symbols-outlined text-[16px]">info</span>
+                        <i class="fa-solid fa-circle-info text-[14px]" aria-hidden="true"></i>
                         {{ election.info || 'Menunggu kelengkapan berkas' }}
                       </span>
                     </template>
 
                     <!-- Candidate info (non-Draft, non-Selesai) -->
                     <span v-if="election.status !== 'Draft' && election.status !== 'Selesai'" class="flex items-center gap-1.5">
-                      <span class="material-symbols-outlined text-[16px]">person</span>
+                      <i class="fa-solid fa-user text-[14px]" aria-hidden="true"></i>
                       {{ election.candidates }} {{ election.candidateLabel }}
                     </span>
 
                     <!-- Selesai: Final turnout -->
                     <span v-if="election.status === 'Selesai'" class="flex items-center gap-1.5 font-medium text-indigo-700">
-                      <span class="material-symbols-outlined text-[16px]">verified</span>
+                      <i class="fa-solid fa-circle-check text-[14px]" aria-hidden="true"></i>
                       {{ election.dptVoted.toLocaleString() }} Suara Sah ({{ election.turnout }}% Final Turnout)
                     </span>
 
                     <!-- Draft: candidate info -->
                     <span v-if="election.status === 'Draft' && election.candidates > 0" class="flex items-center gap-1.5">
-                      <span class="material-symbols-outlined text-[16px]">person</span>
+                      <i class="fa-solid fa-user text-[14px]" aria-hidden="true"></i>
                       {{ election.candidates }} {{ election.candidateLabel }}
                     </span>
                   </div>
@@ -792,7 +791,7 @@ function confirmDeleteDraft(election: Election) {
                   statusConfig[election.status]?.text
                 ]">
                   <template v-if="election.status === 'Selesai'">
-                    <span class="material-symbols-outlined text-[14px]">done_all</span>
+                    <i class="fa-solid fa-check-double text-[12px]" aria-hidden="true"></i>
                   </template>
                   <template v-else>
                     <span :class="[
@@ -829,7 +828,7 @@ function confirmDeleteDraft(election: Election) {
                   :to="`/admin/elections/${election.id}`"
                   class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#582be8] text-white text-xs font-semibold rounded-xl hover:bg-[#471ec7] shadow-sm shadow-purple-600/20 transition"
                 >
-                  <span class="material-symbols-outlined text-[18px]">query_stats</span>
+                  <i class="fa-solid fa-chart-line text-[15px]" aria-hidden="true"></i>
                   Kelola & Monitoring
                 </NuxtLink>
                 <button
@@ -837,16 +836,14 @@ function confirmDeleteDraft(election: Election) {
                   class="p-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50 shadow-sm transition"
                   title="Edit Pemilihan"
                 >
-                  <span class="material-symbols-outlined text-[20px]">edit</span>
+                  <i class="fa-solid fa-pen-to-square text-[17px]" aria-hidden="true"></i>
                 </button>
                 <button
                   @click="openDeleteModal(election)"
                   class="p-2 rounded-xl bg-white border border-red-200 text-red-600 hover:text-red-700 hover:bg-red-50 shadow-sm transition cursor-pointer"
                   title="Hapus Pemilihan"
                 >
-                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
+                  <i class="fa-solid fa-trash text-[17px]" aria-hidden="true"></i>
                 </button>
               </div>
             </div>
@@ -862,14 +859,14 @@ function confirmDeleteDraft(election: Election) {
                   :to="`/admin/elections/${election.id}`"
                   class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#582be8] text-white text-xs font-semibold rounded-xl hover:bg-[#471ec7] shadow-sm shadow-purple-600/20 transition"
                 >
-                  <span class="material-symbols-outlined text-[16px]">query_stats</span>
+                  <i class="fa-solid fa-chart-line text-[14px]" aria-hidden="true"></i>
                   Kelola & Monitoring
                 </NuxtLink>
                 <button
                   @click="openDetailModal(election)"
                   class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-50 shadow-sm transition"
                 >
-                  <span class="material-symbols-outlined text-[16px]">visibility</span>
+                  <i class="fa-regular fa-eye text-[14px]" aria-hidden="true"></i>
                   Ringkasan
                 </button>
                 <button
@@ -877,16 +874,14 @@ function confirmDeleteDraft(election: Election) {
                   class="p-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50 shadow-sm transition"
                   title="Edit Paslon & Aturan"
                 >
-                  <span class="material-symbols-outlined text-[18px]">edit</span>
+                  <i class="fa-solid fa-pen-to-square text-[15px]" aria-hidden="true"></i>
                 </button>
                 <button
                   @click="openDeleteModal(election)"
                   class="p-2 rounded-xl bg-white border border-red-200 text-red-600 hover:text-red-700 hover:bg-red-50 shadow-sm transition cursor-pointer"
                   title="Hapus Pemilihan"
                 >
-                  <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
+                  <i class="fa-solid fa-trash text-[15px]" aria-hidden="true"></i>
                 </button>
               </div>
             </div>
@@ -901,23 +896,21 @@ function confirmDeleteDraft(election: Election) {
                   :to="`/admin/elections/${election.id}`"
                   class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-purple-50 text-[#582be8] border border-purple-200 text-xs font-semibold rounded-xl hover:bg-purple-100 transition"
                 >
-                  <span class="material-symbols-outlined text-[16px]">query_stats</span>
+                  <i class="fa-solid fa-chart-line text-[14px]" aria-hidden="true"></i>
                   Kelola Draft
                 </NuxtLink>
                 <button
                   @click="confirmDeleteDraft(election)"
                   class="inline-flex items-center gap-1.5 px-3.5 py-2 text-red-600 hover:bg-red-50 text-xs font-semibold border border-red-200 rounded-xl transition cursor-pointer"
                 >
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
+                  <i class="fa-solid fa-trash text-[13px]" aria-hidden="true"></i>
                   Hapus Draft
                 </button>
                 <button
                   @click="openEditModal(election)"
                   class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#582be8] text-white text-xs font-semibold rounded-xl hover:bg-[#471ec7] shadow-sm shadow-purple-600/20 transition"
                 >
-                  <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  <i class="fa-solid fa-arrow-right text-[13px]" aria-hidden="true"></i>
                   Lanjutkan Setup
                 </button>
               </div>
@@ -934,14 +927,14 @@ function confirmDeleteDraft(election: Election) {
                   :to="`/admin/elections/${election.id}`"
                   class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-purple-50 text-[#582be8] border border-purple-200 text-xs font-semibold rounded-xl hover:bg-purple-100 transition"
                 >
-                  <span class="material-symbols-outlined text-[16px]">query_stats</span>
+                  <i class="fa-solid fa-chart-line text-[14px]" aria-hidden="true"></i>
                   Kelola & Monitoring
                 </NuxtLink>
                 <button
                   @click="openDetailModal(election)"
                   class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-50 shadow-sm transition"
                 >
-                  <span class="material-symbols-outlined text-[16px]">description</span>
+                  <i class="fa-regular fa-file-lines text-[14px]" aria-hidden="true"></i>
                   Lihat Berita Acara Rekapitulasi
                 </button>
                 <button
@@ -949,9 +942,7 @@ function confirmDeleteDraft(election: Election) {
                   class="p-2 rounded-xl bg-white border border-red-200 text-red-600 hover:text-red-700 hover:bg-red-50 shadow-sm transition cursor-pointer"
                   title="Hapus Pemilihan"
                 >
-                  <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
+                  <i class="fa-solid fa-trash text-[15px]" aria-hidden="true"></i>
                 </button>
               </div>
             </div>
@@ -972,7 +963,7 @@ function confirmDeleteDraft(election: Election) {
         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
           <div class="flex items-center justify-between pb-3 border-b-0">
             <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-[#582be8] text-[20px]">account_tree</span>
+              <i class="fa-solid fa-diagram-project text-[#582be8] text-[17px]" aria-hidden="true"></i>
               <h4 class="text-base font-bold text-slate-900">
                 Alur Siklus Pemilu
               </h4>
@@ -1041,7 +1032,7 @@ function confirmDeleteDraft(election: Election) {
         <div class="bg-gradient-to-br from-[#582be8] to-[#4000c6] p-6 rounded-2xl shadow-md shadow-purple-600/20 text-white space-y-4">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
-              <span class="material-symbols-outlined text-white text-[22px]">verified_user</span>
+              <i class="fa-solid fa-shield-halved text-white text-[19px]" aria-hidden="true"></i>
             </div>
             <div>
               <h5 class="text-[15px] font-bold leading-tight">Integritas Bilik Suara</h5>
@@ -1055,7 +1046,7 @@ function confirmDeleteDraft(election: Election) {
             <span class="font-mono text-[10px] text-purple-200">SLA Server: 99.98%</span>
             <a class="inline-flex items-center gap-1 font-semibold text-white hover:underline" href="#">
               Audit Log
-              <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+              <i class="fa-solid fa-arrow-right text-[12px]" aria-hidden="true"></i>
             </a>
           </div>
         </div>
@@ -1063,7 +1054,7 @@ function confirmDeleteDraft(election: Election) {
         <!-- Quick Tips Card -->
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
           <div class="flex items-center gap-2 text-slate-900">
-            <span class="material-symbols-outlined text-amber-600 text-[20px]">lightbulb</span>
+            <i class="fa-regular fa-lightbulb text-amber-600 text-[17px]" aria-hidden="true"></i>
             <h5 class="text-sm font-bold">Tips Penjadwalan</h5>
           </div>
           <p class="text-xs text-slate-500 leading-relaxed">
@@ -1087,7 +1078,7 @@ function confirmDeleteDraft(election: Election) {
             <div class="sticky top-0 bg-white border-b border-slate-100 px-6 py-4 rounded-t-2xl flex items-center justify-between z-10">
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-purple-50 text-[#582be8] flex items-center justify-center">
-                  <span class="material-symbols-outlined text-[22px]">add_circle</span>
+                  <i class="fa-solid fa-circle-plus text-[19px]" aria-hidden="true"></i>
                 </div>
                 <div>
                   <h3 class="text-base font-bold text-slate-900">Buat Pemilihan Baru</h3>
@@ -1095,7 +1086,7 @@ function confirmDeleteDraft(election: Election) {
                 </div>
               </div>
               <button @click="showAddModal = false" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition">
-                <span class="material-symbols-outlined text-[20px]">close</span>
+                <i class="fa-solid fa-xmark text-[16px]" aria-hidden="true"></i>
               </button>
             </div>
 
@@ -1165,7 +1156,7 @@ function confirmDeleteDraft(election: Election) {
               <!-- Status Hint -->
               <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
                 <p class="text-[11px] text-slate-500 leading-relaxed">
-                  <span class="material-symbols-outlined text-[14px] align-text-bottom mr-0.5">info</span>
+                  <i class="fa-solid fa-circle-info text-[12px] mr-1" aria-hidden="true"></i>
                   <strong class="text-slate-700">Status otomatis:</strong> Jika tanggal mulai dan selesai diisi, status akan menjadi <strong class="text-amber-700">Terjadwal</strong>. Jika tidak, status akan menjadi <strong class="text-slate-600">Draft</strong>.
                 </p>
               </div>
@@ -1185,7 +1176,7 @@ function confirmDeleteDraft(election: Election) {
                 :disabled="isSubmitting"
                 class="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] disabled:opacity-60 disabled:cursor-not-allowed rounded-xl shadow-md shadow-purple-600/25 transition"
               >
-                <span v-if="isSubmitting" class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+                <i v-if="isSubmitting" class="fa-solid fa-spinner text-[14px] animate-spin" aria-hidden="true"></i>
                 <span>{{ isSubmitting ? 'Menyimpan...' : 'Simpan Pemilihan' }}</span>
               </button>
             </div>
@@ -1212,7 +1203,7 @@ function confirmDeleteDraft(election: Election) {
                   statusConfig[detailElection.status]?.iconBg,
                   statusConfig[detailElection.status]?.iconText
                 ]">
-                  <span class="material-symbols-outlined text-[22px]">{{ detailElection.icon }}</span>
+                  <i :class="[mapMaterialIconToFa(detailElection.icon), 'text-[19px]']" aria-hidden="true"></i>
                 </div>
                 <div>
                   <h3 class="text-base font-bold text-slate-900">Detail Pemilihan</h3>
@@ -1220,7 +1211,7 @@ function confirmDeleteDraft(election: Election) {
                 </div>
               </div>
               <button @click="showDetailModal = false" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition">
-                <span class="material-symbols-outlined text-[20px]">close</span>
+                <i class="fa-solid fa-xmark text-[16px]" aria-hidden="true"></i>
               </button>
             </div>
 
@@ -1259,7 +1250,7 @@ function confirmDeleteDraft(election: Election) {
               <!-- Schedule -->
               <div class="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-3">
                 <h5 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                  <span class="material-symbols-outlined text-[16px]">event</span>
+                  <i class="fa-regular fa-calendar text-[14px]" aria-hidden="true"></i>
                   Jadwal Pemilihan
                 </h5>
                 <div class="grid grid-cols-2 gap-3">
@@ -1277,7 +1268,7 @@ function confirmDeleteDraft(election: Election) {
               <!-- Participation (if applicable) -->
               <div v-if="detailElection.dptTarget > 0" class="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-3">
                 <h5 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                  <span class="material-symbols-outlined text-[16px]">groups</span>
+                  <i class="fa-solid fa-users text-[14px]" aria-hidden="true"></i>
                   Partisipasi
                 </h5>
                 <div class="flex items-center justify-between text-xs">
@@ -1296,7 +1287,7 @@ function confirmDeleteDraft(election: Election) {
               <!-- Additional info -->
               <div v-if="detailElection.info" class="p-3 bg-amber-50 rounded-xl border border-amber-100">
                 <p class="text-xs text-amber-800 flex items-center gap-1.5">
-                  <span class="material-symbols-outlined text-[16px]">info</span>
+                  <i class="fa-solid fa-circle-info text-[14px]" aria-hidden="true"></i>
                   {{ detailElection.info }}
                 </p>
               </div>
@@ -1308,7 +1299,7 @@ function confirmDeleteDraft(election: Election) {
                 :to="`/admin/elections/${detailElection.id}`"
                 class="px-4 py-2 text-xs font-semibold text-[#582be8] bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-xl transition inline-flex items-center gap-1.5"
               >
-                <span class="material-symbols-outlined text-[16px]">query_stats</span>
+                <i class="fa-solid fa-chart-line text-[14px]" aria-hidden="true"></i>
                 Kelola & Monitoring Penuh
               </NuxtLink>
               <div class="flex items-center gap-2">
@@ -1345,7 +1336,7 @@ function confirmDeleteDraft(election: Election) {
             <div class="sticky top-0 bg-white border-b border-slate-100 px-6 py-4 rounded-t-2xl flex items-center justify-between z-10">
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                  <span class="material-symbols-outlined text-[22px]">edit</span>
+                  <i class="fa-solid fa-pen-to-square text-[18px]" aria-hidden="true"></i>
                 </div>
                 <div>
                   <h3 class="text-base font-bold text-slate-900">Edit Pemilihan</h3>
@@ -1353,7 +1344,7 @@ function confirmDeleteDraft(election: Election) {
                 </div>
               </div>
               <button @click="showEditModal = false" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition">
-                <span class="material-symbols-outlined text-[20px]">close</span>
+                <i class="fa-solid fa-xmark text-[16px]" aria-hidden="true"></i>
               </button>
             </div>
 
@@ -1475,7 +1466,7 @@ function confirmDeleteDraft(election: Election) {
           <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm border border-slate-200">
             <div class="p-6 text-center">
               <div class="w-14 h-14 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center mx-auto mb-4">
-                <span class="material-symbols-outlined text-[30px]">warning</span>
+                <i class="fa-solid fa-triangle-exclamation text-[26px]" aria-hidden="true"></i>
               </div>
               <h3 class="text-base font-bold text-slate-900 mb-2">{{ confirmTitle }}</h3>
               <p class="text-xs text-slate-500 leading-relaxed">{{ confirmMessage }}</p>
@@ -1514,10 +1505,10 @@ function confirmDeleteDraft(election: Election) {
           v-if="showToast"
           class="fixed bottom-6 right-6 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 border border-slate-700 text-xs"
         >
-          <span class="material-symbols-outlined text-emerald-400 text-[20px] shrink-0">check_circle</span>
+          <i class="fa-solid fa-circle-check text-emerald-400 text-[18px] shrink-0" aria-hidden="true"></i>
           <span class="flex-1 leading-snug">{{ toastMessage }}</span>
           <button @click="showToast = false" class="text-slate-400 hover:text-white shrink-0">
-            <span class="material-symbols-outlined text-[16px]">close</span>
+            <i class="fa-solid fa-xmark text-[14px]" aria-hidden="true"></i>
           </button>
         </div>
       </Transition>
@@ -1527,7 +1518,6 @@ function confirmDeleteDraft(election: Election) {
 
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
 
 /* Modal Transition */
 .modal-fade-enter-active,

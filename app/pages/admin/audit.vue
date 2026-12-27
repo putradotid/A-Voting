@@ -272,9 +272,7 @@ onUnmounted(() => {
           @click="handleManualRefresh"
           class="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 cursor-pointer disabled:opacity-60"
         >
-          <span :class="['material-symbols-outlined text-lg text-slate-500', isRefreshing ? 'animate-spin text-[#582be8]' : '']">
-            refresh
-          </span>
+          <i :class="['fa-solid fa-arrows-rotate text-[15px] text-slate-500', isRefreshing ? 'animate-spin text-[#582be8]' : '']" aria-hidden="true"></i>
           {{ isRefreshing ? 'Menyinkronkan...' : 'Refresh Data' }}
         </button>
 
@@ -283,7 +281,7 @@ onUnmounted(() => {
           onclick="window.print()"
           class="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 cursor-pointer"
         >
-          <span class="material-symbols-outlined text-lg text-slate-500">print</span>
+          <i class="fa-solid fa-print text-[15px] text-slate-500" aria-hidden="true"></i>
           Cetak Berita Acara (BA)
         </button>
       </div>
@@ -298,7 +296,7 @@ onUnmounted(() => {
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Suara Masuk</span>
             <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-[#582be8]">
-              <span class="material-symbols-outlined">how_to_vote</span>
+              <i class="fa-solid fa-check-to-slot text-[18px]" aria-hidden="true"></i>
             </div>
           </div>
           <div class="mt-4">
@@ -324,7 +322,7 @@ onUnmounted(() => {
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Belum Menggunakan Hak</span>
             <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <span class="material-symbols-outlined">hourglass_top</span>
+              <i class="fa-solid fa-hourglass-half text-[17px]" aria-hidden="true"></i>
             </div>
           </div>
           <div class="mt-4">
@@ -350,7 +348,7 @@ onUnmounted(() => {
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Integritas Hash SHA-256</span>
             <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <span class="material-symbols-outlined">verified</span>
+              <i class="fa-solid fa-circle-check text-[18px]" aria-hidden="true"></i>
             </div>
           </div>
           <div class="mt-4">
@@ -376,7 +374,7 @@ onUnmounted(() => {
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Status Kuorum</span>
             <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <span class="material-symbols-outlined">policy</span>
+              <i class="fa-solid fa-shield-halved text-[18px]" aria-hidden="true"></i>
             </div>
           </div>
           <div class="mt-4">
@@ -451,7 +449,7 @@ onUnmounted(() => {
               v-if="cand.isLeading"
               class="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-[#582be8] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-white shadow-sm"
             >
-              <span class="material-symbols-outlined text-[13px]">military_tech</span>
+              <i class="fa-solid fa-award text-[12px]" aria-hidden="true"></i>
               Unggul Sementara
             </span>
 
@@ -489,7 +487,7 @@ onUnmounted(() => {
             <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
               <span>Nomor Paslon: <strong class="font-mono text-slate-700">#{{ cand.ballotNumber }}</strong></span>
               <span class="font-mono font-semibold text-emerald-600 inline-flex items-center gap-1">
-                <span class="material-symbols-outlined text-[14px]">verified</span>
+                <i class="fa-solid fa-circle-check text-[13px]" aria-hidden="true"></i>
                 Hash Verified
               </span>
             </div>
@@ -498,7 +496,7 @@ onUnmounted(() => {
 
         <!-- Empty State -->
         <div v-else class="text-center py-12 text-slate-500 border border-dashed border-slate-200 rounded-xl my-4">
-          <span class="material-symbols-outlined text-[36px] text-slate-300">groups</span>
+          <i class="fa-solid fa-users text-[32px] text-slate-300" aria-hidden="true"></i>
           <p class="text-xs font-semibold text-slate-700 mt-2">
             Belum ada pasangan calon yang terdaftar pada agenda pemilihan ini.
           </p>
@@ -509,13 +507,14 @@ onUnmounted(() => {
 
         <div class="mt-4 flex flex-col justify-between gap-2 rounded-xl bg-slate-50 p-3.5 text-xs text-slate-600 sm:flex-row sm:items-center border border-slate-200">
           <div class="flex items-start gap-2">
-            <span class="material-symbols-outlined text-lg text-slate-400">info</span>
+            <i class="fa-solid fa-circle-info text-[15px] text-slate-400 mt-0.5 shrink-0" aria-hidden="true"></i>
             <span>
               Total Suara Masuk: <strong class="text-slate-900 font-mono">{{ dptVoted.toLocaleString('id-ID') }} Suara</strong> dari <strong class="text-slate-900 font-mono">{{ dptTotal.toLocaleString('id-ID') }} DPT</strong>.
             </span>
           </div>
-          <span class="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-            ✓ Seluruh Suara Masuk Tersegel Kriptografi
+          <span class="inline-flex items-center gap-1.5 text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+            <i class="fa-solid fa-check text-[11px]" aria-hidden="true"></i>
+            <span>Seluruh Suara Masuk Tersegel Kriptografi</span>
           </span>
         </div>
       </section>
@@ -566,7 +565,7 @@ onUnmounted(() => {
                 </td>
                 <td class="px-5 py-4">
                   <span class="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
-                    <span class="material-symbols-outlined text-sm">check_circle</span> 100% Anonim
+                    <i class="fa-solid fa-circle-check text-xs" aria-hidden="true"></i> 100% Anonim
                   </span>
                 </td>
                 <td class="px-5 py-4 font-mono text-slate-600 text-[11px]">
@@ -586,7 +585,7 @@ onUnmounted(() => {
                 </td>
                 <td class="px-5 py-4">
                   <span class="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
-                    <span class="material-symbols-outlined text-sm">check_circle</span> Anti Pemilihan Ganda
+                    <i class="fa-solid fa-circle-check text-xs" aria-hidden="true"></i> Anti Pemilihan Ganda
                   </span>
                 </td>
                 <td class="px-5 py-4 font-mono text-slate-600 text-[11px]">
@@ -606,7 +605,7 @@ onUnmounted(() => {
                 </td>
                 <td class="px-5 py-4">
                   <span class="inline-flex items-center gap-1 rounded-md bg-purple-50 px-2 py-1 text-[10px] font-semibold text-[#582be8]">
-                    <span class="material-symbols-outlined text-sm">lock</span> Terkunci untuk Voter
+                    <i class="fa-solid fa-lock text-xs" aria-hidden="true"></i> Terkunci untuk Voter
                   </span>
                 </td>
                 <td class="px-5 py-4 font-mono text-slate-600 text-[11px]">

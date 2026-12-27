@@ -10,6 +10,7 @@ const route = useRoute()
 const router = useRouter()
 
 import { onMounted, onUnmounted } from 'vue'
+import { mapMaterialIconToFa } from '~/utils/iconMap'
 import {
   collection,
   onSnapshot,
@@ -143,11 +144,11 @@ function switchTab(key: TabKey) {
 }
 
 const tabs = computed<{ key: TabKey; label: string; icon: string; count?: string | number }[]>(() => [
-  { key: 'ringkasan', label: 'Ringkasan', icon: 'dashboard' },
-  { key: 'kandidat', label: 'Kandidat', icon: 'groups', count: currentElectionCandidates.value.length },
-  { key: 'pemilih', label: 'Pemilih (DPT)', icon: 'how_to_reg', count: currentElection.value?.dptCount !== undefined && currentElection.value.dptCount > 0 ? currentElection.value.dptCount.toLocaleString() : (currentElection.value?.dptTarget ? currentElection.value.dptTarget.toLocaleString() : undefined) },
-  { key: 'monitoring', label: 'Monitoring Suara', icon: 'monitoring' },
-  { key: 'pengaturan', label: 'Pengaturan & Aturan', icon: 'settings' }
+  { key: 'ringkasan', label: 'Ringkasan', icon: 'fa-solid fa-table-columns' },
+  { key: 'kandidat', label: 'Kandidat', icon: 'fa-solid fa-users', count: currentElectionCandidates.value.length },
+  { key: 'pemilih', label: 'Pemilih (DPT)', icon: 'fa-solid fa-user-check', count: currentElection.value?.dptCount !== undefined && currentElection.value.dptCount > 0 ? currentElection.value.dptCount.toLocaleString() : (currentElection.value?.dptTarget ? currentElection.value.dptTarget.toLocaleString() : undefined) },
+  { key: 'monitoring', label: 'Monitoring Suara', icon: 'fa-solid fa-chart-column' },
+  { key: 'pengaturan', label: 'Pengaturan & Aturan', icon: 'fa-solid fa-gear' }
 ])
 
 // ─── Status Config ───────────────────────────────────────────────────
@@ -209,6 +210,7 @@ const statusTheme = computed(() => {
 function formatDate(dateStr: string): string {
   if (!dateStr) return '-'
   const d = new Date(dateStr)
+  if (isNaN(d.getTime())) return '-'
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
   const day = String(d.getDate()).padStart(2, '0')
   const mon = months[d.getMonth()]
@@ -248,7 +250,8 @@ const editForm = ref({
   level: '',
   status: 'Berlangsung' as ElectionStatus,
   startDate: '',
-  endDate: ''
+  endDate: '',
+  announcementDate: ''
 })
 
 function openEditModal() {
@@ -263,7 +266,8 @@ function openEditModal() {
     level: currentElection.value.level,
     status: currentElection.value.status,
     startDate: formatDatetimeLocal(currentElection.value.startDate),
-    endDate: formatDatetimeLocal(currentElection.value.endDate)
+    endDate: formatDatetimeLocal(currentElection.value.endDate),
+    announcementDate: formatDatetimeLocal(currentElection.value.announcementDate || '')
   }
   editErrors.value = {}
   showEditModal.value = true
@@ -290,6 +294,10 @@ function validateEditForm(): boolean {
     Object.assign(errors, scheduleVal.errors)
   }
 
+  if (editForm.value.announcementDate && isNaN(new Date(editForm.value.announcementDate).getTime())) {
+    errors.announcementDate = 'Format tanggal pengumuman tidak valid.'
+  }
+
   editErrors.value = errors
   return Object.keys(errors).length === 0
 }
@@ -307,7 +315,8 @@ async function saveEditForm() {
     level: editForm.value.level.trim() || currentElection.value.level,
     status: editForm.value.status,
     startDate: editForm.value.startDate,
-    endDate: editForm.value.endDate
+    endDate: editForm.value.endDate,
+    announcementDate: editForm.value.announcementDate || ''
   })
 
   if (!res.success) {
@@ -1367,7 +1376,7 @@ async function confirmCloseElection() {
     ═══════════════════════════════════════════════════════════════════ -->
     <div v-if="electionsLoading && !currentElection" class="bg-white p-12 rounded-2xl border border-slate-200 text-center space-y-4 max-w-lg mx-auto my-12 shadow-sm animate-pulse">
       <div class="w-16 h-16 rounded-2xl bg-purple-50 text-[#582be8] flex items-center justify-center mx-auto">
-        <span class="material-symbols-outlined text-[36px] animate-spin">progress_activity</span>
+        <i class="fa-solid fa-spinner text-[32px] animate-spin" aria-hidden="true"></i>
       </div>
       <div>
         <h3 class="text-lg font-bold text-slate-900">Memuat Data Pemilihan...</h3>
@@ -1382,7 +1391,7 @@ async function confirmCloseElection() {
     ═══════════════════════════════════════════════════════════════════ -->
     <div v-else-if="!currentElection" class="bg-white p-12 rounded-2xl border border-slate-200 text-center space-y-4 max-w-lg mx-auto my-12 shadow-sm">
       <div :class="['w-16 h-16 rounded-2xl flex items-center justify-center mx-auto', isActiveRoute ? 'bg-purple-50 text-[#582be8]' : 'bg-amber-50 text-amber-600']">
-        <span class="material-symbols-outlined text-[36px]">{{ isActiveRoute ? 'how_to_vote' : 'event_busy' }}</span>
+        <i :class="[isActiveRoute ? 'fa-solid fa-check-to-slot' : 'fa-regular fa-calendar-xmark', 'text-[30px]']" aria-hidden="true"></i>
       </div>
       <div>
         <h3 class="text-lg font-bold text-slate-900">
@@ -1402,7 +1411,7 @@ async function confirmCloseElection() {
           to="/admin/elections"
           class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#582be8] text-white text-xs font-semibold rounded-xl hover:bg-[#471ec7] shadow-sm shadow-purple-600/20 transition"
         >
-          <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+          <i class="fa-solid fa-arrow-left text-[15px]" aria-hidden="true"></i>
           Kembali ke Daftar Pemilihan
         </NuxtLink>
       </div>
@@ -1421,7 +1430,7 @@ async function confirmCloseElection() {
           to="/admin/elections"
           class="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-[#582be8] transition"
         >
-          <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+          <i class="fa-solid fa-arrow-left text-[14px]" aria-hidden="true"></i>
           <span>Daftar Pemilihan</span>
         </NuxtLink>
         <span>/</span>
@@ -1436,9 +1445,7 @@ async function confirmCloseElection() {
           class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition"
           title="Salin ID Pemilihan"
         >
-          <span class="material-symbols-outlined text-[16px] text-slate-500">
-            {{ copiedToast ? 'check' : 'content_copy' }}
-          </span>
+          <i :class="[copiedToast ? 'fa-solid fa-check text-emerald-600' : 'fa-regular fa-copy text-slate-500', 'text-[14px]']" aria-hidden="true"></i>
           <span>{{ copiedToast ? 'ID Tersalin!' : 'Salin ID' }}</span>
         </button>
 
@@ -1448,7 +1455,7 @@ async function confirmCloseElection() {
           class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#582be8] bg-purple-50 border border-purple-200 rounded-xl shadow-xs"
           title="Pemilihan ini aktif ditampilkan pada portal pemilih"
         >
-          <span class="material-symbols-outlined text-[16px]">how_to_vote</span>
+          <i class="fa-solid fa-check-to-slot text-[14px]" aria-hidden="true"></i>
           <span>Pemilihan Aktif di Portal</span>
         </span>
         <button
@@ -1457,7 +1464,7 @@ async function confirmCloseElection() {
           class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-red-600 shadow-sm transition cursor-pointer"
           title="Lepas penetapan pemilihan aktif"
         >
-          <span class="material-symbols-outlined text-[16px]">cancel</span>
+          <i class="fa-solid fa-circle-xmark text-[14px]" aria-hidden="true"></i>
           <span>Lepas Aktif</span>
         </button>
         <button
@@ -1466,7 +1473,7 @@ async function confirmCloseElection() {
           class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#582be8] bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-xl shadow-sm transition cursor-pointer"
           title="Tetapkan pemilihan ini sebagai pemilihan aktif untuk pemilih"
         >
-          <span class="material-symbols-outlined text-[16px]">how_to_vote</span>
+          <i class="fa-solid fa-check-to-slot text-[14px]" aria-hidden="true"></i>
           <span>Set Pemilihan Aktif</span>
         </button>
 
@@ -1474,7 +1481,7 @@ async function confirmCloseElection() {
           @click="openEditModal"
           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition"
         >
-          <span class="material-symbols-outlined text-[16px] text-slate-500">edit</span>
+          <i class="fa-solid fa-pen-to-square text-[14px] text-slate-500" aria-hidden="true"></i>
           <span>Edit Agenda</span>
         </button>
 
@@ -1484,9 +1491,7 @@ async function confirmCloseElection() {
           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-red-600 bg-white border border-red-200 rounded-xl hover:bg-red-50 hover:text-red-700 shadow-sm transition cursor-pointer"
           title="Hapus Pemilihan"
         >
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-          </svg>
+          <i class="fa-solid fa-trash text-[14px]" aria-hidden="true"></i>
           <span>Hapus</span>
         </button>
 
@@ -1494,7 +1499,7 @@ async function confirmCloseElection() {
           to="/admin/audit"
           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-sm shadow-purple-600/20 transition"
         >
-          <span class="material-symbols-outlined text-[16px]">receipt_long</span>
+          <i class="fa-solid fa-file-invoice text-[14px]" aria-hidden="true"></i>
           <span>Berita Acara</span>
         </NuxtLink>
       </div>
@@ -1511,7 +1516,7 @@ async function confirmCloseElection() {
         <!-- Main Identity Left -->
         <div class="flex items-start gap-4 flex-1">
           <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-[#582be8] to-[#4319c9] text-white flex items-center justify-center shadow-md shadow-purple-600/25 shrink-0">
-            <span class="material-symbols-outlined text-[32px] sm:text-[36px]">{{ currentElection.icon || 'ballot' }}</span>
+            <i :class="[mapMaterialIconToFa(currentElection.icon), 'text-[26px] sm:text-[30px]']" aria-hidden="true"></i>
           </div>
 
           <div class="space-y-2 flex-1 min-w-0">
@@ -1536,7 +1541,7 @@ async function confirmCloseElection() {
                 v-if="isActiveElection(currentElection.id)"
                 class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-[#582be8] border border-purple-200"
               >
-                <span class="material-symbols-outlined text-[14px]">how_to_vote</span>
+                <i class="fa-solid fa-check-to-slot text-[12px]" aria-hidden="true"></i>
                 Pemilihan Aktif di Portal
               </span>
 
@@ -1554,21 +1559,21 @@ async function confirmCloseElection() {
             <!-- Meta details row: Organisasi, Jabatan, Ruang Lingkup -->
             <div class="flex flex-wrap items-center gap-y-1.5 gap-x-4 text-xs text-slate-500 pt-1">
               <span class="inline-flex items-center gap-1.5 text-slate-700 font-medium">
-                <span class="material-symbols-outlined text-[16px] text-[#582be8]">corporate_fare</span>
+                <i class="fa-solid fa-building text-[14px] text-[#582be8]" aria-hidden="true"></i>
                 <strong>Organisasi:</strong> {{ currentElection.organization }}
               </span>
 
               <span class="text-slate-300">•</span>
 
               <span class="inline-flex items-center gap-1.5 text-slate-700 font-medium">
-                <span class="material-symbols-outlined text-[16px] text-[#582be8]">badge</span>
+                <i class="fa-solid fa-id-badge text-[14px] text-[#582be8]" aria-hidden="true"></i>
                 <strong>Jabatan:</strong> {{ currentElection.position }}
               </span>
 
               <span class="text-slate-300">•</span>
 
               <span class="inline-flex items-center gap-1.5 text-slate-700 font-medium">
-                <span class="material-symbols-outlined text-[16px] text-[#582be8]">layers</span>
+                <i class="fa-solid fa-layer-group text-[14px] text-[#582be8]" aria-hidden="true"></i>
                 <strong>Tingkat:</strong> {{ currentElection.level }}
               </span>
             </div>
@@ -1578,8 +1583,8 @@ async function confirmCloseElection() {
         <!-- Schedule & Operational Timer Box -->
         <div class="lg:w-80 shrink-0 bg-slate-50/90 rounded-xl border border-slate-200/90 p-4 space-y-2.5">
           <div class="flex items-center justify-between">
-            <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-              <span class="material-symbols-outlined text-[15px] text-[#582be8]">schedule</span>
+            <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <i class="fa-regular fa-clock text-[13px] text-[#582be8]" aria-hidden="true"></i>
               Jadwal Pemilihan
             </span>
             <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800" v-if="currentElection.status === 'Berlangsung'">
@@ -1618,15 +1623,15 @@ async function confirmCloseElection() {
         <div class="flex items-center justify-between">
           <span class="font-mono text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Pemilih Terdaftar (DPT)</span>
           <div class="w-10 h-10 rounded-xl bg-purple-50 text-[#582be8] flex items-center justify-center">
-            <span class="material-symbols-outlined text-[22px]">how_to_reg</span>
+            <i class="fa-solid fa-user-check text-[19px]" aria-hidden="true"></i>
           </div>
         </div>
         <div class="mt-3">
           <p class="text-2xl sm:text-3xl font-extrabold text-slate-900">
             {{ participationSummary.total > 0 ? participationSummary.total.toLocaleString() : '0' }}
           </p>
-          <p class="text-xs text-slate-400 mt-1 flex items-center gap-1">
-            <span class="material-symbols-outlined text-[15px] text-emerald-600">check_circle</span>
+          <p class="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-check text-[13px] text-emerald-600" aria-hidden="true"></i>
             Basis data mahasiswa aktif terverifikasi
             <span v-if="currentElection.dptTarget > 0" class="text-slate-500 font-mono text-[11px] block mt-0.5">
               (Target SK: {{ currentElection.dptTarget.toLocaleString() }})
@@ -1640,7 +1645,7 @@ async function confirmCloseElection() {
         <div class="flex items-center justify-between">
           <span class="font-mono text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Suara Masuk (Partisipasi)</span>
           <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <span class="material-symbols-outlined text-[22px]">how_to_vote</span>
+            <i class="fa-solid fa-check-to-slot text-[19px]" aria-hidden="true"></i>
           </div>
         </div>
         <div class="mt-3">
@@ -1670,15 +1675,15 @@ async function confirmCloseElection() {
         <div class="flex items-center justify-between">
           <span class="font-mono text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Kandidat / Paslon</span>
           <div class="w-10 h-10 rounded-xl bg-purple-50 text-[#582be8] flex items-center justify-center">
-            <span class="material-symbols-outlined text-[22px]">groups</span>
+            <i class="fa-solid fa-users text-[19px]" aria-hidden="true"></i>
           </div>
         </div>
         <div class="mt-3">
           <p class="text-2xl sm:text-3xl font-extrabold text-[#582be8]">
             {{ candidateStats.total }} <span class="text-xs font-normal text-slate-500">Kandidat Terdaftar</span>
           </p>
-          <p class="text-xs text-slate-400 mt-1 flex items-center gap-1">
-            <span class="material-symbols-outlined text-[15px] text-[#582be8]">verified</span>
+          <p class="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-check text-[13px] text-[#582be8]" aria-hidden="true"></i>
             {{ candidateStats.verified }} Lolos Verifikasi KPU
           </p>
         </div>
@@ -1689,7 +1694,7 @@ async function confirmCloseElection() {
         <div class="flex items-center justify-between">
           <span class="font-mono text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Batas Kuorum &amp; Keamanan</span>
           <div class="w-10 h-10 rounded-xl bg-purple-50 text-[#582be8] flex items-center justify-center">
-            <span class="material-symbols-outlined text-[22px]">verified_user</span>
+            <i class="fa-solid fa-shield-halved text-[19px]" aria-hidden="true"></i>
           </div>
         </div>
         <div class="mt-3">
@@ -1701,8 +1706,8 @@ async function confirmCloseElection() {
               Min. {{ currentElection.quorumPercentage }}%
             </span>
           </div>
-          <p class="text-xs text-slate-400 mt-1 flex items-center gap-1">
-            <span class="material-symbols-outlined text-[15px] text-emerald-600">lock</span>
+          <p class="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
+            <i class="fa-solid fa-lock text-[13px] text-emerald-600" aria-hidden="true"></i>
             256-Bit SHA Enkripsi Aktif
           </p>
         </div>
@@ -1725,7 +1730,7 @@ async function confirmCloseElection() {
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
           ]"
         >
-          <span class="material-symbols-outlined text-[18px]">{{ t.icon }}</span>
+          <i :class="[t.icon, 'text-[15px]']" aria-hidden="true"></i>
           <span>{{ t.label }}</span>
           <span
             v-if="t.count !== undefined"
@@ -1750,7 +1755,7 @@ async function confirmCloseElection() {
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
           <div class="flex items-center justify-between pb-3 border-b border-slate-100">
             <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-[#582be8] text-[20px]">description</span>
+              <i class="fa-regular fa-file-lines text-[#582be8] text-[17px]" aria-hidden="true"></i>
               <h3 class="text-base font-bold text-slate-900">Deskripsi &amp; Mandat Pemilihan</h3>
             </div>
             <span class="text-xs text-slate-400">SK KPU No. 04/SK-PMR/2025</span>
@@ -1780,7 +1785,7 @@ async function confirmCloseElection() {
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
           <div class="flex items-center justify-between pb-3 border-b border-slate-100">
             <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-[#582be8] text-[20px]">how_to_vote</span>
+              <i class="fa-solid fa-check-to-slot text-[#582be8] text-[17px]" aria-hidden="true"></i>
               <h3 class="text-base font-bold text-slate-900">Kandidat Terdaftar di Bilik Suara</h3>
             </div>
             <button
@@ -1788,7 +1793,7 @@ async function confirmCloseElection() {
               class="text-xs font-semibold text-[#582be8] hover:underline inline-flex items-center gap-1"
             >
               Kelola &amp; Detail Paslon
-              <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+              <i class="fa-solid fa-chevron-right text-[11px]" aria-hidden="true"></i>
             </button>
           </div>
 
@@ -1827,7 +1832,7 @@ async function confirmCloseElection() {
           </div>
 
           <div v-else class="text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-            <span class="material-symbols-outlined text-slate-300 text-[36px]">group_off</span>
+            <i class="fa-solid fa-users-slash text-slate-300 text-[30px]" aria-hidden="true"></i>
             <p class="text-xs font-semibold text-slate-600 mt-1">Belum ada paslon terdaftar dalam bilik</p>
             <p class="text-[11px] text-slate-400 max-w-sm mx-auto mt-0.5">
               Kelola paslon untuk menambahkan berkas calon pada pemilihan ini.
@@ -1839,7 +1844,7 @@ async function confirmCloseElection() {
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
           <div class="flex items-center justify-between pb-3 border-b border-slate-100">
             <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-[#582be8] text-[20px]">timeline</span>
+              <i class="fa-solid fa-timeline text-[#582be8] text-[17px]" aria-hidden="true"></i>
               <h3 class="text-base font-bold text-slate-900">Tahapan &amp; Jadwal Pelaksanaan</h3>
             </div>
             <span class="font-mono text-[11px] text-purple-700 bg-purple-50 px-2 py-0.5 rounded">SOP KPU Kampus</span>
@@ -1849,7 +1854,7 @@ async function confirmCloseElection() {
             <!-- Step 1 -->
             <div class="flex items-start gap-3">
               <div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-                <span class="material-symbols-outlined text-[14px]">check</span>
+                <i class="fa-solid fa-check text-[11px]" aria-hidden="true"></i>
               </div>
               <div class="flex-1">
                 <div class="flex items-center justify-between text-xs">
@@ -1863,7 +1868,7 @@ async function confirmCloseElection() {
             <!-- Step 2 -->
             <div class="flex items-start gap-3">
               <div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-                <span class="material-symbols-outlined text-[14px]">check</span>
+                <i class="fa-solid fa-check text-[11px]" aria-hidden="true"></i>
               </div>
               <div class="flex-1">
                 <div class="flex items-center justify-between text-xs">
@@ -1877,7 +1882,7 @@ async function confirmCloseElection() {
             <!-- Step 3 (Active) -->
             <div class="flex items-start gap-3">
               <div class="w-6 h-6 rounded-full bg-[#582be8] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm shadow-purple-600/30">
-                <span class="material-symbols-outlined text-[14px]">radio_button_checked</span>
+                <i class="fa-solid fa-circle-dot text-[11px]" aria-hidden="true"></i>
               </div>
               <div class="flex-1">
                 <div class="flex items-center justify-between text-xs">
@@ -1891,7 +1896,7 @@ async function confirmCloseElection() {
             <!-- Step 4 -->
             <div class="flex items-start gap-3">
               <div class="w-6 h-6 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center shrink-0 mt-0.5">
-                <span class="material-symbols-outlined text-[14px]">lock</span>
+                <i class="fa-solid fa-lock text-[11px]" aria-hidden="true"></i>
               </div>
               <div class="flex-1">
                 <div class="flex items-center justify-between text-xs">
@@ -1911,7 +1916,7 @@ async function confirmCloseElection() {
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
           <div class="flex items-center justify-between pb-3 border-b border-slate-100">
             <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-[#582be8] text-[20px]">pie_chart</span>
+              <i class="fa-solid fa-chart-pie text-[#582be8] text-[17px]" aria-hidden="true"></i>
               <h4 class="text-base font-bold text-slate-900">Statistik Partisipasi</h4>
             </div>
             <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-bold">LIVE</span>
@@ -1953,14 +1958,14 @@ async function confirmCloseElection() {
               @click="switchTab('monitoring')"
               class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-sm transition"
             >
-              <span class="material-symbols-outlined text-[16px]">monitoring</span>
+              <i class="fa-solid fa-chart-column text-[14px]" aria-hidden="true"></i>
               Pantau Grafik &amp; Quorum Suara
             </button>
             <button
               @click="switchTab('pemilih')"
               class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition"
             >
-              <span class="material-symbols-outlined text-[16px]">how_to_reg</span>
+              <i class="fa-solid fa-user-check text-[14px]" aria-hidden="true"></i>
               Lihat Daftar Pemilih Terdaftar
             </button>
           </div>
@@ -1970,7 +1975,7 @@ async function confirmCloseElection() {
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
           <div class="flex items-center justify-between pb-3 border-b border-slate-100">
             <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-[#582be8] text-[20px]">history</span>
+              <i class="fa-solid fa-clock-rotate-left text-[#582be8] text-[17px]" aria-hidden="true"></i>
               <h4 class="text-base font-bold text-slate-900">Aktivitas Sistem Terbaru</h4>
             </div>
             <span class="text-[10px] text-slate-400">Node Realtime</span>
@@ -2014,7 +2019,7 @@ async function confirmCloseElection() {
             to="/admin/candidates"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition"
           >
-            <span class="material-symbols-outlined text-[16px] text-slate-500">open_in_new</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[13px] text-slate-500" aria-hidden="true"></i>
             Rekap Berkas Panitia
           </NuxtLink>
 
@@ -2023,7 +2028,7 @@ async function confirmCloseElection() {
             @click="openSelectCandidateModal"
             class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition cursor-pointer"
           >
-            <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
+            <i class="fa-solid fa-user-check text-[14px]" aria-hidden="true"></i>
             + Pilih Kandidat dari Master
           </button>
         </div>
@@ -2034,7 +2039,7 @@ async function confirmCloseElection() {
         <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div class="flex items-center justify-between text-slate-400">
             <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500">Total Terdaftar</span>
-            <span class="material-symbols-outlined text-[20px] text-[#582be8]">groups</span>
+            <i class="fa-solid fa-users text-[16px] text-[#582be8]" aria-hidden="true"></i>
           </div>
           <p class="text-2xl font-extrabold text-slate-900 mt-2">{{ candidateStats.total }}</p>
           <p class="text-[11px] text-slate-400 mt-0.5">Calon / Paslon di pemilihan ini</p>
@@ -2043,7 +2048,7 @@ async function confirmCloseElection() {
         <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div class="flex items-center justify-between text-slate-400">
             <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-emerald-600">Siap di Bilik Suara</span>
-            <span class="material-symbols-outlined text-[20px] text-emerald-600">how_to_vote</span>
+            <i class="fa-solid fa-check-to-slot text-[16px] text-emerald-600" aria-hidden="true"></i>
           </div>
           <p class="text-2xl font-extrabold text-emerald-600 mt-2">{{ candidateStats.inBallot }}</p>
           <p class="text-[11px] text-slate-400 mt-0.5">Lolos verifikasi Panitia (Sah)</p>
@@ -2052,7 +2057,7 @@ async function confirmCloseElection() {
         <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div class="flex items-center justify-between text-slate-400">
             <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-amber-600">Menunggu / Revisi</span>
-            <span class="material-symbols-outlined text-[20px] text-amber-600">pending_actions</span>
+            <i class="fa-solid fa-hourglass-half text-[16px] text-amber-600" aria-hidden="true"></i>
           </div>
           <p class="text-2xl font-extrabold text-amber-600 mt-2">{{ candidateStats.pending }}</p>
           <p class="text-[11px] text-slate-400 mt-0.5">Perlu tindak lanjut berkas</p>
@@ -2061,7 +2066,7 @@ async function confirmCloseElection() {
         <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div class="flex items-center justify-between text-slate-400">
             <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500">Ditolak</span>
-            <span class="material-symbols-outlined text-[20px] text-slate-400">block</span>
+            <i class="fa-solid fa-ban text-[16px] text-slate-400" aria-hidden="true"></i>
           </div>
           <p class="text-2xl font-extrabold text-slate-500 mt-2">{{ candidateStats.rejected }}</p>
           <p class="text-[11px] text-slate-400 mt-0.5">Tidak memenuhi syarat Panitia</p>
@@ -2070,8 +2075,8 @@ async function confirmCloseElection() {
 
       <!-- Loading State -->
       <div v-if="participationsLoading" class="p-10 rounded-2xl border border-purple-100 bg-white text-center space-y-3 shadow-sm">
-        <div class="w-12 h-12 rounded-2xl bg-purple-50 text-[#582be8] flex items-center justify-center mx-auto animate-spin">
-          <span class="material-symbols-outlined text-[28px]">sync</span>
+        <div class="w-12 h-12 rounded-2xl bg-purple-50 text-[#582be8] flex items-center justify-center mx-auto">
+          <i class="fa-solid fa-arrows-rotate text-[22px] animate-spin" aria-hidden="true"></i>
         </div>
         <h4 class="text-sm font-bold text-slate-800">Menghubungkan ke Cloud Firestore...</h4>
         <p class="text-xs text-slate-400">Memuat daftar partisipasi kandidat untuk agenda pemilihan ini.</p>
@@ -2080,7 +2085,7 @@ async function confirmCloseElection() {
       <!-- Error State -->
       <div v-else-if="participationsError" class="p-6 rounded-2xl border border-red-200 bg-red-50 text-center space-y-2 shadow-sm">
         <div class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center mx-auto">
-          <span class="material-symbols-outlined text-[22px]">error</span>
+          <i class="fa-solid fa-circle-exclamation text-[18px]" aria-hidden="true"></i>
         </div>
         <h4 class="text-sm font-bold text-red-900">Gagal Memuat Partisipasi Kandidat</h4>
         <p class="text-xs text-red-700">{{ participationsError }}</p>
@@ -2131,7 +2136,7 @@ async function confirmCloseElection() {
                     c.isInBallot ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'
                   ]"
                 >
-                  <span class="material-symbols-outlined text-[13px]">{{ c.isInBallot ? 'check' : 'close' }}</span>
+                  <i :class="[c.isInBallot ? 'fa-solid fa-check' : 'fa-solid fa-xmark', 'text-[11px]']" aria-hidden="true"></i>
                   {{ c.isInBallot ? 'Siap di Bilik' : 'Belum di Bilik' }}
                 </span>
               </div>
@@ -2180,7 +2185,7 @@ async function confirmCloseElection() {
               <span class="font-mono text-[10px] uppercase text-slate-400 font-bold">Pilar Program Kerja:</span>
               <ul class="space-y-1.5 text-xs text-slate-600">
                 <li v-for="(p, idx) in c.pillars.slice(0, 3)" :key="idx" class="flex items-start gap-1.5">
-                  <span class="material-symbols-outlined text-emerald-600 text-[15px] shrink-0 mt-0.5">check_circle</span>
+                  <i class="fa-solid fa-circle-check text-emerald-600 text-[13px] shrink-0 mt-0.5" aria-hidden="true"></i>
                   <span class="break-words leading-relaxed min-w-0">{{ p }}</span>
                 </li>
               </ul>
@@ -2200,7 +2205,7 @@ async function confirmCloseElection() {
                 class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition cursor-pointer"
                 title="Lihat Detail Profil & Berkas"
               >
-                <span class="material-symbols-outlined text-[16px]">visibility</span>
+                <i class="fa-regular fa-eye text-[13px]" aria-hidden="true"></i>
                 <span>Detail</span>
               </button>
 
@@ -2210,7 +2215,7 @@ async function confirmCloseElection() {
                 class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition cursor-pointer"
                 title="Edit Data Calon"
               >
-                <span class="material-symbols-outlined text-[16px]">edit</span>
+                <i class="fa-solid fa-pen-to-square text-[13px]" aria-hidden="true"></i>
                 <span>Edit</span>
               </button>
 
@@ -2220,7 +2225,7 @@ async function confirmCloseElection() {
                 class="inline-flex items-center justify-center p-1.5 rounded-lg text-red-600 hover:bg-red-50 hover:text-red-700 border border-transparent hover:border-red-200 transition cursor-pointer"
                 title="Hapus Kandidat"
               >
-                <span class="material-symbols-outlined text-[18px]">delete</span>
+                <i class="fa-solid fa-trash text-[14px]" aria-hidden="true"></i>
               </button>
             </div>
           </div>
@@ -2230,7 +2235,7 @@ async function confirmCloseElection() {
       <!-- Empty State -->
       <div v-else class="p-10 rounded-2xl border border-dashed border-slate-300 bg-white text-center space-y-3">
         <div class="w-16 h-16 rounded-2xl bg-purple-50 text-[#582be8] flex items-center justify-center mx-auto">
-          <span class="material-symbols-outlined text-[36px]">group_off</span>
+          <i class="fa-solid fa-users-slash text-[30px]" aria-hidden="true"></i>
         </div>
         <h4 class="text-base font-bold text-slate-800">Belum Ada Calon Terdaftar</h4>
         <p class="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
@@ -2242,14 +2247,14 @@ async function confirmCloseElection() {
             @click="openSelectCandidateModal"
             class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition cursor-pointer"
           >
-            <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
+            <i class="fa-solid fa-user-check text-[14px]" aria-hidden="true"></i>
             Pilih Kandidat dari Master
           </button>
           <NuxtLink
             to="/admin/candidates"
             class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition cursor-pointer"
           >
-            <span class="material-symbols-outlined text-[18px]">open_in_new</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[14px]" aria-hidden="true"></i>
             Kelola Master Kandidat
           </NuxtLink>
         </div>
@@ -2258,7 +2263,7 @@ async function confirmCloseElection() {
       <!-- SOP & Regulasi Panitia Card -->
       <div class="p-6 rounded-2xl border border-purple-100 bg-purple-50/50 flex flex-col sm:flex-row items-start gap-4">
         <div class="w-10 h-10 rounded-xl bg-purple-100 text-[#582be8] flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-[24px]">gavel</span>
+          <i class="fa-solid fa-gavel text-[20px]" aria-hidden="true"></i>
         </div>
         <div class="space-y-1 text-xs flex-1">
           <h4 class="font-bold text-slate-900">Aturan Bisnis &amp; Regulasi Pengelolaan Paslon</h4>
@@ -2299,9 +2304,7 @@ async function confirmCloseElection() {
             title="Muat ulang data DPT dari Cloud Firestore"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition disabled:opacity-50 cursor-pointer"
           >
-            <span :class="['material-symbols-outlined text-[16px] text-slate-500', { 'animate-spin': dptLoading }]">
-              refresh
-            </span>
+            <i :class="['fa-solid fa-arrows-rotate text-[14px] text-slate-500', { 'animate-spin': dptLoading }]" aria-hidden="true"></i>
             Segarkan Data
           </button>
 
@@ -2309,7 +2312,7 @@ async function confirmCloseElection() {
             to="/admin/voter-list"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition"
           >
-            <span class="material-symbols-outlined text-[16px] text-slate-500">dataset</span>
+            <i class="fa-solid fa-database text-[14px] text-slate-500" aria-hidden="true"></i>
             Master Data Mahasiswa
           </NuxtLink>
 
@@ -2318,7 +2321,7 @@ async function confirmCloseElection() {
             @click="openAddVotersModal"
             class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition cursor-pointer"
           >
-            <span class="material-symbols-outlined text-[18px]">person_add</span>
+            <i class="fa-solid fa-user-plus text-[14px]" aria-hidden="true"></i>
             + Tambah Pemilih ke DPT
           </button>
         </div>
@@ -2326,7 +2329,7 @@ async function confirmCloseElection() {
 
       <!-- DPT Error Alert -->
       <div v-if="dptError" class="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-3">
-        <span class="material-symbols-outlined text-rose-600 text-[20px] shrink-0 mt-0.5">error</span>
+        <i class="fa-solid fa-circle-exclamation text-rose-600 text-[18px] shrink-0 mt-0.5" aria-hidden="true"></i>
         <div class="flex-1">
           <p class="text-xs font-bold text-rose-800">Gagal Memuat DPT dari Cloud Firestore</p>
           <p class="text-[11px] text-rose-600 mt-0.5">{{ dptError }}</p>
@@ -2346,7 +2349,7 @@ async function confirmCloseElection() {
           <div class="flex items-center justify-between">
             <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total DPT Terdaftar</span>
             <div class="w-8 h-8 rounded-lg bg-purple-50 text-[#582be8] flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
+              <i class="fa-solid fa-user-check text-[15px]" aria-hidden="true"></i>
             </div>
           </div>
           <div class="mt-2 flex items-baseline gap-2">
@@ -2360,7 +2363,7 @@ async function confirmCloseElection() {
           <div class="flex items-center justify-between">
             <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">Sudah Memilih</span>
             <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]">check_circle</span>
+              <i class="fa-solid fa-circle-check text-[15px]" aria-hidden="true"></i>
             </div>
           </div>
           <div class="mt-2 flex items-baseline gap-2">
@@ -2374,7 +2377,7 @@ async function confirmCloseElection() {
           <div class="flex items-center justify-between">
             <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">Belum Memilih</span>
             <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]">hourglass_top</span>
+              <i class="fa-solid fa-hourglass-half text-[15px]" aria-hidden="true"></i>
             </div>
           </div>
           <div class="mt-2 flex items-baseline gap-2">
@@ -2388,7 +2391,7 @@ async function confirmCloseElection() {
           <div class="flex items-center justify-between">
             <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">Tingkat Turnout</span>
             <div class="w-8 h-8 rounded-lg bg-purple-50 text-[#582be8] flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]">pie_chart</span>
+              <i class="fa-solid fa-chart-pie text-[15px]" aria-hidden="true"></i>
             </div>
           </div>
           <div class="mt-2 flex items-baseline gap-2">
@@ -2405,7 +2408,7 @@ async function confirmCloseElection() {
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
           <div class="relative flex-1">
-            <span class="absolute left-3.5 top-2.5 text-slate-400 material-symbols-outlined text-[18px]">search</span>
+            <i class="fa-solid fa-magnifying-glass text-[14px] text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
             <input
               v-model="dptSearchQuery"
               type="text"
@@ -2443,7 +2446,7 @@ async function confirmCloseElection() {
           title="Reset Filter DPT"
           class="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition shadow-sm cursor-pointer self-start sm:self-auto"
         >
-          <span class="material-symbols-outlined text-[18px]">filter_alt_off</span>
+          <i class="fa-solid fa-filter-circle-xmark text-[15px]" aria-hidden="true"></i>
         </button>
       </div>
 
@@ -2547,9 +2550,7 @@ async function confirmCloseElection() {
                       v.hasVoted ? 'bg-purple-100 text-[#582be8]' : 'bg-amber-100 text-amber-800'
                     ]"
                   >
-                    <span class="material-symbols-outlined text-[14px]">
-                      {{ v.hasVoted ? 'how_to_vote' : 'hourglass_top' }}
-                    </span>
+                    <i :class="[v.hasVoted ? 'fa-solid fa-check-to-slot' : 'fa-solid fa-hourglass-half', 'text-[12px]']" aria-hidden="true"></i>
                     {{ v.hasVoted ? 'Sudah Memilih' : 'Belum Memilih' }}
                   </span>
                 </td>
@@ -2586,7 +2587,7 @@ async function confirmCloseElection() {
                         title="Kirim pesan pengingat ke WhatsApp pemilih"
                         class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shadow-sm shadow-emerald-600/20 transition cursor-pointer"
                       >
-                        <span class="material-symbols-outlined text-[14px]">chat</span>
+                        <i class="fa-regular fa-comment-dots text-[12px]" aria-hidden="true"></i>
                         Hubungi WA
                       </a>
 
@@ -2598,7 +2599,7 @@ async function confirmCloseElection() {
                           title="Nomor WA belum diisi"
                           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 text-[11px] font-semibold cursor-not-allowed opacity-60"
                         >
-                          <span class="material-symbols-outlined text-[14px]">chat</span>
+                          <i class="fa-regular fa-comment-dots text-[12px]" aria-hidden="true"></i>
                           Hubungi WA
                         </button>
                         <a
@@ -2607,7 +2608,7 @@ async function confirmCloseElection() {
                           title="Nomor WA belum diisi • Hubungi via Email"
                           class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer"
                         >
-                          <span class="material-symbols-outlined text-[16px]">mail</span>
+                          <i class="fa-regular fa-envelope text-[14px]" aria-hidden="true"></i>
                         </a>
                       </template>
 
@@ -2618,7 +2619,7 @@ async function confirmCloseElection() {
                         title="Cabut Hak Suara dari Pemilihan Ini"
                         class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
                       >
-                        <span class="material-symbols-outlined text-[18px]">person_remove</span>
+                        <i class="fa-solid fa-user-minus text-[15px]" aria-hidden="true"></i>
                       </button>
                     </template>
 
@@ -2628,7 +2629,7 @@ async function confirmCloseElection() {
                       title="Hak suara telah digunakan di bilik (tidak dapat dicabut sesuai audit suara)"
                       class="p-1.5 text-slate-300 cursor-not-allowed inline-flex items-center gap-1 text-[11px]"
                     >
-                      <span class="material-symbols-outlined text-[16px]">lock</span>
+                      <i class="fa-solid fa-lock text-[13px]" aria-hidden="true"></i>
                       <span class="text-[10px] font-mono text-slate-400">Tercoblos</span>
                     </span>
                   </div>
@@ -2639,7 +2640,7 @@ async function confirmCloseElection() {
               <tr v-if="dptLoading && currentElectionVoters.length === 0">
                 <td colspan="8" class="text-center py-12 text-slate-500">
                   <div class="inline-flex items-center gap-2.5 text-xs font-semibold text-[#582be8]">
-                    <span class="material-symbols-outlined animate-spin text-[20px]">progress_activity</span>
+                    <i class="fa-solid fa-spinner animate-spin text-[16px]" aria-hidden="true"></i>
                     Memuat data DPT dari Cloud Firestore...
                   </div>
                 </td>
@@ -2648,7 +2649,7 @@ async function confirmCloseElection() {
               <!-- Empty State -->
               <tr v-if="!dptLoading && filteredElectionVoters.length === 0">
                 <td colspan="8" class="text-center py-12 text-slate-500">
-                  <span class="material-symbols-outlined text-[36px] text-slate-300">group_off</span>
+                  <i class="fa-solid fa-users-slash text-[30px] text-slate-300" aria-hidden="true"></i>
                   <p class="text-xs font-semibold text-slate-700 mt-2">Tidak ada pemilih yang sesuai dengan kriteria filter.</p>
                   <p class="text-[11px] text-slate-400 mt-0.5">
                     Gunakan tombol <strong>+ Tambah Pemilih ke DPT</strong> di atas untuk menetapkan hak suara mahasiswa.
@@ -2663,7 +2664,7 @@ async function confirmCloseElection() {
       <!-- Information & Policy Card -->
       <div class="p-5 rounded-2xl border border-dashed border-slate-300 bg-white space-y-2">
         <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
-          <span class="material-symbols-outlined text-[#582be8] text-[18px]">info</span>
+          <i class="fa-solid fa-circle-info text-[#582be8] text-[15px]" aria-hidden="true"></i>
           Prinsip Penetapan DPT per Pemilihan
         </div>
         <p class="text-[11px] text-slate-500 leading-relaxed">
@@ -2699,14 +2700,14 @@ async function confirmCloseElection() {
             @click="refreshMonitoringData"
             class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-semibold rounded-xl transition cursor-pointer disabled:opacity-60"
           >
-            <span :class="['material-symbols-outlined text-[18px]', isMonitoringRefreshing ? 'animate-spin' : '']">refresh</span>
+            <i :class="['fa-solid fa-arrows-rotate text-[15px]', isMonitoringRefreshing ? 'animate-spin' : '']" aria-hidden="true"></i>
             <span>{{ isMonitoringRefreshing ? 'Menyinkronkan...' : 'Refresh' }}</span>
           </button>
           <NuxtLink
             to="/admin/audit"
             class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#582be8] hover:bg-[#471ec7] text-white text-xs font-semibold rounded-xl shadow-md shadow-purple-600/30 transition"
           >
-            <span class="material-symbols-outlined text-[18px]">verified</span>
+            <i class="fa-solid fa-circle-check text-[15px]" aria-hidden="true"></i>
             Buka Audit &amp; Rekapitulasi
           </NuxtLink>
         </div>
@@ -2815,11 +2816,11 @@ async function confirmCloseElection() {
             <!-- Ringkasan Keamanan Kriptografi -->
             <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
-                <span class="material-symbols-outlined text-[14px] text-[#582be8]">lock</span>
+                <i class="fa-solid fa-lock text-[12px] text-[#582be8]" aria-hidden="true"></i>
                 Enkripsi AES-GCM-256 &amp; SHA-256 Aktif
               </span>
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-medium">
-                <span class="material-symbols-outlined text-[14px] text-emerald-600">shield</span>
+                <i class="fa-solid fa-shield-halved text-[12px] text-emerald-600" aria-hidden="true"></i>
                 Pilihan Kandidat Terpisah dari Identitas Pemilih
               </span>
             </div>
@@ -2858,7 +2859,7 @@ async function confirmCloseElection() {
               @click="refreshMonitoringData"
               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer disabled:opacity-60"
             >
-              <span :class="['material-symbols-outlined text-[16px] text-slate-500', isMonitoringRefreshing ? 'animate-spin text-[#582be8]' : '']">refresh</span>
+              <i :class="['fa-solid fa-arrows-rotate text-[13px] text-slate-500', isMonitoringRefreshing ? 'animate-spin text-[#582be8]' : '']" aria-hidden="true"></i>
               <span>Refresh</span>
             </button>
           </div>
@@ -2887,7 +2888,7 @@ async function confirmCloseElection() {
                   v-if="cand.isLeading"
                   class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#582be8] text-white shadow-sm shrink-0"
                 >
-                  <span class="material-symbols-outlined text-[13px]">military_tech</span>
+                  <i class="fa-solid fa-award text-[11px]" aria-hidden="true"></i>
                   Unggul Sementara
                 </span>
               </div>
@@ -2946,9 +2947,7 @@ async function confirmCloseElection() {
                     cand.status === 'Terverifikasi KPU' ? 'text-emerald-600' : 'text-amber-600'
                   ]"
                 >
-                  <span class="material-symbols-outlined text-[14px]">
-                    {{ cand.status === 'Terverifikasi KPU' ? 'verified' : 'hourglass_top' }}
-                  </span>
+                  <i :class="[cand.status === 'Terverifikasi KPU' ? 'fa-solid fa-circle-check' : 'fa-solid fa-hourglass-half', 'text-[12px]']" aria-hidden="true"></i>
                   {{ cand.status === 'Terverifikasi KPU' ? 'Terverifikasi' : cand.status }}
                 </span>
               </div>
@@ -2958,7 +2957,7 @@ async function confirmCloseElection() {
 
         <!-- Empty State Kandidat -->
         <div v-else class="text-center py-10 text-slate-500 mt-4 border border-dashed border-slate-200 rounded-xl">
-          <span class="material-symbols-outlined text-[36px] text-slate-300">groups</span>
+          <i class="fa-solid fa-users text-[30px] text-slate-300" aria-hidden="true"></i>
           <p class="text-xs font-semibold text-slate-700 mt-2">
             Belum ada kandidat/paslon yang terdaftar pada agenda pemilihan ini.
           </p>
@@ -2978,7 +2977,7 @@ async function confirmCloseElection() {
 
             <!-- Search NIM / Nama -->
             <div class="relative w-full md:w-72">
-              <span class="material-symbols-outlined text-[18px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+              <i class="fa-solid fa-magnifying-glass text-[14px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
               <input
                 v-model="monitoringVoterSearch"
                 type="text"
@@ -2990,7 +2989,7 @@ async function confirmCloseElection() {
 
           <!-- Catatan Privasi LUBER -->
           <div class="px-3.5 py-2.5 rounded-xl bg-blue-50/70 border border-blue-100 text-[11px] text-blue-900 flex items-start gap-2">
-            <span class="material-symbols-outlined text-[16px] text-blue-600 shrink-0 mt-0.5">privacy_tip</span>
+            <i class="fa-solid fa-user-shield text-[14px] text-blue-600 shrink-0 mt-0.5" aria-hidden="true"></i>
             <p class="leading-relaxed">
               Daftar ini hanya menampilkan status keikutsertaan pemilih (DPT) untuk transparansi kehadiran. Pilihan kandidat tetap dirahasiakan dan terpisah dari identitas.
             </p>
@@ -3078,9 +3077,7 @@ async function confirmCloseElection() {
                         : 'bg-slate-100 text-slate-600'
                     ]"
                   >
-                    <span class="material-symbols-outlined text-[13px]">
-                      {{ v.hasVoted ? 'check_circle' : 'hourglass_empty' }}
-                    </span>
+                    <i :class="[v.hasVoted ? 'fa-solid fa-circle-check' : 'fa-solid fa-hourglass-half', 'text-[11px]']" aria-hidden="true"></i>
                     {{ v.hasVoted ? 'Sudah Memilih' : 'Belum Memilih' }}
                   </span>
                 </td>
@@ -3093,7 +3090,7 @@ async function confirmCloseElection() {
 
           <!-- Empty State Pemilih -->
           <div v-if="filteredMonitoringVoters.length === 0" class="py-10 px-6 text-center text-slate-500">
-            <span class="material-symbols-outlined text-[36px] text-slate-300">how_to_reg</span>
+            <i class="fa-solid fa-user-check text-[30px] text-slate-300" aria-hidden="true"></i>
             <p class="text-xs font-semibold text-slate-700 mt-2">
               <template v-if="monitoringVoterFilter === 'voted' && !monitoringVoterSearch.trim()">
                 Belum ada pemilih yang menggunakan hak suaranya pada agenda ini.
@@ -3121,7 +3118,7 @@ async function confirmCloseElection() {
             @click="openEditModal"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-sm transition"
           >
-            <span class="material-symbols-outlined text-[16px]">tune</span>
+            <i class="fa-solid fa-sliders text-[14px]" aria-hidden="true"></i>
             Ubah Pengaturan
           </button>
         </div>
@@ -3131,7 +3128,7 @@ async function confirmCloseElection() {
           <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl bg-purple-50/50 border border-purple-100 gap-3">
             <div>
               <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-[#582be8] text-[18px]">how_to_vote</span>
+                <i class="fa-solid fa-check-to-slot text-[#582be8] text-[15px]" aria-hidden="true"></i>
                 <p class="font-bold text-slate-900">Penetapan Pemilihan Aktif (Portal Pemilih)</p>
               </div>
               <p class="text-slate-500 text-xs mt-1">
@@ -3141,7 +3138,7 @@ async function confirmCloseElection() {
             <div class="shrink-0 flex items-center gap-2">
               <template v-if="isActiveElection(currentElection.id)">
                 <span class="font-semibold text-[#582be8] bg-purple-100 px-3 py-1 rounded-full text-[11px] inline-flex items-center gap-1">
-                  <span class="material-symbols-outlined text-[14px]">verified</span>
+                  <i class="fa-solid fa-circle-check text-[12px]" aria-hidden="true"></i>
                   Sedang Aktif
                 </span>
                 <button
@@ -3163,7 +3160,7 @@ async function confirmCloseElection() {
                   @click="handleSetActiveElection(currentElection.id)"
                   class="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-sm shadow-purple-600/20 transition cursor-pointer inline-flex items-center gap-1"
                 >
-                  <span class="material-symbols-outlined text-[14px]">how_to_vote</span>
+                  <i class="fa-solid fa-check-to-slot text-[12px]" aria-hidden="true"></i>
                   Tetapkan sebagai Aktif
                 </button>
               </template>
@@ -3171,30 +3168,51 @@ async function confirmCloseElection() {
           </div>
 
           <!-- Config item 1 -->
-          <div class="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-100">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 rounded-xl bg-slate-50 border border-slate-100">
             <div>
               <p class="font-bold text-slate-900">Metode Verifikasi Pemilih</p>
-              <p class="text-slate-500 mt-0.5">Autentikasi kombinasi Nomor Induk Mahasiswa (NIM) + Kode Token Rahasia KPU.</p>
+              <p class="text-slate-500 mt-0.5">Autentikasi kombinasi NIM dan Tanggal Lahir mahasiswa terdaftar + Liveness Detection.</p>
             </div>
-            <span class="font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full text-[11px]">NIM + Token OTP</span>
+            <span class="font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full text-[11px] shrink-0 self-start sm:self-auto">NIM &amp; Tanggal Lahir</span>
           </div>
 
           <!-- Config item 2 -->
-          <div class="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-100">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 rounded-xl bg-slate-50 border border-slate-100">
             <div>
               <p class="font-bold text-slate-900">Transparansi Hasil ke Pemilih</p>
-              <p class="text-slate-500 mt-0.5">Grafik perolehan calon disembunyikan sampai pemungutan suara ditutup untuk mencegah bandwagon effect.</p>
+              <p class="text-slate-500 mt-0.5">Grafik perolehan suara tidak ditampilkan di sisi pemilih dan hanya dapat dipantau khusus melalui akses panitia/admin.</p>
             </div>
-            <span class="font-semibold text-purple-700 bg-purple-100 px-2.5 py-1 rounded-full text-[11px]">Terkunci Hingga Pleno</span>
+            <span class="font-semibold text-purple-700 bg-purple-100 px-2.5 py-1 rounded-full text-[11px] shrink-0 self-start sm:self-auto">Terkunci untuk Pemilih</span>
           </div>
 
           <!-- Config item 3 -->
-          <div class="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-100">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 rounded-xl bg-slate-50 border border-slate-100">
             <div>
               <p class="font-bold text-slate-900">Batas Waktu Sesi Bilik Suara</p>
               <p class="text-slate-500 mt-0.5">Maksimal durasi voter berada di dalam bilik suara digital sebelum sesi otomatis kedaluwarsa.</p>
             </div>
-            <span class="font-mono font-bold text-slate-800 bg-white border border-slate-200 px-2.5 py-1 rounded-lg text-[11px]">3 Menit</span>
+            <span class="font-mono font-bold text-slate-800 bg-white border border-slate-200 px-2.5 py-1 rounded-lg text-[11px] shrink-0 self-start sm:self-auto">30 Menit</span>
+          </div>
+
+          <!-- Config item: Tanggal Pengumuman Hasil -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 rounded-xl bg-slate-50 border border-slate-100">
+            <div>
+              <p class="font-bold text-slate-900">Tanggal Pengumuman Hasil</p>
+              <p class="text-slate-500 mt-0.5">Jadwal pengumuman resmi hasil rekapitulasi suara pemilihan kepada mahasiswa.</p>
+            </div>
+            <span
+              v-if="currentElection.announcementDate && formatDate(currentElection.announcementDate) !== '-'"
+              class="inline-flex items-center gap-1.5 font-mono font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full text-[11px] shrink-0 self-start sm:self-auto"
+            >
+              <i class="fa-regular fa-calendar text-[12px]" aria-hidden="true"></i>
+              <span>{{ formatDate(currentElection.announcementDate) }} WIB</span>
+            </span>
+            <span
+              v-else
+              class="font-semibold text-amber-700 bg-amber-100 px-2.5 py-1 rounded-full text-[11px] shrink-0 self-start sm:self-auto"
+            >
+              Belum Ditetapkan
+            </span>
           </div>
 
           <!-- Config item 4 -->
@@ -3211,7 +3229,7 @@ async function confirmCloseElection() {
       <!-- Danger Zone -->
       <div class="bg-white rounded-2xl border border-red-200 shadow-sm p-6 space-y-4">
         <div class="flex items-center gap-2 text-red-600">
-          <span class="material-symbols-outlined text-[20px]">warning</span>
+          <i class="fa-solid fa-triangle-exclamation text-[17px]" aria-hidden="true"></i>
           <h4 class="text-base font-bold">Zona Pengendalian Kritis</h4>
         </div>
         <p class="text-xs text-slate-500 leading-relaxed">
@@ -3225,9 +3243,7 @@ async function confirmCloseElection() {
             @click="promptDeleteDraft"
             class="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-sm shadow-red-600/25 transition inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
+            <i class="fa-solid fa-trash text-[13px]" aria-hidden="true"></i>
             {{ currentElection.status === 'Draft' ? 'Hapus Draft Pemilihan' : 'Hapus Pemilihan' }}
           </button>
 
@@ -3238,7 +3254,7 @@ async function confirmCloseElection() {
             @click="promptCloseElection"
             class="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-sm shadow-red-600/25 transition inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <span class="material-symbols-outlined text-[16px]">lock_clock</span>
+            <i class="fa-solid fa-lock text-[13px]" aria-hidden="true"></i>
             Tutup Pemilihan
           </button>
 
@@ -3247,7 +3263,7 @@ async function confirmCloseElection() {
             v-if="currentElection.status === 'Selesai'"
             class="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-xl inline-flex items-center gap-1.5"
           >
-            <span class="material-symbols-outlined text-[16px]">inventory_2</span>
+            <i class="fa-solid fa-box-archive text-[13px]" aria-hidden="true"></i>
             Pemilihan telah ditutup &amp; diarsipkan
           </span>
 
@@ -3256,7 +3272,7 @@ async function confirmCloseElection() {
             v-if="currentElection.status === 'Terjadwal'"
             class="px-3 py-1.5 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl inline-flex items-center gap-1.5"
           >
-            <span class="material-symbols-outlined text-[16px]">schedule</span>
+            <i class="fa-regular fa-clock text-[13px]" aria-hidden="true"></i>
             Pemilihan telah terjadwal (Ubah status melalui Ubah Pengaturan)
           </span>
 
@@ -3264,7 +3280,7 @@ async function confirmCloseElection() {
             to="/admin/elections"
             class="px-4 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition inline-flex items-center gap-1.5"
           >
-            <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+            <i class="fa-solid fa-arrow-left text-[13px]" aria-hidden="true"></i>
             Kembali ke Daftar Pemilihan
           </NuxtLink>
         </div>
@@ -3287,7 +3303,7 @@ async function confirmCloseElection() {
             <div class="sticky top-0 bg-white border-b border-slate-100 px-6 py-4 rounded-t-2xl flex items-center justify-between z-10">
               <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-purple-50 text-[#582be8] flex items-center justify-center">
-                  <span class="material-symbols-outlined text-[20px]">edit_calendar</span>
+                  <i class="fa-solid fa-pen-to-square text-[17px]" aria-hidden="true"></i>
                 </div>
                 <div>
                   <h3 class="text-base font-bold text-slate-900">Edit Pengaturan Pemilihan</h3>
@@ -3295,7 +3311,7 @@ async function confirmCloseElection() {
                 </div>
               </div>
               <button @click="showEditModal = false" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
-                <span class="material-symbols-outlined text-[20px]">close</span>
+                <i class="fa-solid fa-xmark text-[16px]" aria-hidden="true"></i>
               </button>
             </div>
 
@@ -3405,6 +3421,35 @@ async function confirmCloseElection() {
                   <p v-if="editErrors.endDate" class="text-[11px] text-red-500 mt-1">{{ editErrors.endDate }}</p>
                 </div>
               </div>
+
+              <!-- Announcement Date -->
+              <div>
+                <label for="edit-announcement-date" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Tanggal Pengumuman Hasil Pemilihan (WIB)
+                </label>
+                <div class="flex items-center gap-2">
+                  <input
+                    id="edit-announcement-date"
+                    v-model="editForm.announcementDate"
+                    type="datetime-local"
+                    class="flex-1 px-3.5 py-2 bg-slate-50 border rounded-xl text-xs text-slate-900 focus:outline-none focus:border-[#582be8]"
+                    :class="editErrors.announcementDate ? 'border-red-300' : 'border-slate-200'"
+                  >
+                  <button
+                    v-if="editForm.announcementDate"
+                    type="button"
+                    @click="editForm.announcementDate = ''"
+                    class="px-3 py-2 text-[11px] font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer shrink-0"
+                    title="Kosongkan tanggal pengumuman"
+                  >
+                    Reset
+                  </button>
+                </div>
+                <p v-if="editErrors.announcementDate" class="text-[11px] text-red-500 mt-1">{{ editErrors.announcementDate }}</p>
+                <p v-else class="text-[10px] text-slate-400 mt-1">
+                  Opsional. Jadwal pengumuman hasil resmi pemilihan kepada mahasiswa (zona waktu WIB).
+                </p>
+              </div>
             </div>
 
             <!-- Footer -->
@@ -3442,7 +3487,7 @@ async function confirmCloseElection() {
             <div class="bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between z-10 shrink-0">
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-purple-50 text-[#582be8] flex items-center justify-center">
-                  <span class="material-symbols-outlined text-[22px]">how_to_reg</span>
+                  <i class="fa-solid fa-user-check text-[19px]" aria-hidden="true"></i>
                 </div>
                 <div>
                   <h3 class="text-base font-bold text-slate-900">Pilih Kandidat / Paslon dari Master</h3>
@@ -3455,14 +3500,14 @@ async function confirmCloseElection() {
                 @click="showSelectCandidateModal = false"
                 class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
               >
-                <span class="material-symbols-outlined text-[20px]">close</span>
+                <i class="fa-solid fa-xmark text-[16px]" aria-hidden="true"></i>
               </button>
             </div>
 
             <!-- Search & Filter Controls -->
             <div class="p-4 bg-slate-50/80 border-b border-slate-100 flex flex-col sm:flex-row gap-3 shrink-0">
               <div class="relative flex-1">
-                <span class="absolute left-3 top-2.5 text-slate-400 material-symbols-outlined text-[18px]">search</span>
+                <i class="fa-solid fa-magnifying-glass text-[14px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
                 <input
                   v-model="candidateSearchQuery"
                   type="text"
@@ -3503,7 +3548,7 @@ async function confirmCloseElection() {
               <!-- Empty State: Master Database Kosong atau Tidak ada Hasil Cari -->
               <div v-if="availableMasterCandidates.length === 0" class="p-8 text-center space-y-3">
                 <div class="w-12 h-12 rounded-xl bg-purple-50 text-[#582be8] flex items-center justify-center mx-auto">
-                  <span class="material-symbols-outlined text-[28px]">search_off</span>
+                  <i class="fa-solid fa-magnifying-glass text-[24px]" aria-hidden="true"></i>
                 </div>
                 <h4 class="text-sm font-bold text-slate-800">Tidak Ada Kandidat Master Ditemukan</h4>
                 <p class="text-xs text-slate-500 max-w-md mx-auto">
@@ -3514,7 +3559,7 @@ async function confirmCloseElection() {
                     to="/admin/candidates"
                     class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md transition"
                   >
-                    <span class="material-symbols-outlined text-[16px]">add</span>
+                    <i class="fa-solid fa-plus text-[13px]" aria-hidden="true"></i>
                     Daftarkan Master Kandidat Baru
                   </NuxtLink>
                 </div>
@@ -3553,13 +3598,12 @@ async function confirmCloseElection() {
                         v-model="selectedCandidateIdsToAdd"
                         class="h-4 w-4 rounded border-slate-300 text-[#582be8] focus:ring-[#582be8]/20 cursor-pointer"
                       />
-                      <span
+                      <i
                         v-else
-                        class="material-symbols-outlined text-[18px] text-emerald-600 inline-block"
+                        class="fa-solid fa-circle-check text-[15px] text-emerald-600 inline-block"
                         title="Sudah terdaftar di agenda pemilihan ini"
-                      >
-                        check_circle
-                      </span>
+                        aria-hidden="true"
+                      ></i>
                     </td>
 
                     <!-- Profil Master -->
@@ -3569,7 +3613,7 @@ async function confirmCloseElection() {
                           class="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs text-white shrink-0 shadow-sm"
                           :style="{ backgroundColor: c.color || '#582be8' }"
                         >
-                          <span class="material-symbols-outlined text-[16px]">{{ c.type === 'pair' ? 'groups' : 'person' }}</span>
+                          <i :class="[c.type === 'pair' ? 'fa-solid fa-users' : 'fa-solid fa-user', 'text-[14px]']" aria-hidden="true"></i>
                         </div>
                         <div class="min-w-0">
                           <p class="font-bold text-slate-900 truncate">{{ c.name }}</p>
@@ -3600,7 +3644,7 @@ async function confirmCloseElection() {
                         v-if="c.isRegistered"
                         class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 border border-emerald-200"
                       >
-                        <span class="material-symbols-outlined text-[12px]">check</span>
+                        <i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i>
                         Sudah Terdaftar
                       </span>
                       <span
@@ -3622,7 +3666,7 @@ async function confirmCloseElection() {
                   to="/admin/candidates"
                   class="text-xs text-[#582be8] hover:underline font-semibold flex items-center gap-1"
                 >
-                  <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[13px]" aria-hidden="true"></i>
                   Kelola / Buat Master Kandidat
                 </NuxtLink>
               </div>
@@ -3641,7 +3685,7 @@ async function confirmCloseElection() {
                   :disabled="selectedCandidateIdsToAdd.length === 0"
                   class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] disabled:opacity-50 disabled:cursor-not-allowed rounded-xl shadow-md shadow-purple-600/25 transition cursor-pointer"
                 >
-                  <span class="material-symbols-outlined text-[16px]">check</span>
+                  <i class="fa-solid fa-check text-[13px]" aria-hidden="true"></i>
                   Tetapkan Kandidat Terpilih ({{ selectedCandidateIdsToAdd.length }})
                 </button>
               </div>
@@ -3666,7 +3710,7 @@ async function confirmCloseElection() {
             <div class="bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between z-10 shrink-0">
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-purple-50 text-[#582be8] flex items-center justify-center">
-                  <span class="material-symbols-outlined text-[22px]">person_add</span>
+                  <i class="fa-solid fa-user-plus text-[19px]" aria-hidden="true"></i>
                 </div>
                 <div>
                   <h3 class="text-base font-bold text-slate-900">Tetapkan Mahasiswa ke DPT Pemilihan</h3>
@@ -3679,14 +3723,14 @@ async function confirmCloseElection() {
                 @click="showAddVotersModal = false"
                 class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
               >
-                <span class="material-symbols-outlined text-[20px]">close</span>
+                <i class="fa-solid fa-xmark text-[16px]" aria-hidden="true"></i>
               </button>
             </div>
 
             <!-- Search & Filter Controls -->
             <div class="p-4 bg-slate-50/80 border-b border-slate-100 flex flex-col sm:flex-row gap-3 shrink-0">
               <div class="relative flex-1">
-                <span class="absolute left-3 top-2.5 text-slate-400 material-symbols-outlined text-[18px]">search</span>
+                <i class="fa-solid fa-magnifying-glass text-[14px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
                 <input
                   v-model="addVoterSearch"
                   type="text"
@@ -3763,20 +3807,18 @@ async function confirmCloseElection() {
                         v-model="selectedStudentIdsToAdd"
                         class="h-4 w-4 rounded border-slate-300 text-[#582be8] focus:ring-[#582be8]/20 cursor-pointer"
                       />
-                      <span
+                      <i
                         v-else-if="s.isRegistered"
-                        class="material-symbols-outlined text-[18px] text-emerald-600 inline-block"
+                        class="fa-solid fa-circle-check text-[15px] text-emerald-600 inline-block"
                         title="Sudah terdaftar di DPT pemilihan ini"
-                      >
-                        check_circle
-                      </span>
-                      <span
+                        aria-hidden="true"
+                      ></i>
+                      <i
                         v-else
-                        class="material-symbols-outlined text-[18px] text-amber-500 inline-block"
+                        class="fa-solid fa-ban text-[15px] text-amber-500 inline-block"
                         :title="s.eligibilityReason || 'Tidak memenuhi syarat DPT'"
-                      >
-                        block
-                      </span>
+                        aria-hidden="true"
+                      ></i>
                     </td>
 
                     <!-- Mahasiswa -->
@@ -3878,7 +3920,7 @@ async function confirmCloseElection() {
                   ]"
                 >
                   <span v-if="isAssigningDpt" class="inline-flex items-center gap-1.5">
-                    <span class="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                    <i class="fa-solid fa-spinner animate-spin text-[13px]" aria-hidden="true"></i>
                     Menyimpan ke Firestore...
                   </span>
                   <span v-else>
@@ -3905,7 +3947,7 @@ async function confirmCloseElection() {
           <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md border border-slate-200 overflow-hidden">
             <div class="p-6 text-center">
               <div class="w-14 h-14 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4">
-                <span class="material-symbols-outlined text-[30px]">person_remove</span>
+                <i class="fa-solid fa-user-minus text-[26px]" aria-hidden="true"></i>
               </div>
 
               <h3 class="text-base font-bold text-slate-900">Cabut Hak Suara Pemilih?</h3>
@@ -3914,7 +3956,7 @@ async function confirmCloseElection() {
               </p>
 
               <div class="p-3 bg-amber-50 rounded-xl border border-amber-100 mt-3.5 text-[11px] text-amber-800 text-left flex items-start gap-2">
-                <span class="material-symbols-outlined text-[16px] text-amber-600 shrink-0 mt-0.5">info</span>
+                <i class="fa-solid fa-circle-info text-[14px] text-amber-600 shrink-0 mt-0.5" aria-hidden="true"></i>
                 <span>Mahasiswa ini belum memberikan suara di bilik. Hak suara dapat ditetapkan kembali kapan saja sebelum pemilihan ditutup.</span>
               </div>
             </div>
@@ -3934,7 +3976,7 @@ async function confirmCloseElection() {
                 class="flex-1 px-4 py-2.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-md shadow-red-600/25 transition cursor-pointer disabled:opacity-50"
               >
                 <span v-if="isRemovingDpt" class="inline-flex items-center justify-center gap-1.5">
-                  <span class="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                  <i class="fa-solid fa-spinner animate-spin text-[13px]" aria-hidden="true"></i>
                   Mencabut Hak Suara...
                 </span>
                 <span v-else>Ya, Cabut Hak Suara</span>
@@ -3960,7 +4002,7 @@ async function confirmCloseElection() {
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
               <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-purple-50 text-[#582be8] flex items-center justify-center">
-                  <span class="material-symbols-outlined text-[20px]">{{ candidateModalMode === 'create' ? 'person_add' : 'edit' }}</span>
+                  <i :class="[candidateModalMode === 'create' ? 'fa-solid fa-user-plus' : 'fa-solid fa-pen-to-square', 'text-[17px]']" aria-hidden="true"></i>
                 </div>
                 <div>
                   <h3 class="text-sm font-bold text-slate-900">
@@ -3974,7 +4016,7 @@ async function confirmCloseElection() {
                 @click="showCandidateModal = false"
                 class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition"
               >
-                <span class="material-symbols-outlined text-[20px]">close</span>
+                <i class="fa-solid fa-xmark text-[16px]" aria-hidden="true"></i>
               </button>
             </div>
 
@@ -3982,7 +4024,7 @@ async function confirmCloseElection() {
             <form @submit.prevent="saveCandidateForm" class="p-6 overflow-y-auto space-y-5 text-xs flex-1">
               <!-- Error Banner -->
               <div v-if="candidateFormError" class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-start gap-2">
-                <span class="material-symbols-outlined text-[18px] shrink-0 text-red-600 mt-0.5">error</span>
+                <i class="fa-solid fa-circle-exclamation text-[16px] shrink-0 text-red-600 mt-0.5" aria-hidden="true"></i>
                 <span class="font-medium leading-relaxed">{{ candidateFormError }}</span>
               </div>
 
@@ -3998,7 +4040,7 @@ async function confirmCloseElection() {
                       candidateForm.type === 'pair' ? 'border-[#582be8] bg-purple-50 text-[#582be8]' : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                     ]"
                   >
-                    <span class="material-symbols-outlined text-[22px]">groups</span>
+                    <i class="fa-solid fa-users text-[19px]" aria-hidden="true"></i>
                     <div>
                       <p class="font-bold">Pasangan Calon</p>
                       <p class="text-[10px] text-slate-500">Ketua &amp; Wakil Ketua (Eksekutif)</p>
@@ -4013,7 +4055,7 @@ async function confirmCloseElection() {
                       candidateForm.type === 'single' ? 'border-[#582be8] bg-purple-50 text-[#582be8]' : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                     ]"
                   >
-                    <span class="material-symbols-outlined text-[22px]">person</span>
+                    <i class="fa-solid fa-user text-[19px]" aria-hidden="true"></i>
                     <div>
                       <p class="font-bold">Kandidat Tunggal</p>
                       <p class="text-[10px] text-slate-500">Anggota Legislatif / Independen</p>
@@ -4089,8 +4131,12 @@ async function confirmCloseElection() {
                     <option value="Revisi Dukungan">Revisi Dukungan (Kekurangan KTM/Tanda Tangan)</option>
                     <option value="Ditolak">Ditolak (Tidak Memenuhi Syarat)</option>
                   </select>
-                  <p class="text-[10px] text-slate-400 mt-1">
-                    {{ candidateForm.status === 'Terverifikasi KPU' ? '✓ Otomatis berstatus Siap di Bilik Suara' : '⚠️ Tidak akan tampil di bilik suara sampai terverifikasi' }}
+                  <p class="text-[10px] text-slate-400 mt-1 inline-flex items-center gap-1">
+                    <i
+                      :class="[candidateForm.status === 'Terverifikasi KPU' ? 'fa-solid fa-check text-emerald-600' : 'fa-solid fa-triangle-exclamation text-amber-600', 'text-[10px] shrink-0']"
+                      aria-hidden="true"
+                    ></i>
+                    <span>{{ candidateForm.status === 'Terverifikasi KPU' ? 'Otomatis berstatus Siap di Bilik Suara' : 'Tidak akan tampil di bilik suara sampai terverifikasi' }}</span>
                   </p>
                 </div>
 
@@ -4114,7 +4160,7 @@ async function confirmCloseElection() {
               <!-- Section: Calon Utama / Ketua -->
               <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
                 <h4 class="font-bold text-slate-900 flex items-center gap-1.5 text-xs text-[#582be8]">
-                  <span class="material-symbols-outlined text-[16px]">badge</span>
+                  <i class="fa-solid fa-id-badge text-[14px]" aria-hidden="true"></i>
                   {{ candidateForm.type === 'pair' ? 'Data Calon Ketua' : 'Data Calon Utama' }}
                 </h4>
 
@@ -4178,7 +4224,7 @@ async function confirmCloseElection() {
               <!-- Section: Calon Wakil Ketua (hanya jika pair) -->
               <div v-if="candidateForm.type === 'pair'" class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
                 <h4 class="font-bold text-slate-900 flex items-center gap-1.5 text-xs text-[#582be8]">
-                  <span class="material-symbols-outlined text-[16px]">how_to_reg</span>
+                  <i class="fa-solid fa-user-check text-[14px]" aria-hidden="true"></i>
                   Data Calon Wakil Ketua
                 </h4>
 
@@ -4326,7 +4372,7 @@ async function confirmCloseElection() {
                   @click="showDetailCandidateModal = false"
                   class="w-8 h-8 rounded-lg bg-black/20 text-white hover:bg-black/40 flex items-center justify-center transition"
                 >
-                  <span class="material-symbols-outlined text-[20px]">close</span>
+                  <i class="fa-solid fa-xmark text-[16px]" aria-hidden="true"></i>
                 </button>
               </div>
 
@@ -4341,7 +4387,7 @@ async function confirmCloseElection() {
                     selectedDetailCandidate.isInBallot ? 'bg-emerald-400 text-emerald-950' : 'bg-amber-300 text-amber-950'
                   ]"
                 >
-                  <span class="material-symbols-outlined text-[13px]">{{ selectedDetailCandidate.isInBallot ? 'how_to_vote' : 'hourglass_empty' }}</span>
+                  <i :class="[selectedDetailCandidate.isInBallot ? 'fa-solid fa-check-to-slot' : 'fa-solid fa-hourglass-half', 'text-[11px]']" aria-hidden="true"></i>
                   {{ selectedDetailCandidate.isInBallot ? 'Sah di Bilik Suara' : 'Menunggu Penetapan' }}
                 </span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/20 text-white">
@@ -4410,7 +4456,7 @@ async function confirmCloseElection() {
                     :key="idx"
                     class="p-2.5 rounded-lg border border-slate-200 bg-white flex items-center gap-2"
                   >
-                    <span class="material-symbols-outlined text-emerald-600 text-[18px]">verified</span>
+                    <i class="fa-solid fa-circle-check text-emerald-600 text-[15px]" aria-hidden="true"></i>
                     <span class="font-medium text-slate-800">{{ p }}</span>
                   </div>
                 </div>
@@ -4432,7 +4478,7 @@ async function confirmCloseElection() {
                         doc.status === 'valid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
                       ]"
                     >
-                      <span class="material-symbols-outlined text-[13px]">{{ doc.status === 'valid' ? 'check' : 'schedule' }}</span>
+                      <i :class="[doc.status === 'valid' ? 'fa-solid fa-check' : 'fa-regular fa-clock', 'text-[11px]']" aria-hidden="true"></i>
                       {{ doc.note || (doc.status === 'valid' ? 'Memenuhi' : 'Menunggu Verifikasi') }}
                     </span>
                   </div>
@@ -4461,7 +4507,7 @@ async function confirmCloseElection() {
                 @click="showDetailCandidateModal = false; openEditCandidateModal(selectedDetailCandidate)"
                 class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md transition cursor-pointer"
               >
-                <span class="material-symbols-outlined text-[16px]">edit</span>
+                <i class="fa-solid fa-pen-to-square text-[14px]" aria-hidden="true"></i>
                 <span>Edit Data Calon Ini</span>
               </button>
             </div>
@@ -4487,7 +4533,7 @@ async function confirmCloseElection() {
                   deleteValidation.allowed ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-600'
                 ]"
               >
-                <span class="material-symbols-outlined text-[30px]">{{ deleteValidation.allowed ? 'delete_forever' : 'block' }}</span>
+                <i :class="[deleteValidation.allowed ? 'fa-solid fa-trash' : 'fa-solid fa-ban', 'text-[26px]']" aria-hidden="true"></i>
               </div>
 
               <!-- Title -->
@@ -4498,7 +4544,7 @@ async function confirmCloseElection() {
               <!-- Condition: Not Allowed (Business Rule Block) -->
               <div v-if="!deleteValidation.allowed" class="mt-3 space-y-3 text-left">
                 <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs leading-relaxed flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-red-600 text-[20px] shrink-0 mt-0.5">gavel</span>
+                  <i class="fa-solid fa-gavel text-red-600 text-[18px] shrink-0 mt-0.5" aria-hidden="true"></i>
                   <div>
                     <strong class="block mb-1 font-bold">Aturan Bisnis KPU Berlaku:</strong>
                     {{ deleteValidation.reason }}
@@ -4564,7 +4610,7 @@ async function confirmCloseElection() {
           <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md border border-slate-200 overflow-hidden">
             <div class="p-6 text-center">
               <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-4">
-                <span class="material-symbols-outlined text-[30px]">lock_clock</span>
+                <i class="fa-solid fa-lock text-[26px]" aria-hidden="true"></i>
               </div>
 
               <h3 class="text-base font-bold text-slate-900">Tutup Pemungutan Suara?</h3>
@@ -4574,7 +4620,7 @@ async function confirmCloseElection() {
 
               <div class="p-3 bg-amber-50 rounded-xl border border-amber-200 mt-3.5 text-[11px] text-amber-900 text-left space-y-1">
                 <div class="flex items-start gap-1.5 font-bold">
-                  <span class="material-symbols-outlined text-[16px] text-amber-700 shrink-0">info</span>
+                  <i class="fa-solid fa-circle-info text-[14px] text-amber-700 shrink-0 mt-0.5" aria-hidden="true"></i>
                   <span>Dampak Penutupan Pemilihan:</span>
                 </div>
                 <ul class="list-disc pl-5 space-y-0.5 text-amber-800">
@@ -4620,10 +4666,10 @@ async function confirmCloseElection() {
           v-if="showToast"
           class="fixed bottom-6 right-6 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 border border-slate-700 text-xs"
         >
-          <span class="material-symbols-outlined text-emerald-400 text-[20px] shrink-0">check_circle</span>
+          <i class="fa-solid fa-circle-check text-emerald-400 text-[18px] shrink-0" aria-hidden="true"></i>
           <span class="flex-1 leading-snug">{{ toastMessage }}</span>
           <button @click="showToast = false" class="text-slate-400 hover:text-white shrink-0">
-            <span class="material-symbols-outlined text-[16px]">close</span>
+            <i class="fa-solid fa-xmark text-[14px]" aria-hidden="true"></i>
           </button>
         </div>
       </Transition>

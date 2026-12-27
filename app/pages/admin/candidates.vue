@@ -673,7 +673,7 @@ async function confirmDeleteCandidate() {
           @click="downloadArchive"
           class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition cursor-pointer"
         >
-          <span class="material-symbols-outlined text-[18px] text-[#582be8]">folder_zip</span>
+          <i class="fa-solid fa-file-zipper text-[15px] text-[#582be8]" aria-hidden="true"></i>
           Unduh Rekap Berkas
         </button>
         <button
@@ -681,7 +681,7 @@ async function confirmDeleteCandidate() {
           @click="openCreateCandidateModal"
           class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition cursor-pointer"
         >
-          <span class="material-symbols-outlined text-[18px]">add</span>
+          <i class="fa-solid fa-plus text-[15px]" aria-hidden="true"></i>
           Tambah Paslon / Kandidat
         </button>
       </div>
@@ -693,7 +693,7 @@ async function confirmDeleteCandidate() {
       class="flex items-start justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 p-4 shadow-sm"
     >
       <div class="flex items-start gap-3">
-        <span class="material-symbols-outlined text-red-600 mt-0.5 text-[22px]">error</span>
+        <i class="fa-solid fa-circle-exclamation text-red-600 mt-0.5 text-[19px]" aria-hidden="true"></i>
         <div>
           <h4 class="font-bold text-xs sm:text-sm text-red-900">Kendala Sinkronisasi Cloud Firestore</h4>
           <p class="mt-1 text-xs text-red-700 leading-relaxed">{{ masterCandidatesError }}</p>
@@ -704,7 +704,7 @@ async function confirmDeleteCandidate() {
         @click="fetchMasterCandidates(true)"
         class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-sm transition cursor-pointer shrink-0"
       >
-        <span class="material-symbols-outlined text-[16px]">refresh</span>
+        <i class="fa-solid fa-arrows-rotate text-[14px]" aria-hidden="true"></i>
         Coba Lagi
       </button>
     </div>
@@ -724,7 +724,7 @@ async function confirmDeleteCandidate() {
         <div class="flex items-center justify-between">
           <p class="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">Total Paslon / Kandidat</p>
           <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-[#582be8]">
-            <span class="material-symbols-outlined text-[24px]">groups</span>
+            <i class="fa-solid fa-users text-[20px]" aria-hidden="true"></i>
           </div>
         </div>
         <p class="mt-4 text-3xl font-extrabold text-[#582be8]">
@@ -765,7 +765,7 @@ async function confirmDeleteCandidate() {
         <div class="flex items-center justify-between">
           <p class="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">Penetapan Nomor Urut</p>
           <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-[#582be8]">
-            <span class="material-symbols-outlined text-[24px]">verified</span>
+            <i class="fa-solid fa-circle-check text-[20px]" aria-hidden="true"></i>
           </div>
         </div>
         <p class="mt-4 text-3xl font-extrabold text-[#582be8]">
@@ -856,7 +856,7 @@ async function confirmDeleteCandidate() {
           class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition cursor-pointer"
           :title="sortAsc ? 'Urutkan Nomor Terbesar' : 'Urutkan Nomor Terkecil'"
         >
-          <span class="material-symbols-outlined text-[18px]">swap_vert</span>
+          <i class="fa-solid fa-arrows-up-down text-[14px]" aria-hidden="true"></i>
           Atur Nomor Urut ({{ sortAsc ? '01→05' : '05→01' }})
         </button>
       </div>
@@ -936,7 +936,7 @@ async function confirmDeleteCandidate() {
                 class="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 transition"
                 title="Hapus kandidat"
               >
-                <span class="material-symbols-outlined text-[20px]">delete</span>
+                <i class="fa-solid fa-trash text-[16px]" aria-hidden="true"></i>
               </button>
             </div>
 
@@ -984,7 +984,7 @@ async function confirmDeleteCandidate() {
               <p class="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">Pilar Program Kerja</p>
               <ul class="space-y-1.5 text-xs leading-5">
                 <li v-for="(p, idx) in c.pillars.slice(0, 3)" :key="idx" class="flex gap-2">
-                  <span class="material-symbols-outlined text-base text-[#582be8] shrink-0">check_circle</span>
+                  <i class="fa-solid fa-circle-check text-[14px] text-[#582be8] shrink-0 mt-0.5" aria-hidden="true"></i>
                   <span class="line-clamp-1">{{ p }}</span>
                 </li>
               </ul>
@@ -1000,17 +1000,22 @@ async function confirmDeleteCandidate() {
                 <span class="text-slate-500">Status Bilik Suara</span>
                 <span
                   :class="[
-                    'font-semibold',
+                    'font-semibold inline-flex items-center gap-1',
                     isAssignedToElection(c)
                       ? (c.isInBallot ? 'text-emerald-700' : 'text-amber-700')
                       : (c.status === 'Terverifikasi KPU' ? 'text-[#582be8]' : 'text-amber-700')
                   ]"
                 >
-                  {{
+                  <i
+                    v-if="isAssignedToElection(c) ? c.isInBallot : c.status === 'Terverifikasi KPU'"
+                    class="fa-solid fa-check text-[11px]"
+                    aria-hidden="true"
+                  ></i>
+                  <span>{{
                     isAssignedToElection(c)
-                      ? (c.isInBallot ? '✓ Siap Masuk Bilik' : 'Menunggu Penetapan')
-                      : (c.status === 'Terverifikasi KPU' ? '✓ Terverifikasi (Master)' : 'Menunggu Penetapan')
-                  }}
+                      ? (c.isInBallot ? 'Siap Masuk Bilik' : 'Menunggu Penetapan')
+                      : (c.status === 'Terverifikasi KPU' ? 'Terverifikasi (Master)' : 'Menunggu Penetapan')
+                  }}</span>
                 </span>
               </div>
             </div>
@@ -1021,17 +1026,17 @@ async function confirmDeleteCandidate() {
             <button
               type="button"
               @click="openDetailCandidate(c)"
-              class="inline-flex items-center justify-center gap-1 flex-1 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition cursor-pointer"
+              class="inline-flex items-center justify-center gap-1.5 flex-1 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition cursor-pointer"
             >
-              <span class="material-symbols-outlined text-base">visibility</span>
+              <i class="fa-regular fa-eye text-[14px]" aria-hidden="true"></i>
               Lihat Detail
             </button>
             <button
               type="button"
               @click="openEditCandidateModal(c)"
-              class="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition cursor-pointer"
+              class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition cursor-pointer"
             >
-              <span class="material-symbols-outlined text-base">edit</span>
+              <i class="fa-solid fa-pen-to-square text-[14px]" aria-hidden="true"></i>
               Edit
             </button>
           </div>
@@ -1060,9 +1065,9 @@ async function confirmDeleteCandidate() {
           <button
             type="button"
             @click="openCreateCandidateModal"
-            class="inline-flex items-center gap-1 rounded-xl bg-[#582be8] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#471ec7] shadow-sm shadow-purple-600/20 transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-[#582be8] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#471ec7] shadow-sm shadow-purple-600/20 transition cursor-pointer"
           >
-            <span class="material-symbols-outlined text-base">person_add</span>
+            <i class="fa-solid fa-user-plus text-[13px]" aria-hidden="true"></i>
             + Tambah Calon
           </button>
         </div>
@@ -1116,11 +1121,12 @@ async function confirmDeleteCandidate() {
               <td class="px-4 py-4">
                 <span
                   :class="[
-                    'font-semibold',
+                    'font-semibold inline-flex items-center gap-1',
                     c.status === 'Terverifikasi KPU' ? 'text-emerald-700' : 'text-amber-700'
                   ]"
                 >
-                  {{ c.status === 'Terverifikasi KPU' ? '✓ 100% Lengkap' : c.status }}
+                  <i v-if="c.status === 'Terverifikasi KPU'" class="fa-solid fa-check text-[11px]" aria-hidden="true"></i>
+                  <span>{{ c.status === 'Terverifikasi KPU' ? '100% Lengkap' : c.status }}</span>
                 </span>
               </td>
 
@@ -1159,7 +1165,7 @@ async function confirmDeleteCandidate() {
                     class="rounded-lg border border-slate-200 bg-white p-1.5 text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition cursor-pointer"
                     title="Edit"
                   >
-                    <span class="material-symbols-outlined text-[16px]">edit</span>
+                    <i class="fa-solid fa-pen-to-square text-[14px]" aria-hidden="true"></i>
                   </button>
                   <button
                     type="button"
@@ -1167,7 +1173,7 @@ async function confirmDeleteCandidate() {
                     class="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 transition cursor-pointer"
                     title="Hapus"
                   >
-                    <span class="material-symbols-outlined text-[16px]">delete</span>
+                    <i class="fa-solid fa-trash text-[14px]" aria-hidden="true"></i>
                   </button>
                 </div>
               </td>
@@ -1180,7 +1186,7 @@ async function confirmDeleteCandidate() {
     <!-- Empty State: Ketika filter tidak mengembalikan kandidat -->
     <section v-if="filteredCandidates.length === 0" class="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center space-y-3">
       <div class="w-16 h-16 rounded-2xl bg-purple-50 text-[#582be8] flex items-center justify-center mx-auto">
-        <span class="material-symbols-outlined text-[36px]">group_off</span>
+        <i class="fa-solid fa-users-slash text-[30px]" aria-hidden="true"></i>
       </div>
       <h3 class="text-base font-bold text-slate-800">Tidak Ada Kandidat yang Cocok</h3>
       <p class="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
@@ -1207,7 +1213,7 @@ async function confirmDeleteCandidate() {
     <!-- SOP Section -->
     <section class="flex flex-col gap-5 rounded-2xl border border-purple-100/70 bg-purple-50/50 p-6 md:flex-row shadow-sm">
       <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-[#582be8]">
-        <span class="material-symbols-outlined text-[28px]">gavel</span>
+        <i class="fa-solid fa-gavel text-[24px]" aria-hidden="true"></i>
       </div>
 
       <div class="flex-1">
@@ -1216,7 +1222,7 @@ async function confirmDeleteCandidate() {
         <div class="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
           <div>
             <h3 class="mb-1.5 flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900">
-              <span class="material-symbols-outlined text-base text-[#582be8]">rule</span>
+              <i class="fa-solid fa-list-check text-[14px] text-[#582be8]" aria-hidden="true"></i>
               Standar Kelayakan KPU Mahasiswa
             </h3>
             <p class="text-xs leading-5 text-slate-500">
@@ -1226,7 +1232,7 @@ async function confirmDeleteCandidate() {
 
           <div>
             <h3 class="mb-1.5 flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900">
-              <span class="material-symbols-outlined text-base text-[#582be8]">how_to_vote</span>
+              <i class="fa-solid fa-check-to-slot text-[14px] text-[#582be8]" aria-hidden="true"></i>
               Regulasi Bilik Suara Digital
             </h3>
             <p class="text-xs leading-5 text-slate-500">
@@ -1254,7 +1260,7 @@ async function confirmDeleteCandidate() {
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
               <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-purple-50 text-[#582be8] flex items-center justify-center">
-                  <span class="material-symbols-outlined text-[20px]">{{ candidateModalMode === 'create' ? 'person_add' : 'edit' }}</span>
+                  <i :class="[candidateModalMode === 'create' ? 'fa-solid fa-user-plus' : 'fa-solid fa-pen-to-square', 'text-[17px]']" aria-hidden="true"></i>
                 </div>
                 <div>
                   <h3 class="text-sm font-bold text-slate-900">
@@ -1268,13 +1274,13 @@ async function confirmDeleteCandidate() {
                 @click="showCandidateModal = false"
                 class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition"
               >
-                <span class="material-symbols-outlined text-[20px]">close</span>
+                <i class="fa-solid fa-xmark text-[16px]" aria-hidden="true"></i>
               </button>
             </div>
 
             <form @submit.prevent="saveCandidateForm" class="p-6 overflow-y-auto space-y-5 text-xs flex-1">
               <div v-if="candidateFormError" class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-start gap-2">
-                <span class="material-symbols-outlined text-[18px] shrink-0 text-red-600 mt-0.5">error</span>
+                <i class="fa-solid fa-circle-exclamation text-[16px] shrink-0 text-red-600 mt-0.5" aria-hidden="true"></i>
                 <span class="font-medium leading-relaxed">{{ candidateFormError }}</span>
               </div>
 
@@ -1309,7 +1315,7 @@ async function confirmDeleteCandidate() {
                       candidateForm.type === 'pair' ? 'border-[#582be8] bg-purple-50 text-[#582be8]' : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                     ]"
                   >
-                    <span class="material-symbols-outlined text-[22px]">groups</span>
+                    <i class="fa-solid fa-users text-[19px]" aria-hidden="true"></i>
                     <div>
                       <p class="font-bold">Pasangan Calon</p>
                       <p class="text-[10px] text-slate-500">Ketua &amp; Wakil Ketua (Eksekutif)</p>
@@ -1324,7 +1330,7 @@ async function confirmDeleteCandidate() {
                       candidateForm.type === 'single' ? 'border-[#582be8] bg-purple-50 text-[#582be8]' : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                     ]"
                   >
-                    <span class="material-symbols-outlined text-[22px]">person</span>
+                    <i class="fa-solid fa-user text-[19px]" aria-hidden="true"></i>
                     <div>
                       <p class="font-bold">Kandidat Tunggal</p>
                       <p class="text-[10px] text-slate-500">Anggota Legislatif / Independen</p>
@@ -1426,7 +1432,7 @@ async function confirmDeleteCandidate() {
               <!-- Data Calon Utama -->
               <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
                 <h4 class="font-bold text-slate-900 flex items-center gap-1.5 text-xs text-[#582be8]">
-                  <span class="material-symbols-outlined text-[16px]">badge</span>
+                  <i class="fa-solid fa-id-badge text-[14px]" aria-hidden="true"></i>
                   {{ candidateForm.type === 'pair' ? 'Data Calon Ketua' : 'Data Calon Utama' }}
                 </h4>
 
@@ -1489,7 +1495,7 @@ async function confirmDeleteCandidate() {
               <!-- Data Calon Wakil (Pair only) -->
               <div v-if="candidateForm.type === 'pair'" class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
                 <h4 class="font-bold text-slate-900 flex items-center gap-1.5 text-xs text-[#582be8]">
-                  <span class="material-symbols-outlined text-[16px]">how_to_reg</span>
+                  <i class="fa-solid fa-user-check text-[14px]" aria-hidden="true"></i>
                   Data Calon Wakil Ketua
                 </h4>
 
@@ -1637,7 +1643,7 @@ async function confirmDeleteCandidate() {
                   @click="showDetailCandidateModal = false"
                   class="w-8 h-8 rounded-lg bg-black/20 text-white hover:bg-black/40 flex items-center justify-center transition"
                 >
-                  <span class="material-symbols-outlined text-[20px]">close</span>
+                  <i class="fa-solid fa-xmark text-[16px]" aria-hidden="true"></i>
                 </button>
               </div>
 
@@ -1651,7 +1657,7 @@ async function confirmDeleteCandidate() {
                     selectedDetailCandidate.isInBallot ? 'bg-emerald-400 text-emerald-950' : 'bg-amber-300 text-amber-950'
                   ]"
                 >
-                  <span class="material-symbols-outlined text-[13px]">{{ selectedDetailCandidate.isInBallot ? 'how_to_vote' : 'hourglass_empty' }}</span>
+                  <i :class="[selectedDetailCandidate.isInBallot ? 'fa-solid fa-check-to-slot' : 'fa-solid fa-hourglass-half', 'text-[11px]']" aria-hidden="true"></i>
                   {{ selectedDetailCandidate.isInBallot ? 'Sah di Bilik Suara' : 'Menunggu Penetapan' }}
                 </span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/20 text-white">
@@ -1704,7 +1710,7 @@ async function confirmDeleteCandidate() {
                     :key="idx"
                     class="p-2.5 rounded-lg border border-slate-200 bg-white flex items-center gap-2"
                   >
-                    <span class="material-symbols-outlined text-emerald-600 text-[18px]">verified</span>
+                    <i class="fa-solid fa-circle-check text-emerald-600 text-[15px]" aria-hidden="true"></i>
                     <span class="font-medium text-slate-800">{{ p }}</span>
                   </div>
                 </div>
@@ -1730,7 +1736,7 @@ async function confirmDeleteCandidate() {
                 @click="showDetailCandidateModal = false; openEditCandidateModal(selectedDetailCandidate)"
                 class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md transition cursor-pointer"
               >
-                <span class="material-symbols-outlined text-[16px]">edit</span>
+                <i class="fa-solid fa-pen-to-square text-[14px]" aria-hidden="true"></i>
                 <span>Edit Calon Ini</span>
               </button>
             </div>
@@ -1755,7 +1761,7 @@ async function confirmDeleteCandidate() {
                   deleteValidation.allowed ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-600'
                 ]"
               >
-                <span class="material-symbols-outlined text-[30px]">{{ deleteValidation.allowed ? 'delete_forever' : 'block' }}</span>
+                <i :class="[deleteValidation.allowed ? 'fa-solid fa-trash' : 'fa-solid fa-ban', 'text-[26px]']" aria-hidden="true"></i>
               </div>
 
               <h3 class="text-base font-bold text-slate-900">
@@ -1764,7 +1770,7 @@ async function confirmDeleteCandidate() {
 
               <div v-if="!deleteValidation.allowed" class="mt-3 space-y-3 text-left">
                 <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs leading-relaxed flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-red-600 text-[20px] shrink-0 mt-0.5">gavel</span>
+                  <i class="fa-solid fa-gavel text-red-600 text-[18px] shrink-0 mt-0.5" aria-hidden="true"></i>
                   <div>
                     <strong class="block mb-1 font-bold">Aturan Bisnis KPU:</strong>
                     {{ deleteValidation.reason }}
@@ -1817,10 +1823,10 @@ async function confirmDeleteCandidate() {
           v-if="showToast"
           class="fixed bottom-6 right-6 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 border border-slate-700 text-xs"
         >
-          <span class="material-symbols-outlined text-emerald-400 text-[20px] shrink-0">check_circle</span>
+          <i class="fa-solid fa-circle-check text-emerald-400 text-[18px] shrink-0" aria-hidden="true"></i>
           <span class="flex-1 leading-snug">{{ toastMessage }}</span>
           <button @click="showToast = false" class="text-slate-400 hover:text-white shrink-0">
-            <span class="material-symbols-outlined text-[16px]">close</span>
+            <i class="fa-solid fa-xmark text-[14px]" aria-hidden="true"></i>
           </button>
         </div>
       </Transition>
@@ -1829,7 +1835,7 @@ async function confirmDeleteCandidate() {
 </template>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
 
 .modal-fade-enter-active,
 .modal-fade-leave-active {

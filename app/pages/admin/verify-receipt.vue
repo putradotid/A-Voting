@@ -1305,7 +1305,7 @@ onUnmounted(() => {
           to="/admin/audit"
           class="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 cursor-pointer"
         >
-          <span class="material-symbols-outlined text-lg text-slate-500">equalizer</span>
+          <i class="fa-solid fa-chart-column text-[15px] text-slate-500" aria-hidden="true"></i>
           Rekapitulasi Suara &amp; Kuorum
         </NuxtLink>
       </div>
@@ -1322,7 +1322,7 @@ onUnmounted(() => {
           <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-4 border-b border-slate-100 mb-5">
             <div class="min-w-0">
               <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                <span class="material-symbols-outlined text-[#582be8] shrink-0">qr_code_scanner</span>
+                <i class="fa-solid fa-qrcode text-[17px] text-[#582be8] shrink-0" aria-hidden="true"></i>
                 <span>Pindai Resi Bukti Suara</span>
               </h2>
               <p class="text-xs text-slate-500 mt-1 leading-relaxed">
@@ -1361,7 +1361,7 @@ onUnmounted(() => {
 
           <!-- Error Alert Banner -->
           <div v-if="scannerError" class="mb-4 p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-start gap-2.5">
-            <span class="material-symbols-outlined text-[18px] text-red-600 shrink-0 mt-0.5">error</span>
+            <i class="fa-solid fa-circle-exclamation text-[16px] text-red-600 shrink-0 mt-0.5" aria-hidden="true"></i>
             <div class="min-w-0 flex-1 space-y-1">
               <p class="leading-relaxed">{{ scannerError }}</p>
               <span
@@ -1401,13 +1401,12 @@ onUnmounted(() => {
                   v-if="!isScanning"
                   class="absolute inset-0 z-20 flex flex-col items-center justify-center text-center p-6 text-slate-400 bg-slate-950"
                 >
-                  <span
+                  <i
                     v-if="isStartingCamera || isProcessingImage"
-                    class="material-symbols-outlined text-[44px] text-purple-400 animate-spin"
-                  >
-                    progress_activity
-                  </span>
-                  <span v-else class="material-symbols-outlined text-[48px] text-slate-600">videocam_off</span>
+                    class="fa-solid fa-spinner text-[40px] text-purple-400 animate-spin"
+                    aria-hidden="true"
+                  ></i>
+                  <i v-else class="fa-solid fa-video-slash text-[42px] text-slate-600" aria-hidden="true"></i>
                   <p class="text-xs font-semibold mt-2 text-slate-200">
                     {{
                       isStartingCamera
@@ -1462,8 +1461,8 @@ onUnmounted(() => {
                 @click="startCameraScanner()"
                 class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#582be8] hover:bg-[#471ec7] text-white text-xs font-bold shadow-md shadow-purple-600/20 transition cursor-pointer whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <span v-if="isStartingCamera" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
-                <span v-else class="material-symbols-outlined text-[18px]">qr_code_scanner</span>
+                <i v-if="isStartingCamera" class="fa-solid fa-spinner text-[16px] animate-spin" aria-hidden="true"></i>
+                <i v-else class="fa-solid fa-qrcode text-[16px]" aria-hidden="true"></i>
                 {{ isStartingCamera ? 'Menghubungkan Kamera...' : 'Scan Kamera Belakang' }}
               </button>
 
@@ -1473,7 +1472,7 @@ onUnmounted(() => {
                   @click="stopCameraScanner"
                   class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-md shadow-red-600/20 transition cursor-pointer"
                 >
-                  <span class="material-symbols-outlined text-[18px]">videocam_off</span>
+                  <i class="fa-solid fa-video-slash text-[16px]" aria-hidden="true"></i>
                   Hentikan Kamera
                 </button>
 
@@ -1485,7 +1484,7 @@ onUnmounted(() => {
                   title="Beralih ke lensa / kamera lainnya"
                   class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
                 >
-                  <span class="material-symbols-outlined text-[17px]">cameraswitch</span>
+                  <i class="fa-solid fa-camera-rotate text-[15px]" aria-hidden="true"></i>
                   <span>Ganti Kamera</span>
                 </button>
               </div>
@@ -1498,7 +1497,7 @@ onUnmounted(() => {
                 @click="switchCameraDevice"
                 class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer disabled:opacity-50"
               >
-                <span class="material-symbols-outlined text-[17px]">cameraswitch</span>
+                <i class="fa-solid fa-camera-rotate text-[15px]" aria-hidden="true"></i>
                 <span>Ganti Kamera / Lensa ({{ availableCameras.length }} tersedia)</span>
               </button>
 
@@ -1513,7 +1512,7 @@ onUnmounted(() => {
                   @click="triggerQrImagePicker"
                   class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
                 >
-                  <span class="material-symbols-outlined text-[17px]">upload_file</span>
+                  <i class="fa-solid fa-file-arrow-up text-[15px]" aria-hidden="true"></i>
                   {{ isProcessingImage ? 'Memproses...' : 'Unggah Gambar QR' }}
                 </button>
 
@@ -1524,7 +1523,7 @@ onUnmounted(() => {
                   @click="rescanQr"
                   class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-[#582be8] border border-purple-200 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
                 >
-                  <span class="material-symbols-outlined text-[17px]">refresh</span>
+                  <i class="fa-solid fa-arrows-rotate text-[15px]" aria-hidden="true"></i>
                   Pindai Ulang
                 </button>
               </div>
@@ -1577,8 +1576,8 @@ onUnmounted(() => {
                 @click="verifyReceiptToken()"
                 class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-[#582be8] hover:bg-[#471ec7] text-white text-xs font-bold shadow-md shadow-purple-600/20 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <span v-if="isVerifying" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
-                <span v-else class="material-symbols-outlined text-[18px]">check_circle</span>
+                <i v-if="isVerifying" class="fa-solid fa-spinner text-[16px] animate-spin" aria-hidden="true"></i>
+                <i v-else class="fa-solid fa-circle-check text-[16px]" aria-hidden="true"></i>
                 {{ isVerifying ? 'Memverifikasi...' : 'Verifikasi Kode Resi' }}
               </button>
 
@@ -1613,7 +1612,7 @@ onUnmounted(() => {
       <section class="lg:col-span-6 flex flex-col gap-4">
         <!-- 1. Kondisi Loading Verifikasi -->
         <div v-if="isVerifying" class="p-8 rounded-2xl bg-white border border-slate-200 shadow-sm text-center flex flex-col items-center justify-center min-h-[360px]">
-          <span class="material-symbols-outlined text-[48px] text-[#582be8] animate-spin">progress_activity</span>
+          <i class="fa-solid fa-spinner text-[42px] text-[#582be8] animate-spin" aria-hidden="true"></i>
           <h3 class="text-sm font-bold text-slate-900 mt-4">Memverifikasi Resi di Cloud Firestore...</h3>
           <p class="text-xs text-slate-400 mt-1">Mencocokkan tanda tangan HMAC-SHA256 terhadap dokumen DPT terotorisasi.</p>
           <p v-if="lastCheckedToken" class="mt-3 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 font-mono text-[11px] text-slate-600 max-w-full truncate">
@@ -1630,7 +1629,7 @@ onUnmounted(() => {
           <div class="bg-emerald-600 p-5 text-white flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm shrink-0">
-                <span class="material-symbols-outlined text-[24px]">verified</span>
+                <i class="fa-solid fa-circle-check text-[22px]" aria-hidden="true"></i>
               </div>
               <div>
                 <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-100">Audit Kriptografis Berhasil</span>
@@ -1676,7 +1675,7 @@ onUnmounted(() => {
 
             <!-- Jaminan Kerahasiaan LUBER -->
             <div class="p-3.5 rounded-xl bg-purple-50 border border-purple-100 text-purple-900 flex items-start gap-2.5 text-[11px] leading-relaxed">
-              <span class="material-symbols-outlined text-[18px] text-[#582be8] shrink-0 mt-0.5">lock</span>
+              <i class="fa-solid fa-lock text-[16px] text-[#582be8] shrink-0 mt-0.5" aria-hidden="true"></i>
               <p>
                 <strong>Asas Kerahasiaan (LUBER):</strong> Sistem memastikan bahwa suara mahasiswa ini telah masuk kotak suara, namun <em>pilihan paslon/kandidat tetap 100% anonim</em> dan tidak dapat diintip oleh siapa pun termasuk pengawas dan administrator.
               </p>
@@ -1709,7 +1708,7 @@ onUnmounted(() => {
           <div class="bg-amber-600 p-5 text-white flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm shrink-0">
-                <span class="material-symbols-outlined text-[24px]">warning</span>
+                <i class="fa-solid fa-triangle-exclamation text-[22px]" aria-hidden="true"></i>
               </div>
               <div>
                 <span class="text-[10px] font-mono uppercase tracking-wider text-amber-100">Validasi Format QR</span>
@@ -1755,7 +1754,7 @@ onUnmounted(() => {
           <div class="bg-rose-600 p-5 text-white flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm shrink-0">
-                <span class="material-symbols-outlined text-[24px]">cancel</span>
+                <i class="fa-solid fa-circle-xmark text-[22px]" aria-hidden="true"></i>
               </div>
               <div>
                 <span class="text-[10px] font-mono uppercase tracking-wider text-rose-100">
@@ -1835,7 +1834,7 @@ onUnmounted(() => {
         <!-- 4. Kondisi Standby / Placeholder -->
         <div v-else class="p-8 rounded-2xl bg-white border border-slate-200 shadow-sm text-center flex flex-col items-center justify-center min-h-[360px]">
           <div class="w-16 h-16 rounded-2xl bg-purple-50 text-[#582be8] flex items-center justify-center mb-4">
-            <span class="material-symbols-outlined text-[36px]">qr_code_scanner</span>
+            <i class="fa-solid fa-qrcode text-[32px]" aria-hidden="true"></i>
           </div>
           <h3 class="text-sm font-bold text-slate-900">Siap Memindai Resi Bukti Suara</h3>
           <p class="text-xs text-slate-400 mt-1 max-w-sm leading-relaxed">
