@@ -275,6 +275,15 @@ interface CandidateFormState {
   pillarsText: string
 }
 
+const DEFAULT_CANDIDATE_PHOTO = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'
+const MAX_PHOTO_INPUT_BYTES = 2 * 1024 * 1024
+const TARGET_COMPRESSED_BYTES = 195 * 1024
+const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
+const photoFileInputRef = ref<HTMLInputElement | null>(null)
+const isProcessingPhoto = ref(false)
+const photoUploadError = ref('')
+
 const defaultCandidateForm = (): CandidateFormState => ({
   electionId: selectedElectionId.value === 'all' ? 'none' : selectedElectionId.value,
   type: 'pair',
@@ -283,7 +292,7 @@ const defaultCandidateForm = (): CandidateFormState => ({
   tagline: '',
   coalition: '',
   color: '#582be8',
-  photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+  photo: '',
   status: 'Menunggu Berkas',
   leadName: '',
   leadNim: '',
@@ -304,6 +313,149 @@ const defaultCandidateForm = (): CandidateFormState => ({
 
 const candidateForm = ref<CandidateFormState>(defaultCandidateForm())
 
+const photoStatusText = computed(() => {
+  if (isProcessingPhoto.value) {
+    return 'Mengompresi gambar di browser...'
+  }
+  const photo = candidateForm.value.photo.trim()
+  if (!photo) {
+    return 'Belum ada foto dipilih (memakai foto default sistem jika dikosongkan).'
+  }
+  if (photo.startsWith('data:image/')) {
+    const kb = Math.max(1, Math.round(photo.length / 1024))
+    return `Foto lokal siap disimpan (~${kb} KB • Data URL JPEG terkompresi).`
+  }
+  if (photo === DEFAULT_CANDIDATE_PHOTO) {
+    return 'Menggunakan foto default sistem.'
+  }
+  return 'Menggunakan URL foto eksternal.'
+})
+
+function triggerPhotoFilePicker() {
+  photoUploadError.value = ''
+  photoFileInputRef.value?.click()
+}
+
+function clearCandidatePhoto() {
+  candidateForm.value.photo = ''
+  photoUploadError.value = ''
+  if (photoFileInputRef.value) {
+    photoFileInputRef.value.value = ''
+  }
+}
+
+function handleExternalPhotoUrlInput(event: Event) {
+  const target = event.target as HTMLInputElement
+  candidateForm.value.photo = target.value
+  photoUploadError.value = ''
+}
+
+function loadImageFromFile(file: File): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl)
+      resolve(img)
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl)
+      reject(new Error('File gambar tidak dapat dibaca atau rusak.'))
+    }
+    img.src = objectUrl
+  })
+}
+
+function renderCompressedDataUrl(
+  img: HTMLImageElement,
+  width: number,
+  height: number,
+  quality: number
+): string {
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(width))
+  canvas.height = Math.max(1, Math.round(height))
+
+  const ctx = canvas.getContext('2d')
+  if (!ctx) {
+    throw new Error('Browser tidak mendukung pemrosesan gambar Canvas.')
+  }
+
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+
+  return canvas.toDataURL('image/jpeg', quality)
+}
+
+async function compressCandidatePhoto(file: File): Promise<string> {
+  const img = await loadImageFromFile(file)
+  if (!img.naturalWidth || !img.naturalHeight) {
+    throw new Error('Dimensi gambar tidak valid.')
+  }
+
+  let width = img.naturalWidth
+  let height = img.naturalHeight
+  if (width > 600) {
+    height = Math.round((height * 600) / width)
+    width = 600
+  }
+  if (height > 800) {
+    width = Math.round((width * 800) / height)
+    height = 800
+  }
+
+  for (const quality of [0.8, 0.75, 0.65, 0.55, 0.45]) {
+    const dataUrl = renderCompressedDataUrl(img, width, height, quality)
+    if (dataUrl.length <= TARGET_COMPRESSED_BYTES) {
+      return dataUrl
+    }
+  }
+
+  for (const scale of [0.75, 0.55, 0.4]) {
+    const dataUrl = renderCompressedDataUrl(img, width * scale, height * scale, 0.65)
+    if (dataUrl.length <= TARGET_COMPRESSED_BYTES) {
+      return dataUrl
+    }
+  }
+
+  throw new Error('Ukuran gambar setelah kompresi masih melebihi batas 200 KB. Pilih gambar dengan resolusi lebih rendah.')
+}
+
+async function handleCandidatePhotoSelect(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+
+  if (!file) return
+  photoUploadError.value = ''
+
+  const hasAllowedMime = ALLOWED_PHOTO_TYPES.includes(file.type)
+  const hasAllowedExt = !file.type && /\.(jpe?g|png|webp)$/i.test(file.name)
+  if (!hasAllowedMime && !hasAllowedExt) {
+    photoUploadError.value = 'Format file tidak didukung. Gunakan gambar JPG, PNG, atau WebP.'
+    return
+  }
+
+  if (file.size > MAX_PHOTO_INPUT_BYTES) {
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(2)
+    photoUploadError.value = `Ukuran file awal (${sizeMb} MB) melebihi batas maksimal 2 MB.`
+    return
+  }
+
+  isProcessingPhoto.value = true
+  try {
+    const compressedDataUrl = await compressCandidatePhoto(file)
+    candidateForm.value.photo = compressedDataUrl
+  } catch (err: any) {
+    photoUploadError.value = err?.message || 'Gagal memproses gambar. Silakan coba gambar lain.'
+  } finally {
+    isProcessingPhoto.value = false
+  }
+}
+
 function onElectionChange() {
   if (candidateForm.value.electionId === 'none') {
     candidateForm.value.ballotNumber = ''
@@ -321,6 +473,11 @@ function openCreateCandidateModal() {
   editingMasterId.value = null
   editingParticipationId.value = null
   candidateFormError.value = ''
+  photoUploadError.value = ''
+  isProcessingPhoto.value = false
+  if (photoFileInputRef.value) {
+    photoFileInputRef.value.value = ''
+  }
 
   const targetElection = selectedElectionId.value === 'all' ? 'none' : selectedElectionId.value
   let suggestedBallot = ''
@@ -347,6 +504,11 @@ function openEditCandidateModal(c: ElectionCandidate) {
   editingMasterId.value = c.candidateId || c.id
   editingParticipationId.value = c.participationId || (c.id.startsWith('cand-') ? c.id : null)
   candidateFormError.value = ''
+  photoUploadError.value = ''
+  isProcessingPhoto.value = false
+  if (photoFileInputRef.value) {
+    photoFileInputRef.value.value = ''
+  }
 
   candidateForm.value = {
     electionId: c.electionId,
@@ -413,6 +575,7 @@ async function saveCandidateForm() {
 
   const misi = f.misiText.split('\n').map(s => s.trim()).filter(Boolean)
   const pillars = f.pillarsText.split('\n').map(s => s.trim()).filter(Boolean)
+  const resolvedPhoto = f.photo.trim() || DEFAULT_CANDIDATE_PHOTO
 
   isSavingCandidate.value = true
   try {
@@ -426,7 +589,7 @@ async function saveCandidateForm() {
           coalition: f.coalition.trim() || (f.type === 'pair' ? 'Koalisi Paslon' : 'Independen'),
           color: f.color || '#582be8',
           status: f.status || 'Menunggu Berkas',
-          photo: f.photo.trim() || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+          photo: resolvedPhoto,
           leadCandidate: {
             name: f.leadName.trim(),
             nim: f.leadNim.trim(),
@@ -472,7 +635,7 @@ async function saveCandidateForm() {
         tagline: f.tagline.trim(),
         coalition: f.coalition.trim() || (f.type === 'pair' ? 'Koalisi Paslon' : 'Independen'),
         color: f.color || '#582be8',
-        photo: f.photo.trim() || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+        photo: resolvedPhoto,
         status: f.status || 'Menunggu Berkas',
         leadCandidate: {
           name: f.leadName.trim(),
@@ -509,57 +672,74 @@ async function saveCandidateForm() {
       triggerToast(res.message)
       showCandidateModal.value = false
     } else if (candidateModalMode.value === 'edit' && editingMasterId.value) {
-      // 1. Update profil master candidate di Cloud Firestore
-      const masterRes = await updateMasterCandidate(editingMasterId.value, {
-        type: f.type,
-        name: f.name.trim(),
-        tagline: f.tagline.trim(),
-        coalition: f.coalition.trim(),
-        color: f.color || '#582be8',
-        status: f.status,
-        photo: f.photo.trim() || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-        leadCandidate: {
-          name: f.leadName.trim(),
-          nim: f.leadNim.trim(),
-          faculty: f.leadFaculty.trim(),
-          major: f.leadMajor.trim(),
-          semester: Number(f.leadSemester) || 6,
-          gpa: Number(f.leadGpa) || 3.5
-        },
-        viceCandidate: f.type === 'pair' ? {
-          name: f.viceName.trim(),
-          nim: f.viceNim.trim(),
-          faculty: f.viceFaculty.trim(),
-          major: f.viceMajor.trim(),
-          semester: Number(f.viceSemester) || 6,
-          gpa: Number(f.viceGpa) || 3.5
-        } : undefined,
-        visi: f.visi.trim(),
-        misi,
-        pillars
-      })
-
-      if (!masterRes.success) {
-        candidateFormError.value = masterRes.message
-        // Sinkronkan ulang data master dari Firestore agar UI tetap konsisten dengan server
-        await fetchMasterCandidates(true)
-        return
+      const leadPayload = {
+        name: f.leadName.trim(),
+        nim: f.leadNim.trim(),
+        faculty: f.leadFaculty.trim(),
+        major: f.leadMajor.trim(),
+        semester: Number(f.leadSemester) || 6,
+        gpa: Number(f.leadGpa) || 3.5
       }
+      const vicePayload = f.type === 'pair' ? {
+        name: f.viceName.trim(),
+        nim: f.viceNim.trim(),
+        faculty: f.viceFaculty.trim(),
+        major: f.viceMajor.trim(),
+        semester: Number(f.viceSemester) || 6,
+        gpa: Number(f.viceGpa) || 3.5
+      } : undefined
 
-      // 2. Update keikutsertaan / nomor urut jika terikat pemilihan
-      if (f.electionId !== 'none') {
-        if (editingParticipationId.value) {
-          const partRes = await updateCandidateParticipation(editingParticipationId.value, {
-            ballotNumber: cleanBallot,
-            status: f.status,
-            isInBallot: f.status === 'Terverifikasi KPU'
-          })
-          if (!partRes.success) {
-            candidateFormError.value = partRes.message
-            return
-          }
-        } else {
-          // Sebelumnya master standby, sekarang didaftarkan ke pemilihan & simpan ke Firestore
+      if (f.electionId !== 'none' && editingParticipationId.value) {
+        const updRes = await updateCandidate(editingParticipationId.value, {
+          type: f.type,
+          ballotNumber: cleanBallot,
+          name: f.name.trim(),
+          tagline: f.tagline.trim(),
+          coalition: f.coalition.trim(),
+          color: f.color || '#582be8',
+          status: f.status,
+          isInBallot: f.status === 'Terverifikasi KPU',
+          photo: resolvedPhoto,
+          leadCandidate: leadPayload,
+          viceCandidate: vicePayload,
+          visi: f.visi.trim(),
+          misi,
+          pillars
+        })
+
+        if (!updRes.success) {
+          candidateFormError.value = updRes.message
+          await fetchMasterCandidates(true)
+          return
+        }
+
+        triggerToast(`Profil master kandidat "${f.name}" berhasil diperbarui di Firestore dan nomor paslon aktif pada sesi ini.`)
+      } else {
+        // 1. Update profil master candidate di Cloud Firestore
+        const masterRes = await updateMasterCandidate(editingMasterId.value, {
+          type: f.type,
+          name: f.name.trim(),
+          tagline: f.tagline.trim(),
+          coalition: f.coalition.trim(),
+          color: f.color || '#582be8',
+          status: f.status,
+          photo: resolvedPhoto,
+          leadCandidate: leadPayload,
+          viceCandidate: vicePayload,
+          visi: f.visi.trim(),
+          misi,
+          pillars
+        })
+
+        if (!masterRes.success) {
+          candidateFormError.value = masterRes.message
+          // Sinkronkan ulang data master dari Firestore agar UI tetap konsisten dengan server
+          await fetchMasterCandidates(true)
+          return
+        }
+
+        // 2. Daftarkan ke agenda pemilihan jika sebelumnya master standby
+        if (f.electionId !== 'none') {
           const assignRes = await addCandidate({
             electionId: f.electionId,
             candidateId: editingMasterId.value,
@@ -569,24 +749,10 @@ async function saveCandidateForm() {
             tagline: f.tagline.trim(),
             coalition: f.coalition.trim() || (f.type === 'pair' ? 'Koalisi Paslon' : 'Independen'),
             color: f.color || '#582be8',
-            photo: f.photo.trim() || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+            photo: resolvedPhoto,
             status: f.status,
-            leadCandidate: {
-              name: f.leadName.trim(),
-              nim: f.leadNim.trim(),
-              faculty: f.leadFaculty.trim(),
-              major: f.leadMajor.trim(),
-              semester: Number(f.leadSemester) || 6,
-              gpa: Number(f.leadGpa) || 3.5
-            },
-            viceCandidate: f.type === 'pair' ? {
-              name: f.viceName.trim(),
-              nim: f.viceNim.trim(),
-              faculty: f.viceFaculty.trim(),
-              major: f.viceMajor.trim(),
-              semester: Number(f.viceSemester) || 6,
-              gpa: Number(f.viceGpa) || 3.5
-            } : undefined,
+            leadCandidate: leadPayload,
+            viceCandidate: vicePayload,
             visi: f.visi.trim(),
             misi,
             pillars,
@@ -596,10 +762,10 @@ async function saveCandidateForm() {
             candidateFormError.value = assignRes.message
             return
           }
+          triggerToast(`Profil master kandidat "${f.name}" berhasil diperbarui di Firestore dan nomor paslon aktif pada sesi ini.`)
+        } else {
+          triggerToast(`Data profil master kandidat "${f.name}" berhasil diperbarui di Firestore.`)
         }
-        triggerToast(`Profil master kandidat "${f.name}" berhasil diperbarui di Firestore dan nomor paslon aktif pada sesi ini.`)
-      } else {
-        triggerToast(`Data profil master kandidat "${f.name}" berhasil diperbarui di Firestore.`)
       }
 
       showCandidateModal.value = false
@@ -1109,6 +1275,93 @@ async function confirmDeleteCandidate() {
                 </div>
               </div>
 
+              <!-- Upload Foto Kandidat & Paslon -->
+              <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="block font-semibold text-slate-700">Foto Kandidat / Paslon</label>
+                  <span class="text-[10px] font-mono text-slate-400">Kompresi Otomatis &lt; 200 KB</span>
+                </div>
+
+                <input
+                  ref="photoFileInputRef"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  class="hidden"
+                  @change="handleCandidatePhotoSelect"
+                />
+
+                <div class="flex flex-col sm:flex-row sm:items-start gap-4">
+                  <!-- Pratinjau Gambar -->
+                  <div class="relative w-full sm:w-44 aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-white shrink-0 flex items-center justify-center">
+                    <img
+                      v-if="candidateForm.photo.trim()"
+                      :src="candidateForm.photo"
+                      alt="Pratinjau foto kandidat"
+                      class="h-full w-full object-cover object-top"
+                    />
+                    <div
+                      v-else
+                      class="flex flex-col items-center justify-center gap-1.5 text-slate-400 p-3 text-center"
+                    >
+                      <i class="fa-regular fa-image text-2xl text-slate-300" aria-hidden="true"></i>
+                      <span class="text-[11px] font-medium">Belum ada foto</span>
+                    </div>
+
+                    <div
+                      v-if="isProcessingPhoto"
+                      class="absolute inset-0 bg-slate-900/55 backdrop-blur-[1px] flex flex-col items-center justify-center gap-1.5 text-white text-[11px] font-semibold"
+                    >
+                      <i class="fa-solid fa-spinner animate-spin text-lg" aria-hidden="true"></i>
+                      <span>Mengompresi...</span>
+                    </div>
+                  </div>
+
+                  <!-- Kontrol Upload & Input URL Fallback -->
+                  <div class="flex-1 min-w-0 space-y-2.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        @click="triggerPhotoFilePicker"
+                        :disabled="isProcessingPhoto || isSavingCandidate"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#582be8] hover:bg-[#471ec7] text-white text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
+                      >
+                        <i class="fa-solid fa-upload text-[12px]" aria-hidden="true"></i>
+                        <span>{{ isProcessingPhoto ? 'Memproses...' : 'Pilih Foto' }}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        @click="clearCandidatePhoto"
+                        :disabled="!candidateForm.photo.trim() || isProcessingPhoto || isSavingCandidate"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-slate-600 text-xs font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <i class="fa-solid fa-trash text-[12px]" aria-hidden="true"></i>
+                        <span>Hapus Foto</span>
+                      </button>
+                    </div>
+
+                    <div v-if="photoUploadError" class="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 flex items-start gap-2 text-[11px]">
+                      <i class="fa-solid fa-circle-exclamation shrink-0 text-red-600 mt-0.5" aria-hidden="true"></i>
+                      <span>{{ photoUploadError }}</span>
+                    </div>
+
+                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                      {{ photoStatusText }} Format didukung: <strong>JPG, PNG, WebP</strong> (maks. <strong>2 MB</strong>).
+                    </p>
+
+                    <div>
+                      <input
+                        :value="candidateForm.photo.startsWith('data:image/') ? '' : candidateForm.photo"
+                        @input="handleExternalPhotoUrlInput"
+                        type="text"
+                        placeholder="Atau tempel URL foto eksternal (https://...)"
+                        class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] text-slate-700 placeholder:text-slate-400 focus:border-[#582be8] outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <!-- Nomor Urut & Nama Paslon -->
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
@@ -1369,7 +1622,7 @@ async function confirmDeleteCandidate() {
               <button
                 type="button"
                 @click="saveCandidateForm"
-                :disabled="isSavingCandidate"
+                :disabled="isSavingCandidate || isProcessingPhoto"
                 class="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-[#582be8] hover:bg-[#471ec7] rounded-xl shadow-md shadow-purple-600/25 transition cursor-pointer disabled:opacity-50"
               >
                 <span v-if="isSavingCandidate" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
