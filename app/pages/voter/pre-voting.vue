@@ -233,22 +233,22 @@ const handleProceed = () => {
           </p>
 
 
-          <!-- Timer -->
+          <!-- Session Info -->
           <div class="inline-flex flex-wrap items-center gap-4 p-4 rounded-xl bg-purple-50 text-[#582be8]">
 
             <div class="flex items-center gap-2 text-xs font-mono font-semibold">
               <i class="fa-solid fa-stopwatch text-sm" aria-hidden="true"></i>
 
-              Batas Waktu Penggunaan Sesi Bilik:
+              Masa Aktif Sesi Pemilih:
             </div>
 
             <div
               class="inline-flex items-center px-3 py-1 rounded-md bg-white shadow-sm text-[#582be8] font-mono text-xs font-bold">
-              15:00 Menit
+              30 Menit
             </div>
 
             <span class="text-xs text-slate-500">
-              Dihitung otomatis saat tombol masuk bilik suara diklik.
+              Berlaku sejak verifikasi data pemilih hingga suara dikirim.
             </span>
 
           </div>
@@ -348,20 +348,19 @@ const handleProceed = () => {
               <div>
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="text-base font-bold text-slate-900">
-                    Kerahasiaan Mutlak (Zero-Knowledge)
+                    Kerahasiaan Pilihan (Anonim)
                   </span>
 
                   <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-mono font-semibold">
-                    ZKP Enkripsi
+                    Terpisah
                   </span>
                 </div>
 
                 <p class="text-sm text-slate-500 leading-relaxed mt-1">
-                  Pilihan Anda dilindungi secara aman di
-                  peramban (client-side). Panitia PEMIRA, saksi paslon,
-                  dan administrator basis data tidak dapat
-                  mengaitkan identitas diri Anda dengan paslon
-                  yang Anda pilih.
+                  Pilihan Anda disimpan secara anonim pada koleksi terpisah dari
+                  identitas pemilih dengan pembulatan waktu (fuzzy timestamp).
+                  Panitia PEMIRA maupun administrator tidak dapat mengaitkan
+                  identitas Anda dengan paslon yang dipilih.
                 </p>
               </div>
             </div>
@@ -447,9 +446,8 @@ const handleProceed = () => {
                   <strong class="text-slate-900">
                     "Kirim &amp; Kunci Suara"
                   </strong>,
-                  token otentikasi voting Anda segera dimusnahkan
-                  oleh ledger node. Tidak ada pembatalan suara
-                  setelah transaksi dikonfirmasi.
+                  sesi voting Anda langsung ditandai selesai oleh server sistem.
+                  Tidak ada pembatalan atau pengubahan suara setelah transaksi dikonfirmasi.
                 </p>
               </div>
             </div>
@@ -527,23 +525,23 @@ const handleProceed = () => {
             <div class="flex items-center gap-3">
 
               <div class="w-10 h-10 rounded-xl bg-purple-100 text-[#582be8] flex items-center justify-center">
-                <i class="fa-solid fa-calendar-days text-lg" aria-hidden="true"></i>
+                <i class="fa-solid fa-list-check text-lg" aria-hidden="true"></i>
               </div>
 
               <div>
                 <h2 class="text-xl font-semibold text-slate-900">
-                  Jadwal Pasca-Pemilihan
+                  Tahapan Setelah Pemungutan Suara
                 </h2>
 
                 <span class="text-[10px] text-slate-500">
-                  Tahapan Resmi Pengumuman Hasil
+                  Alur Pemrosesan &amp; Penetapan Hasil
                 </span>
               </div>
 
             </div>
 
             <span class="text-[10px] font-mono text-[#582be8] font-bold">
-              WIB (GMT+7)
+              PEMIRA 2026
             </span>
 
           </div>
@@ -565,22 +563,20 @@ const handleProceed = () => {
 
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[10px] font-mono text-[#582be8] font-bold uppercase">
-                  Hari Ini • 16:00 WIB
+                  Tahap 01
                 </span>
 
                 <span class="px-2 py-0.5 rounded-full bg-slate-100 text-[10px] font-mono">
-                  Gate Closed
+                  Penutupan Akses
                 </span>
               </div>
 
               <span class="block text-base font-bold text-slate-900 mt-1">
-                Penutupan Bilik Suara Elektronik
+                Penutupan Bilik Suara
               </span>
 
               <p class="text-xs text-slate-500 leading-relaxed mt-1">
-                Penerimaan suara baru otomatis dihentikan oleh
-                smart contract. Sesi voting yang belum difinalisasi
-                dinyatakan kedaluwarsa.
+                Akses pemungutan suara ditutup otomatis oleh panitia sesuai jadwal agenda pemilihan yang berlaku.
               </p>
 
             </div>
@@ -596,23 +592,21 @@ const handleProceed = () => {
 
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[10px] font-mono text-purple-600 font-bold uppercase">
-                  16:30 – 17:30 WIB
+                  Tahap 02
                 </span>
 
                 <span
                   class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-mono font-semibold">
-                  Audit Kripto
+                  Hitung Otomatis
                 </span>
               </div>
 
               <span class="block text-base font-bold text-slate-900 mt-1">
-                Verifikasi Kriptografi &amp; Kuorum Saksi
+                Rekapitulasi Suara
               </span>
 
               <p class="text-xs text-slate-500 leading-relaxed mt-1">
-                Penyegelan ledger voting multi-party computation
-                (MPC) dan penandatanganan sertifikat kunci publik
-                bersama seluruh saksi paslon.
+                Total perolehan suara dihitung otomatis dari koleksi surat suara anonim oleh sistem untuk panitia PEMIRA.
               </p>
 
             </div>
@@ -628,25 +622,21 @@ const handleProceed = () => {
 
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[10px] font-mono text-[#582be8] font-bold uppercase">
-                  18:00 WIB
+                  Tahap 03
                 </span>
 
                 <span
-                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-mono font-semibold">
-                  <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>
-
-                  Live Streaming
+                  class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-mono font-semibold">
+                  Verifikasi Resi
                 </span>
               </div>
 
               <span class="block text-base font-bold text-slate-900 mt-1">
-                Sidang Pleno &amp; Live Count Terbuka
+                Verifikasi Resi Bukti Suara
               </span>
 
               <p class="text-xs text-slate-500 leading-relaxed mt-1">
-                Perhitungan suara diproyeksikan langsung di Gedung
-                Student Center lantai 3 serta ditayangkan secara
-                langsung melalui kanal resmi YouTube PEMIRA Amikom.
+                Panitia dan pengawas dapat memeriksa keabsahan resi QR Code (<code class="font-mono">HMAC-SHA256</code>) tanpa membuka pilihan kandidat.
               </p>
 
             </div>
@@ -661,23 +651,21 @@ const handleProceed = () => {
               </div>
 
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] font-mono text-slate-400 font-bold uppercase">
-                  20:00 WIB
+                <span class="text-[10px] font-mono text-slate-500 font-bold uppercase">
+                  Tahap 04
                 </span>
 
-                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-mono">
-                  Final SK
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-mono">
+                  Hasil Resmi
                 </span>
               </div>
 
               <span class="block text-base font-bold text-slate-900 mt-1">
-                Penetapan Pemenang &amp; SK Terbuka
+                Penetapan Hasil Resmi
               </span>
 
               <p class="text-xs text-slate-500 leading-relaxed mt-1">
-                Penerbitan Berita Acara Rekapitulasi Suara dan SK
-                Penetapan Presma &amp; Wapresma Terpilih di portal
-                publik A-Vote.
+                Hasil akhir diumumkan oleh Panitia PEMIRA sesuai prosedur dan ketentuan resmi Universitas Amikom Purwokerto.
               </p>
 
             </div>
@@ -699,21 +687,20 @@ const handleProceed = () => {
           </div>
 
           <h2 class="text-xl font-semibold text-slate-900 mt-2">
-            Stempel Kriptografis &amp; Bukti Suara
+            Bukti Suara Digital &amp; QR Code
           </h2>
 
           <p class="text-xs text-slate-500 leading-relaxed mt-2">
             Setelah selesai mencoblos di bilik suara, sistem akan
-            membuat <strong class="text-slate-800">Ballot Receipt Hash</strong>
-            unik dan kode QR. Anda dapat mengunduh atau menyimpannya
-            untuk memvalidasi bahwa suara Anda telah dihitung pada
-            saat Pleno tanpa membuka rahasia paslon yang Anda pilih.
+            membuat <strong class="text-slate-800">token resi HMAC-SHA256</strong>
+            unik dan kode QR. Anda dapat menyalin atau mengunduhnya sebagai
+            tanda terima partisipasi yang sah tanpa membuka pilihan kandidat Anda.
           </p>
 
           <div class="flex items-center gap-2 mt-3 text-[#582be8] text-[10px] font-mono font-semibold">
             <i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i>
 
-            Protokol Verifikasi Mandiri Terbuka (Public Audit)
+            <span>Dapat Diverifikasi Panitia PEMIRA Secara Anonim</span>
           </div>
 
         </section>
@@ -828,7 +815,7 @@ const handleProceed = () => {
           <div class="w-full sm:w-auto flex flex-col sm:flex-row items-center gap-4">
             <div class="hidden md:flex items-center gap-2 text-[10px] font-mono text-slate-400">
               <i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>
-              <span>256-Bit TLS &amp; MPC Ledger Validated</span>
+              <span>Transmisi HTTPS &amp; Sesi Terverifikasi</span>
             </div>
 
             <!-- Proceed Button (Hanya aktif jika wajah sudah terverifikasi) -->

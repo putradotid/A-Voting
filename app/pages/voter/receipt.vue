@@ -377,7 +377,7 @@ function copyToken() {
                     <i class="fa-solid fa-shield-halved text-[16px] text-[#6b38d4]" aria-hidden="true"></i>
 
                     <span class="font-mono text-xs sm:text-sm font-semibold">
-                      PEMIRA 2026/CERT-892
+                      {{ receipt?.electionId || voter?.electionId || 'PEMIRA BEM 2026' }}
                     </span>
                   </div>
 
@@ -490,20 +490,20 @@ function copyToken() {
                   </div>
 
 
-                  <!-- VALIDATORS -->
+                  <!-- SYSTEM VERIFICATION INFO -->
                   <div class="mt-5 grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2 print:mt-3 print:gap-3">
 
                     <div class="flex items-center gap-2.5 rounded-xl bg-white p-3.5">
-                      <i class="fa-solid fa-server text-[18px] text-[#6b38d4]" aria-hidden="true"></i>
+                      <i class="fa-solid fa-database text-[18px] text-[#6b38d4]" aria-hidden="true"></i>
 
                       <div class="flex min-w-0 flex-col">
 
                         <span class="text-[11px] text-[#797488]">
-                          Node Validator #01
+                          Pencatatan Sistem
                         </span>
 
                         <span class="truncate text-xs sm:text-sm font-medium">
-                          Server Pusat PPTIK Kampus
+                          Transaksi Atomik Cloud Firestore
                         </span>
 
                       </div>
@@ -511,16 +511,16 @@ function copyToken() {
 
 
                     <div class="flex items-center gap-2.5 rounded-xl bg-white p-3.5">
-                      <i class="fa-solid fa-network-wired text-[18px] text-[#6b38d4]" aria-hidden="true"></i>
+                      <i class="fa-solid fa-shield-halved text-[18px] text-[#6b38d4]" aria-hidden="true"></i>
 
                       <div class="flex min-w-0 flex-col">
 
                         <span class="text-[11px] text-[#797488]">
-                          Node Validator #03
+                          Asas Kerahasiaan
                         </span>
 
                         <span class="truncate text-xs sm:text-sm font-medium">
-                          Saksi Independen & Pengawas PEMIRA
+                          Surat Suara Anonim Terpisah
                         </span>
 
                       </div>
@@ -618,8 +618,8 @@ function copyToken() {
                   </h2>
 
                   <p class="text-xs text-[#484456]">
-                    Prinsip Asas LUBER JURDIL dengan Dukungan
-                    One-Way Cryptographic Hashing
+                    Prinsip Asas LUBER JURDIL dengan Pemisahan
+                    Identitas &amp; Token HMAC-SHA256
                   </p>
 
                 </div>
@@ -628,18 +628,11 @@ function copyToken() {
 
 
               <div class="mb-6 rounded-xl bg-[#f8f9ff] p-4 text-sm leading-relaxed text-[#484456]">
-                Pilihan kandidat yang Anda berikan telah diacak
-                menggunakan rumus satu arah
-                <span class="font-mono font-semibold text-[#0b1c30]">
-                  One-Way Encryption
-                </span>.
-
-                Sistem memutus korelasi langsung antara identitas NIM
-                Anda dan nomor urut paslon terpilih.
-
-                Bahkan administrator server, Panitia PEMIRA, maupun pihak mana pun
-                tidak memiliki kunci untuk membongkar siapa paslon
-                yang Anda pilih.
+                Pilihan kandidat Anda dicatat ke koleksi surat suara anonim
+                secara terpisah dari identitas pemilih dengan pembulatan waktu.
+                Sistem memutus korelasi langsung antara NIM Anda dan paslon
+                yang dipilih, sehingga administrator maupun Panitia PEMIRA
+                tidak dapat melihat pilihan suara Anda.
               </div>
 
 
@@ -657,8 +650,8 @@ function copyToken() {
                   </span>
 
                   <p class="text-xs leading-normal text-[#484456]">
-                    Token otentikasi hak suara Anda langsung hangus
-                    otomatis di server auth SSO untuk mencegah suara ganda.
+                    Hak suara Anda dikunci dalam transaksi atomik di server
+                    untuk mencegah pemungutan suara ganda.
                   </p>
 
                 </div>
@@ -671,13 +664,12 @@ function copyToken() {
                   </div>
 
                   <span class="text-sm font-semibold">
-                    Imutabilitas Konsensus
+                    Surat Suara Anonim
                   </span>
 
                   <p class="text-xs leading-normal text-[#484456]">
-                    Tercatat permanen di blok #2026-PEMIRA-01.
-                    Data tidak dapat disunting, diubah, maupun dihapus
-                    sepihak.
+                    Surat suara disimpan tanpa NIM maupun nama pemilih
+                    serta memakai pembulatan waktu (fuzzy timestamp).
                   </p>
 
                 </div>
@@ -690,12 +682,12 @@ function copyToken() {
                   </div>
 
                   <span class="text-sm font-semibold">
-                    Akses Audit Terbuka
+                    Verifikasi Resi Panitia
                   </span>
 
                   <p class="text-xs leading-normal text-[#484456]">
-                    Transparansi total. Saksi pasangan calon dan Panwaslu
-                    kampus dapat memvalidasi keutuhan pohon hash Merkle.
+                    Panitia PEMIRA dan pengawas dapat memeriksa keabsahan resi QR Code
+                    tanpa pernah membuka pilihan kandidat Anda.
                   </p>
 
                 </div>
@@ -740,24 +732,21 @@ function copyToken() {
               </NuxtLink>
 
               <span class="mt-2 block text-center font-mono text-[10px] text-[#797488]">
-                Sesi lokal akan ditutup otomatis dalam
-                <span class="font-bold text-[#0b1c30]">
-                  02:57
-                </span>
+                Disarankan keluar segera jika memakai perangkat bersama.
               </span>
 
             </section>
 
 
-            <!-- SCHEDULE -->
+            <!-- POST-VOTING INFO -->
             <section class="flex flex-col gap-4 rounded-xl bg-white p-6 shadow-sm">
 
               <div class="flex items-center gap-2">
 
-                <i class="fa-solid fa-calendar-days text-[18px] text-[#4000c6]" aria-hidden="true"></i>
+                <i class="fa-solid fa-list-check text-[18px] text-[#4000c6]" aria-hidden="true"></i>
 
                 <h3 class="text-base font-bold">
-                  Jadwal Sidang Pleno Panitia PEMIRA
+                  Tahapan Setelah Pemungutan Suara
                 </h3>
 
               </div>
@@ -774,13 +763,13 @@ function copyToken() {
                     </span>
 
                     <span class="font-mono text-[10px] font-bold text-[#4000c6]">
-                      16:00 WIB
+                      Sesuai Jadwal
                     </span>
 
                   </div>
 
-                  <span class="text-xs font-medium">
-                    Batas akhir partisipasi e-voting online
+                  <span class="text-xs font-medium text-[#484456]">
+                    Akses pemungutan suara ditutup sesuai periode agenda pemilihan yang berlaku.
                   </span>
 
                 </div>
@@ -791,21 +780,21 @@ function copyToken() {
                   <div class="flex items-center justify-between">
 
                     <span class="text-[10px] font-bold uppercase text-[#4000c6]">
-                      Pengumuman Resmi Pleno
+                      Pengumuman Hasil Resmi
                     </span>
 
                     <span class="rounded-full bg-[#4000c6] px-2 py-0.5 text-[10px] font-bold text-white">
-                      18:00 WIB
+                      Panitia PEMIRA
                     </span>
 
                   </div>
 
                   <span class="text-xs font-semibold">
-                    Gedung Student Center • Lantai 2
+                    Rekapitulasi Resmi Panitia
                   </span>
 
                   <span class="text-xs text-[#484456]">
-                    Serta siaran langsung di YouTube BEM KM Official
+                    Perhitungan dan penetapan hasil diumumkan resmi oleh Panitia PEMIRA setelah pemilihan selesai.
                   </span>
 
                 </div>
@@ -858,7 +847,7 @@ function copyToken() {
                   <i class="fa-solid fa-location-dot text-[15px] text-[#4000c6]" aria-hidden="true"></i>
 
                   <span>
-                    Sekretariat BEM Gedung Graha Mahasiswa Lt. 1
+                    Universitas Amikom Purwokerto
                   </span>
                 </div>
 
@@ -889,11 +878,11 @@ function copyToken() {
           <div class="flex flex-col">
 
             <span class="text-sm font-semibold">
-              A-Vote Platform Demokrasi Digital
+              A-Vote • PEMIRA BEM Universitas Amikom Purwokerto
             </span>
 
             <span class="text-[10px] text-[#484456]">
-              Sistem Pemilihan Terbuka Terverifikasi Zero-Knowledge Proof
+              Sistem E-Voting Berbasis Web • Resi QR Code HMAC-SHA256
             </span>
 
           </div>
@@ -904,20 +893,8 @@ function copyToken() {
         <div class="flex items-center gap-6">
 
           <span class="font-mono text-[10px] text-[#484456]">
-            Hash Protokol: 0x8f2d...94ca
+            Surat Suara Anonim Terpisah
           </span>
-
-          <div class="hidden items-center gap-4 sm:flex">
-
-            <a href="#" class="text-xs text-[#484456] hover:text-[#4000c6]">
-              Protokol Audit
-            </a>
-
-            <a href="#" class="text-xs text-[#484456] hover:text-[#4000c6]">
-              Integritas Data
-            </a>
-
-          </div>
 
         </div>
 
