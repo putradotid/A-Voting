@@ -93,6 +93,26 @@ function closeVisiMisiModal() {
   activeVisiMisiCandidate.value = null
 }
 
+function cleanProgramLabel(text: string): string {
+  return String(text || '').trim().replace(/^pilar(?:\s+\d+)?\s*:\s*/i, '').trim()
+}
+
+function getCustomProgramTitle(item: ProgramKerjaItem | string): string {
+  if (!item || typeof item === 'string') return ''
+  const title = String(item.title || '').trim()
+  if (!title || /^pilar(?:\s+\d+)?$/i.test(title)) return ''
+  const desc = cleanProgramLabel(item.desc || '')
+  return desc && title !== desc ? title : ''
+}
+
+function getProgramKerjaDesc(item: ProgramKerjaItem | string): string {
+  if (typeof item === 'string') return cleanProgramLabel(item)
+  if (!item) return ''
+  const desc = cleanProgramLabel(item.desc || '')
+  if (desc) return desc
+  return cleanProgramLabel(item.title || '')
+}
+
 // State Modal Konfirmasi Pemilihan
 const isConfirmModalOpen = ref(false)
 const isSubmitting = ref(false)
@@ -466,7 +486,7 @@ async function handleConfirmVote() {
                 <img
                   :src="candidate.photo"
                   :alt="candidate.fullName"
-                  class="h-full w-full object-cover"
+                  class="h-full w-full object-cover object-top"
                 />
                 <div
                   class="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent p-4 text-white">
@@ -525,16 +545,19 @@ async function handleConfirmVote() {
               <!-- Program Kerja -->
               <div>
                 <p class="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Pilar Program Kerja
+                  Program Kerja
                 </p>
                 <ul class="space-y-2 text-xs leading-5 text-slate-600">
                   <li
-                    v-for="(pilar, idx) in candidate.programKerja"
+                    v-for="(prog, idx) in candidate.programKerja"
                     :key="idx"
                     class="flex items-start gap-2"
                   >
                     <i class="fa-solid fa-circle-check text-sm text-[#582be8] shrink-0 mt-0.5" aria-hidden="true"></i>
-                    <span><strong>{{ pilar.title }}:</strong> {{ pilar.desc }}</span>
+                    <span>
+                      <strong v-if="getCustomProgramTitle(prog)" class="text-slate-800">{{ getCustomProgramTitle(prog) }}: </strong>
+                      {{ getProgramKerjaDesc(prog) }}
+                    </span>
                   </li>
                 </ul>
               </div>
@@ -544,7 +567,7 @@ async function handleConfirmVote() {
             <!-- Tombol Aksi Paslon -->
             <div
               :class="[
-                'mt-6 flex gap-2.5 pt-4 border-t',
+                'mt-6 flex flex-wrap sm:flex-nowrap items-center gap-2 pt-4 border-t',
                 selectedCandidateId === candidate.id ? 'border-purple-100' : 'border-slate-100'
               ]"
             >
@@ -552,14 +575,14 @@ async function handleConfirmVote() {
                 type="button"
                 @click="openVisiMisiModal(candidate)"
                 :class="[
-                  'flex-1 rounded-xl px-4 py-3 text-xs font-semibold transition flex items-center justify-center gap-1.5',
+                  'shrink-0 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer',
                   selectedCandidateId === candidate.id
                     ? 'border border-purple-200 bg-purple-50/50 text-[#582be8] hover:bg-purple-100/60'
                     : 'border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300'
                 ]"
               >
                 <i class="fa-regular fa-eye text-sm text-slate-500" aria-hidden="true"></i>
-                Visi &amp; Misi
+                <span>Visi &amp; Misi</span>
               </button>
 
               <!-- Tombol Pilih / Terpilih -->
@@ -567,21 +590,21 @@ async function handleConfirmVote() {
                 v-if="selectedCandidateId === candidate.id"
                 type="button"
                 @click="deselectCandidate"
-                class="flex-1 rounded-xl bg-[#582be8] px-4 py-3 text-xs font-bold text-white shadow-md shadow-purple-600/30 ring-2 ring-purple-300/60 flex items-center justify-center gap-1.5 transition active:scale-95"
+                class="flex-1 rounded-xl bg-[#582be8] px-3.5 py-2.5 text-xs font-bold text-white shadow-md shadow-purple-600/30 ring-2 ring-purple-300/60 inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition active:scale-95 cursor-pointer"
                 title="Klik untuk membatalkan pilihan ini"
               >
-                <i class="fa-solid fa-circle-check text-sm text-white" aria-hidden="true"></i>
-                Terpilih (Siap Dikirim)
+                <i class="fa-solid fa-circle-check text-sm text-white shrink-0" aria-hidden="true"></i>
+                <span>Terpilih (Siap Dikirim)</span>
               </button>
 
               <button
                 v-else
                 type="button"
                 @click="selectCandidate(candidate.id)"
-                class="flex-1 rounded-xl bg-purple-600 hover:bg-purple-700 px-4 py-3 text-xs font-semibold text-white shadow-sm shadow-purple-600/20 transition flex items-center justify-center gap-1.5 active:scale-95"
+                class="flex-1 rounded-xl bg-purple-600 hover:bg-purple-700 px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm shadow-purple-600/20 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 cursor-pointer"
               >
-                <i class="fa-solid fa-flag text-xs text-white" aria-hidden="true"></i>
-                Pilih Paslon {{ candidate.number }}
+                <i class="fa-solid fa-flag text-xs text-white shrink-0" aria-hidden="true"></i>
+                <span>Pilih Paslon {{ candidate.number }}</span>
               </button>
             </div>
 
@@ -735,16 +758,16 @@ async function handleConfirmVote() {
           @click.self="closeVisiMisiModal"
         >
           <div
-            class="relative w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-purple-100 max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+            class="relative w-full max-w-3xl lg:max-w-4xl rounded-2xl bg-white shadow-2xl border border-purple-100 max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
           >
             <!-- Header Modal -->
-            <div class="flex items-center justify-between border-b border-slate-100 p-5 bg-gradient-to-r from-purple-50/50 to-white">
+            <div class="shrink-0 flex items-center justify-between border-b border-slate-100 px-6 py-4 sm:py-5 bg-gradient-to-r from-purple-50/50 to-white">
               <div class="flex items-center gap-3">
                 <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#582be8] text-lg font-extrabold text-white shadow-sm">
                   {{ activeVisiMisiCandidate.number }}
                 </div>
                 <div>
-                  <h3 class="text-base font-bold text-slate-900 leading-tight">
+                  <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
                     Visi &amp; Misi Paslon {{ activeVisiMisiCandidate.number }}
                   </h3>
                   <p class="text-xs text-slate-500">
@@ -755,7 +778,7 @@ async function handleConfirmVote() {
 
               <button
                 type="button"
-                class="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+                class="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer"
                 @click="closeVisiMisiModal"
                 aria-label="Tutup"
               >
@@ -764,19 +787,19 @@ async function handleConfirmVote() {
             </div>
 
             <!-- Body Modal (Scrollable) -->
-            <div class="overflow-y-auto p-6 space-y-6">
+            <div class="flex-1 overflow-y-auto p-5 sm:p-6 lg:p-7 space-y-6">
               <!-- Banner Paslon -->
-              <div class="relative h-44 overflow-hidden rounded-xl bg-purple-100">
+              <div class="relative h-56 sm:h-64 overflow-hidden rounded-xl bg-purple-100">
                 <img
                   :src="activeVisiMisiCandidate.photo"
                   :alt="activeVisiMisiCandidate.fullName"
-                  class="h-full w-full object-cover"
+                  class="h-full w-full object-cover object-top"
                 />
-                <div class="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent p-4 text-white">
+                <div class="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent p-4 sm:p-5 text-white">
                   <span class="w-fit rounded bg-[#582be8]/90 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
                     {{ activeVisiMisiCandidate.facultyBadge }}
                   </span>
-                  <h4 class="mt-1 text-xl font-bold">
+                  <h4 class="mt-1.5 text-xl sm:text-2xl font-bold">
                     {{ activeVisiMisiCandidate.fullName }}
                   </h4>
                 </div>
@@ -834,25 +857,32 @@ async function handleConfirmVote() {
 
               <!-- Program Kerja Unggulan -->
               <div>
-                <div class="flex items-center gap-2 mb-2">
+                <div class="flex items-center gap-2 mb-2.5">
                   <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-purple-100 text-[#582be8] text-xs font-bold">P</span>
-                  <h4 class="text-sm font-bold uppercase tracking-wider text-slate-800">Pilar Program Kerja</h4>
+                  <h4 class="text-sm font-bold uppercase tracking-wider text-slate-800">Program Kerja</h4>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div
-                    v-for="(pilar, idx) in activeVisiMisiCandidate.programKerja"
+                    v-for="(prog, idx) in activeVisiMisiCandidate.programKerja"
                     :key="idx"
-                    class="rounded-xl bg-purple-50/50 p-3 border border-purple-100/60"
+                    class="flex items-start gap-2.5 rounded-xl bg-purple-50/50 p-3.5 border border-purple-100/60"
                   >
-                    <p class="text-xs font-bold text-slate-800">{{ pilar.title }}</p>
-                    <p class="text-[11px] text-slate-500 mt-1 leading-snug">{{ pilar.desc }}</p>
+                    <i class="fa-solid fa-circle-check text-sm text-[#582be8] shrink-0 mt-0.5" aria-hidden="true"></i>
+                    <div class="min-w-0">
+                      <p v-if="getCustomProgramTitle(prog)" class="text-xs font-bold text-slate-800 mb-0.5">
+                        {{ getCustomProgramTitle(prog) }}
+                      </p>
+                      <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                        {{ getProgramKerjaDesc(prog) }}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
 
             <!-- Footer Modal -->
-            <div class="flex items-center justify-between border-t border-slate-100 p-4 bg-slate-50">
+            <div class="shrink-0 flex items-center justify-between border-t border-slate-100 px-6 py-4 bg-slate-50">
               <button
                 type="button"
                 class="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
