@@ -1310,9 +1310,9 @@ async function confirmDeleteCandidate() {
 
 // ─── Operational Logs ────────────────────────────────────────────────
 const auditLogs = ref([
-  { id: 1, time: '14:28:10 WIB', title: 'Audit Konsensus SHA-256 Valid', desc: 'Node verifikasi #04 sinkron dengan ledger suara (2,150 suara terenkripsi).', type: 'success' },
+  { id: 1, time: '14:28:10 WIB', title: 'Pencatatan Suara Terverifikasi', desc: 'Sistem sinkron dengan basis data suara (2,150 suara tercatat aman).', type: 'success' },
   { id: 2, time: '13:50:00 WIB', title: 'Lonjakan Suara Masuk TPS 03', desc: 'Sebanyak 128 mahasiswa FT menggunakan hak suaranya dalam 30 menit.', type: 'info' },
-  { id: 3, time: '10:15:22 WIB', title: 'Sinkronisasi Token Auth NIM Sukses', desc: '14 token cadangan diterbitkan untuk voter dengan kendala surel.', type: 'info' },
+  { id: 3, time: '10:15:22 WIB', title: 'Verifikasi NIM & Tanggal Lahir Sukses', desc: 'Data verifikasi NIM dan tanggal lahir pemilih aktif tersinkronisasi dari daftar DPT.', type: 'info' },
   { id: 4, time: '08:00:00 WIB', title: 'Bilik Suara Digital Resmi Dibuka', desc: 'Bilik suara dibuka serentak oleh Panitia Pemilihan Raya KPU.', type: 'start' }
 ])
 
@@ -1960,7 +1960,7 @@ async function confirmCloseElection() {
               <i class="fa-solid fa-clock-rotate-left text-[#582be8] text-[17px]" aria-hidden="true"></i>
               <h4 class="text-base font-bold text-slate-900">Aktivitas Sistem Terbaru</h4>
             </div>
-            <span class="text-[10px] text-slate-400">Node Realtime</span>
+            <span class="text-[10px] text-slate-400">Pemantauan Realtime</span>
           </div>
 
           <div class="space-y-3.5">
@@ -2799,7 +2799,7 @@ async function confirmCloseElection() {
             <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
                 <i class="fa-solid fa-lock text-[12px] text-[#582be8]" aria-hidden="true"></i>
-                Enkripsi AES-GCM-256 &amp; SHA-256 Aktif
+                Koneksi Aman &amp; Terverifikasi
               </span>
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-medium">
                 <i class="fa-solid fa-shield-halved text-[12px] text-emerald-600" aria-hidden="true"></i>
