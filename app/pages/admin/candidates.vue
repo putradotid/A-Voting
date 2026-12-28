@@ -943,88 +943,88 @@ async function confirmDeleteCandidate() {
     </section>
 
     <!-- Filters Section -->
-    <section class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm xl:flex-row xl:items-center xl:justify-between">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <section class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-sm min-w-0">
+      <!-- Baris 1: Kontrol Utama -->
+      <div class="flex flex-wrap lg:flex-nowrap items-center gap-2.5 min-w-0">
         <!-- Dropdown Pemilihan Reaktif -->
         <select
           v-model="selectedElectionId"
-          class="min-h-10 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-[#582be8] cursor-pointer shadow-sm"
+          class="w-full sm:w-56 min-w-0 shrink-0 min-h-10 truncate rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-[#582be8] cursor-pointer shadow-sm"
         >
           <option v-for="e in electionsList" :key="e.id" :value="e.id">
             {{ e.name }} ({{ getCandidateStats(e.id).total }} Calon)
           </option>
         </select>
 
-        <!-- Filter Status Verifikasi -->
-        <div class="flex gap-1.5 overflow-x-auto">
-          <button
-            type="button"
-            @click="statusFilter = 'Semua'"
-            :class="[
-              'whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer',
-              statusFilter === 'Semua'
-                ? 'bg-[#582be8] text-white shadow-sm shadow-purple-600/25'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-            ]"
-          >
-            Semua ({{ countSemua }})
-          </button>
-          <button
-            type="button"
-            @click="statusFilter = 'Terverifikasi'"
-            :class="[
-              'whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer',
-              statusFilter === 'Terverifikasi'
-                ? 'bg-[#582be8] text-white shadow-sm shadow-purple-600/25'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-            ]"
-          >
-            Terverifikasi ({{ countTerverifikasi }})
-          </button>
-          <button
-            type="button"
-            @click="statusFilter = 'Menunggu'"
-            :class="[
-              'whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer',
-              statusFilter === 'Menunggu'
-                ? 'bg-[#582be8] text-white shadow-sm shadow-purple-600/25'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-            ]"
-          >
-            Menunggu ({{ countMenunggu }})
-          </button>
-          <button
-            type="button"
-            @click="statusFilter = 'Ditolak'"
-            :class="[
-              'whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer',
-              statusFilter === 'Ditolak'
-                ? 'bg-[#582be8] text-white shadow-sm shadow-purple-600/25'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-            ]"
-          >
-            Ditolak ({{ countDitolak }})
-          </button>
-        </div>
-      </div>
-
-      <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-        <div class="relative min-w-0 flex-1 sm:w-72">
+        <div class="relative flex-1 min-w-[180px]">
           <input
             v-model="searchQuery"
             type="text"
-            placeholder="Cari nama paslon, NIM, nomor urut..."
-            class="w-full min-h-10 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#582be8] focus:bg-white"
+            placeholder="Cari nama, NIM, no. urut..."
+            class="w-full min-h-10 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#582be8] focus:bg-white"
           />
         </div>
+
         <button
           type="button"
           @click="toggleSort"
-          class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition cursor-pointer"
+          class="inline-flex min-h-10 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition cursor-pointer"
           :title="sortAsc ? 'Urutkan Nomor Terbesar' : 'Urutkan Nomor Terkecil'"
         >
-          <i class="fa-solid fa-arrows-up-down text-[14px]" aria-hidden="true"></i>
-          Atur Nomor Urut ({{ sortAsc ? '01→05' : '05→01' }})
+          <i class="fa-solid fa-arrows-up-down text-[13px]" aria-hidden="true"></i>
+          <span>Atur Nomor ({{ sortAsc ? '01→05' : '05→01' }})</span>
+        </button>
+      </div>
+
+      <!-- Baris 2: Tab/Chip Status Verifikasi -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          @click="statusFilter = 'Semua'"
+          :class="[
+            'whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer',
+            statusFilter === 'Semua'
+              ? 'bg-[#582be8] text-white shadow-sm shadow-purple-600/25'
+              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+          ]"
+        >
+          Semua ({{ countSemua }})
+        </button>
+        <button
+          type="button"
+          @click="statusFilter = 'Terverifikasi'"
+          :class="[
+            'whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer',
+            statusFilter === 'Terverifikasi'
+              ? 'bg-[#582be8] text-white shadow-sm shadow-purple-600/25'
+              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+          ]"
+        >
+          Terverifikasi ({{ countTerverifikasi }})
+        </button>
+        <button
+          type="button"
+          @click="statusFilter = 'Menunggu'"
+          :class="[
+            'whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer',
+            statusFilter === 'Menunggu'
+              ? 'bg-[#582be8] text-white shadow-sm shadow-purple-600/25'
+              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+          ]"
+        >
+          Menunggu ({{ countMenunggu }})
+        </button>
+        <button
+          type="button"
+          @click="statusFilter = 'Ditolak'"
+          :class="[
+            'whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer',
+            statusFilter === 'Ditolak'
+              ? 'bg-[#582be8] text-white shadow-sm shadow-purple-600/25'
+              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+          ]"
+        >
+          Ditolak ({{ countDitolak }})
         </button>
       </div>
     </section>
