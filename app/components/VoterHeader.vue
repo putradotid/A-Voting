@@ -1,7 +1,13 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useVoterSession } from '~/composables/useVoterSession'
 
+const route = useRoute()
 const { voter, logout } = useVoterSession()
+
+const isLogoDisabled = computed(() =>
+  Boolean(voter.value?.hasVoted) || route.path.startsWith('/voter/receipt')
+)
 </script>
 
 <template>
@@ -16,8 +22,33 @@ const { voter, logout } = useVoterSession()
     >
       <!-- Brand -->
       <div class="flex items-center gap-6">
+        <div
+          v-if="isLogoDisabled"
+          class="flex items-center gap-2 select-none"
+        >
+          <img
+            src="/A-voting%20logo.png"
+            alt="A-Vote Logo"
+            class="w-10 h-10 object-contain shrink-0"
+          />
+
+          <div class="flex flex-col">
+            <span
+              class="text-lg font-bold tracking-tight text-[#582be8] leading-none"
+            >
+              A-VOTE
+            </span>
+
+            <span
+              class="text-[9px] font-mono text-slate-400 uppercase tracking-wider mt-1"
+            >
+              Sovereign Trust
+            </span>
+          </div>
+        </div>
         <NuxtLink
-          to="/voter"
+          v-else
+          :to="voter ? '/voter/pre-voting' : '/'"
           class="flex items-center gap-2"
         >
           <img

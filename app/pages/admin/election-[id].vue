@@ -358,6 +358,26 @@ async function loadElectionDptData(electionId: string, force = false) {
   }
 }
 
+// Helper generate password 6 digit acak langsung dari tabel DPT
+const generatingPasswordNim = ref<string | null>(null)
+async function handleGenerateVoterPassword(voter: { nim: string; name: string; isOrphaned?: boolean }) {
+  if (!voter?.nim || voter.isOrphaned || generatingPasswordNim.value) return
+  generatingPasswordNim.value = voter.nim
+  try {
+    const newPassword = masterStudents.generateRandomVoterPassword()
+    await masterStudents.updateStudent(voter.nim, {
+      password: newPassword,
+      authStatus: 'Kredensial Siap',
+      authNote: 'Password 6 Digit Aktif'
+    })
+    triggerToast(`Password 6 digit untuk ${voter.name} (${voter.nim}): ${newPassword}`)
+  } catch (err: any) {
+    triggerToast(`Gagal membuat password: ${err.message || 'Terjadi kesalahan sistem'}`)
+  } finally {
+    generatingPasswordNim.value = null
+  }
+}
+
 // ─── Development-Only Runner: Eksekusi Migrasi DPT Terkontrol ────────
 // PENTING: Helper ini TIDAK memanggil migrasi secara otomatis.
 // Helper ini hanya dieksekusi ketika developer mengetik perintah secara manual di DevTools Console.
@@ -1312,7 +1332,7 @@ async function confirmDeleteCandidate() {
 const auditLogs = ref([
   { id: 1, time: '14:28:10 WIB', title: 'Pencatatan Suara Terverifikasi', desc: 'Sistem sinkron dengan basis data suara (2,150 suara tercatat aman).', type: 'success' },
   { id: 2, time: '13:50:00 WIB', title: 'Lonjakan Suara Masuk TPS 03', desc: 'Sebanyak 128 mahasiswa FT menggunakan hak suaranya dalam 30 menit.', type: 'info' },
-  { id: 3, time: '10:15:22 WIB', title: 'Verifikasi NIM & Tanggal Lahir Sukses', desc: 'Data verifikasi NIM dan tanggal lahir pemilih aktif tersinkronisasi dari daftar DPT.', type: 'info' },
+  { id: 3, time: '10:15:22 WIB', title: 'Verifikasi NIM & Password 6 Digit Sukses', desc: 'Data verifikasi NIM dan password 6 digit pemilih aktif tersinkronisasi dari daftar DPT.', type: 'info' },
   { id: 4, time: '08:00:00 WIB', title: 'Bilik Suara Digital Resmi Dibuka', desc: 'Bilik suara dibuka serentak oleh Panitia Pemilihan Raya KPU.', type: 'start' }
 ])
 
@@ -2537,17 +2557,30 @@ async function confirmCloseElection() {
                   </span>
                 </td>
 
-                <!-- Status Akses Pemilih (NIM & Tanggal Lahir) -->
+                <!-- Status Akses Pemilih (NIM & Password 6 Digit) -->
                 <td class="px-5 py-3.5">
-                  <span
-                    :class="[
-                      'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold',
-                      v.tokenSent ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
-                    ]"
-                  >
-                    <span :class="['w-1.5 h-1.5 rounded-full', v.tokenSent ? 'bg-emerald-500' : 'bg-slate-400']"></span>
-                    {{ v.tokenSent ? 'Siap Digunakan' : 'Belum Siap' }}
-                  </span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span
+                      :class="[
+                        'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold',
+                        v.hasPassword ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                      ]"
+                    >
+                      <span :class="['w-1.5 h-1.5 rounded-full', v.hasPassword ? 'bg-emerald-500' : 'bg-amber-500']"></span>
+                      {{ v.hasPassword ? 'Password Siap' : 'Belum Diatur' }}
+                    </span>
+                    <button
+                      v-if="!v.hasPassword && !v.isOrphaned"
+                      type="button"
+                      :disabled="generatingPasswordNim === v.nim"
+                      @click="handleGenerateVoterPassword(v)"
+                      title="Buat password 6 digit acak untuk mahasiswa ini"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-purple-50 text-[#582be8] hover:bg-purple-100 border border-purple-200 transition cursor-pointer disabled:opacity-50"
+                    >
+                      <i :class="[generatingPasswordNim === v.nim ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-shuffle', 'text-[10px]']" aria-hidden="true"></i>
+                      Acak
+                    </button>
+                  </div>
                 </td>
 
                 <!-- Waktu Memilih -->
@@ -3153,9 +3186,9 @@ async function confirmCloseElection() {
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 rounded-xl bg-slate-50 border border-slate-100">
             <div>
               <p class="font-bold text-slate-900">Metode Verifikasi Pemilih</p>
-              <p class="text-slate-500 mt-0.5">Autentikasi kombinasi NIM dan Tanggal Lahir mahasiswa terdaftar + Liveness Detection.</p>
+              <p class="text-slate-500 mt-0.5">Autentikasi kombinasi NIM dan Password 6 digit mahasiswa terdaftar + Liveness Detection.</p>
             </div>
-            <span class="font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full text-[11px] shrink-0 self-start sm:self-auto">NIM &amp; Tanggal Lahir</span>
+            <span class="font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full text-[11px] shrink-0 self-start sm:self-auto">NIM &amp; Password 6 Digit</span>
           </div>
 
           <!-- Config item 2 -->

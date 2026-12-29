@@ -5,6 +5,7 @@ import {
   getDoc,
   setDoc,
   deleteDoc,
+  deleteField,
   query,
   where,
   type Firestore,
@@ -30,7 +31,8 @@ export interface StudentMaster {
   authStatus: 'Kredensial Siap' | 'OTP / SSO Aktif' | 'Belum Digenerate' | 'Ditangguhkan'
   authNote?: string
   phone?: string
-  birthDate?: string // Format ISO YYYY-MM-DD untuk kebutuhan autentikasi pemilih
+  password?: string // Password 6 digit angka untuk kebutuhan autentikasi pemilih
+  birthDate?: string // Legacy optional field (tidak lagi dipakai untuk login)
   registeredAt: string
   legacyId?: string // Pemetaan ID lama (e.g. 'MHS-001') untuk kompatibilitas DPT
   createdAt?: string
@@ -128,7 +130,7 @@ export const DUMMY_STUDENTS_MASTER: StudentMaster[] = [
     academicYear: '2024',
     semester: 2,
     accountStatus: 'Perlu Verifikasi',
-    statusNote: 'Data Tanggal Lahir Belum Lengkap',
+    statusNote: 'Password Belum Digenerate',
     academicStatus: 'Aktif (Reguler)',
     authStatus: 'Belum Digenerate',
     authNote: 'Perlu Validasi Siakad',
@@ -323,6 +325,33 @@ export function normalizePhoneNumber(phone?: string | null): string | undefined 
   return cleaned
 }
 
+// ─── Helper: Normalisasi & Validasi Format NIM (Angka & Huruf Uppercase) ─────
+export function normalizeStudentNim(nim?: string | null): string {
+  if (!nim || typeof nim !== 'string') return ''
+  return nim.trim().replace(/\s+/g, '').toUpperCase()
+}
+
+export function isValidStudentNim(nim?: string | null): boolean {
+  const normalized = normalizeStudentNim(nim)
+  return /^[A-Z0-9.-]{4,30}$/.test(normalized)
+}
+
+// ─── Helper: Generator & Validasi Password 6 Digit Acak ───────────────────────
+export function generateRandomVoterPassword(): string {
+  if (typeof globalThis !== 'undefined' && globalThis.crypto?.getRandomValues) {
+    const array = new Uint32Array(1)
+    globalThis.crypto.getRandomValues(array)
+    const num = 100000 + (array[0] % 900000)
+    return String(num)
+  }
+  return String(Math.floor(100000 + Math.random() * 900000))
+}
+
+export function isValidVoterPassword(password?: string | null): boolean {
+  if (password === undefined || password === null) return false
+  return /^\d{6}$/.test(String(password).trim())
+}
+
 // ─── Helper: Validasi Format Tanggal Lahir (YYYY-MM-DD) ───────────────────────
 /**
  * Memvalidasi apakah string tanggal lahir sesuai format YYYY-MM-DD,
@@ -369,6 +398,12 @@ export function normalizeFirestoreStudent(id: string, data: DocumentData): Stude
   const initials = String(data.initials || '').trim() ||
     name.split(' ').map((n: string) => n[0]).slice(0, 2).join('').toUpperCase() || 'MH'
 
+  // Normalisasi password 6 digit jika tersedia dan valid
+  const rawPassword = data.password !== undefined && data.password !== null
+    ? String(data.password).trim()
+    : undefined
+  const password = rawPassword && isValidVoterPassword(rawPassword) ? rawPassword : undefined
+
   // Normalisasi birthDate: string YYYY-MM-DD jika ada dan valid, atau undefined jika tidak tersedia pada dokumen lama
   const rawBirthDate = data.birthDate ? String(data.birthDate).trim() : undefined
   const birthDate = rawBirthDate && isValidBirthDate(rawBirthDate) ? rawBirthDate : undefined
@@ -391,6 +426,7 @@ export function normalizeFirestoreStudent(id: string, data: DocumentData): Stude
     authStatus: data.authStatus || 'Kredensial Siap',
     authNote: data.authNote ? String(data.authNote).trim() : undefined,
     phone: data.phone ? normalizePhoneNumber(String(data.phone)) : undefined,
+    password,
     birthDate,
     registeredAt: String(data.registeredAt || 'Hari ini'),
     legacyId: data.legacyId ? String(data.legacyId).trim() : undefined,
@@ -504,17 +540,20 @@ export const useStudentsMaster = () => {
 
   // ─── Create: Tambah Mahasiswa Baru ──────────────────────────────────────────
   async function addStudent(data: Partial<StudentMaster>): Promise<StudentMaster> {
-    const rawNim = String(data.nim || '').trim()
+    const rawNim = normalizeStudentNim(data.nim)
     if (!rawNim) {
       throw new Error('NIM wajib diisi.')
+    }
+    if (!isValidStudentNim(rawNim)) {
+      throw new Error('Format NIM tidak valid. Gunakan kombinasi huruf dan/atau angka (4–30 karakter, cth: 23SA11A082).')
     }
     const rawName = String(data.name || '').trim()
     if (!rawName) {
       throw new Error('Nama lengkap mahasiswa wajib diisi.')
     }
 
-    // 1. Validasi duplikasi pada state lokal
-    if (students.value.some(s => s.nim === rawNim)) {
+    // 1. Validasi duplikasi pada state lokal (case-insensitive)
+    if (students.value.some(s => s.nim.toUpperCase() === rawNim)) {
       throw new Error(`Mahasiswa dengan NIM "${rawNim}" sudah terdaftar dalam sistem.`)
     }
 
@@ -527,6 +566,15 @@ export const useStudentsMaster = () => {
       month: 'short',
       year: 'numeric'
     })
+
+    let validPassword: string | undefined = undefined
+    if (data.password !== undefined && String(data.password).trim() !== '') {
+      const cleanPass = String(data.password).trim()
+      if (!isValidVoterPassword(cleanPass)) {
+        throw new Error('Password pemilih harus terdiri dari 6 digit angka (contoh: 482910).')
+      }
+      validPassword = cleanPass
+    }
 
     let validBirthDate: string | undefined = undefined
     if (data.birthDate && String(data.birthDate).trim()) {
@@ -552,9 +600,10 @@ export const useStudentsMaster = () => {
       accountStatus: data.accountStatus || 'Aktif & Terverifikasi',
       statusNote: data.statusNote ? data.statusNote.trim() : undefined,
       academicStatus: data.academicStatus || 'Aktif (Reguler)',
-      authStatus: data.authStatus || 'Kredensial Siap',
-      authNote: data.authNote ? data.authNote.trim() : 'Kredensial Baru Dibuat',
+      authStatus: data.authStatus || (validPassword ? 'Kredensial Siap' : 'Belum Digenerate'),
+      authNote: data.authNote ? data.authNote.trim() : (validPassword ? 'Password 6 Digit Aktif' : 'Password Belum Diatur'),
       phone: data.phone ? normalizePhoneNumber(data.phone) : undefined,
+      password: validPassword,
       birthDate: validBirthDate,
       registeredAt: data.registeredAt || todayFormatted,
       createdAt: now,
@@ -604,6 +653,21 @@ export const useStudentsMaster = () => {
 
     const now = new Date().toISOString()
 
+    let validPassword: string | undefined = currentStudent.password
+    let shouldClearPassword = false
+    if (updates.password !== undefined) {
+      const cleanPass = String(updates.password || '').trim()
+      if (cleanPass) {
+        if (!isValidVoterPassword(cleanPass)) {
+          throw new Error('Password pemilih harus terdiri dari 6 digit angka (contoh: 482910).')
+        }
+        validPassword = cleanPass
+      } else {
+        validPassword = undefined
+        shouldClearPassword = true
+      }
+    }
+
     let validBirthDate: string | undefined = currentStudent.birthDate
     if (updates.birthDate !== undefined) {
       const cleanDob = String(updates.birthDate || '').trim()
@@ -631,6 +695,7 @@ export const useStudentsMaster = () => {
       name: rawName,
       initials,
       phone: cleanPhone,
+      password: validPassword,
       birthDate: validBirthDate,
       updatedAt: now
     }
@@ -640,8 +705,6 @@ export const useStudentsMaster = () => {
       updatedStudent.createdAt = currentStudent.createdAt || now
     }
 
-    // Keamanan: jangan pernah menyimpan kredensial sensitif di dokumen mahasiswa
-    delete (updatedStudent as any).password
     delete (updatedStudent as any).pin
     delete (updatedStudent as any).token
 
@@ -649,6 +712,9 @@ export const useStudentsMaster = () => {
     if (db) {
       const docRef = doc(db, 'master_students', rawNim)
       const payload = cleanFirestorePayload(updatedStudent)
+      if (shouldClearPassword) {
+        payload.password = deleteField()
+      }
       await setDoc(docRef, payload, { merge: true })
     }
 
@@ -830,6 +896,10 @@ export const useStudentsMaster = () => {
     deleteStudent,
     checkStudentInDpt,
     migrateDummyStudents,
+    normalizeStudentNim,
+    isValidStudentNim,
+    generateRandomVoterPassword,
+    isValidVoterPassword,
     isValidBirthDate,
     normalizePhoneNumber,
     DUMMY_STUDENTS_MASTER

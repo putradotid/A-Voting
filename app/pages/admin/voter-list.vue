@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { useStudentsMaster, isValidBirthDate, type StudentMaster } from '~/composables/useStudentsMaster'
+import {
+  useStudentsMaster,
+  generateRandomVoterPassword,
+  isValidVoterPassword,
+  normalizeStudentNim,
+  isValidStudentNim,
+  type StudentMaster
+} from '~/composables/useStudentsMaster'
 
 definePageMeta({
   layout: 'admin',
@@ -7,8 +14,8 @@ definePageMeta({
   alias: '/admin/voters'
 })
 
-// Tanggal hari ini dalam format ISO YYYY-MM-DD sebagai batas maksimal tanggal lahir (mencegah tanggal di masa depan)
-const todayIso = computed(() => new Date().toISOString().split('T')[0])
+const showDetailPassword = ref(false)
+const isPasswordCopied = ref(false)
 
 // ─── Master Students Firestore Integration ────────────────────────────
 const {
@@ -37,7 +44,7 @@ const totalCount = computed(() => students.value.length)
 const verifiedCount = computed(() => students.value.filter(s => s.accountStatus === 'Aktif & Terverifikasi').length)
 const needsVerifyCount = computed(() => students.value.filter(s => s.accountStatus === 'Perlu Verifikasi').length)
 const inactiveCount = computed(() => students.value.filter(s => s.accountStatus === 'Nonaktif / Cuti').length)
-const authReadyCount = computed(() => students.value.filter(s => s.authStatus === 'Kredensial Siap' || s.authStatus === 'OTP / SSO Aktif').length)
+const authReadyCount = computed(() => students.value.filter(s => isValidVoterPassword(s.password)).length)
 
 const verifiedPct = computed(() => {
   if (totalCount.value === 0) return 0
@@ -156,7 +163,16 @@ const selectedStudent = ref<StudentMaster | null>(null)
 
 function openDetailModal(student: StudentMaster) {
   selectedStudent.value = student
+  showDetailPassword.value = false
+  isPasswordCopied.value = false
   showDetailModal.value = true
+}
+
+function copyStudentPassword(pwd?: string) {
+  if (!pwd || !import.meta.client || !navigator?.clipboard) return
+  navigator.clipboard.writeText(pwd)
+  isPasswordCopied.value = true
+  setTimeout(() => { isPasswordCopied.value = false }, 2000)
 }
 
 // ─── Add Student Modal State ─────────────────────────────────────────
@@ -165,7 +181,7 @@ const isSubmitting = ref(false)
 const addForm = ref({
   nim: '',
   name: '',
-  birthDate: '',
+  password: '',
   email: '',
   facultyCode: 'FT',
   major: '',
@@ -180,7 +196,7 @@ function openAddModal() {
   addForm.value = {
     nim: '',
     name: '',
-    birthDate: '',
+    password: generateRandomVoterPassword(),
     email: '',
     facultyCode: 'FT',
     major: '',
@@ -205,15 +221,23 @@ const facultyNames: Record<string, string> = {
 async function submitAddForm() {
   if (isSubmitting.value) return
 
-  if (!addForm.value.nim.trim() || !addForm.value.name.trim()) {
+  const rawNim = normalizeStudentNim(addForm.value.nim)
+  const rawName = addForm.value.name.trim()
+
+  if (!rawNim || !rawName) {
     addError.value = 'NIM dan Nama Lengkap mahasiswa wajib diisi.'
     return
   }
 
-  // Validasi format tanggal lahir jika diisi oleh admin
-  const trimmedDob = addForm.value.birthDate?.trim() || ''
-  if (trimmedDob && !isValidBirthDate(trimmedDob)) {
-    addError.value = 'Format tanggal lahir tidak valid (gunakan format YYYY-MM-DD) atau tanggal berada di masa depan.'
+  if (!isValidStudentNim(rawNim)) {
+    addError.value = 'Format NIM tidak valid. Gunakan kombinasi huruf dan/atau angka (4–30 karakter, cth: 23SA11A082).'
+    return
+  }
+
+  // Validasi format password 6 digit angka jika diisi
+  const trimmedPassword = addForm.value.password?.trim() || ''
+  if (trimmedPassword && !isValidVoterPassword(trimmedPassword)) {
+    addError.value = 'Password pemilih harus terdiri dari 6 digit angka (contoh: 482910).'
     return
   }
 
@@ -221,8 +245,6 @@ async function submitAddForm() {
   addError.value = ''
 
   try {
-    const rawNim = addForm.value.nim.trim()
-    const rawName = addForm.value.name.trim()
     const initials = rawName.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase() || 'MH'
 
     const newStudent = await addStudent({
@@ -238,10 +260,10 @@ async function submitAddForm() {
       semester: Number(addForm.value.semester) || 1,
       accountStatus: 'Aktif & Terverifikasi',
       academicStatus: addForm.value.academicStatus,
-      authStatus: 'Kredensial Siap',
-      authNote: 'Kredensial Baru Dibuat',
+      authStatus: trimmedPassword ? 'Kredensial Siap' : 'Belum Digenerate',
+      authNote: trimmedPassword ? 'Password 6 Digit Aktif' : 'Password Belum Diatur',
       phone: addForm.value.phone?.trim() || undefined,
-      birthDate: trimmedDob || undefined,
+      password: trimmedPassword || undefined,
       registeredAt: 'Hari ini'
     })
 
@@ -264,7 +286,7 @@ const editError = ref('')
 const editForm = ref({
   nim: '',
   name: '',
-  birthDate: '',
+  password: '',
   email: '',
   facultyCode: 'FT',
   major: '',
@@ -282,7 +304,7 @@ function openEditModal(student: StudentMaster) {
   editForm.value = {
     nim: student.nim,
     name: student.name,
-    birthDate: student.birthDate || '',
+    password: student.password || '',
     email: student.email,
     facultyCode: student.facultyCode || 'FT',
     major: student.major || '',
@@ -307,10 +329,10 @@ async function submitEditForm() {
     return
   }
 
-  // Validasi format tanggal lahir jika diisi oleh admin
-  const trimmedDob = editForm.value.birthDate?.trim() || ''
-  if (trimmedDob && !isValidBirthDate(trimmedDob)) {
-    editError.value = 'Format tanggal lahir tidak valid (gunakan format YYYY-MM-DD) atau tanggal berada di masa depan.'
+  // Validasi format password 6 digit angka jika diisi
+  const trimmedPassword = editForm.value.password?.trim() || ''
+  if (trimmedPassword && !isValidVoterPassword(trimmedPassword)) {
+    editError.value = 'Password pemilih harus terdiri dari 6 digit angka (contoh: 482910).'
     return
   }
 
@@ -322,9 +344,16 @@ async function submitEditForm() {
     const rawName = editForm.value.name.trim()
     const faculty = facultyNames[editForm.value.facultyCode] || 'Fakultas Teknik'
 
+    const resolvedAuthStatus = trimmedPassword
+      ? (editForm.value.authStatus === 'Belum Digenerate' ? 'Kredensial Siap' : editForm.value.authStatus)
+      : 'Belum Digenerate'
+    const resolvedAuthNote = trimmedPassword
+      ? (editForm.value.authNote && !editForm.value.authNote.includes('Belum') ? editForm.value.authNote.trim() : 'Password 6 Digit Aktif')
+      : 'Password Belum Diatur'
+
     const updated = await updateStudent(rawNim, {
       name: rawName,
-      birthDate: trimmedDob || undefined,
+      password: trimmedPassword,
       email: editForm.value.email.trim() || `${rawNim}@student.ac.id`,
       faculty,
       facultyCode: editForm.value.facultyCode,
@@ -334,8 +363,8 @@ async function submitEditForm() {
       academicStatus: editForm.value.academicStatus,
       accountStatus: editForm.value.accountStatus,
       statusNote: editForm.value.statusNote.trim() || undefined,
-      authStatus: editForm.value.authStatus,
-      authNote: editForm.value.authNote.trim() || undefined,
+      authStatus: resolvedAuthStatus,
+      authNote: resolvedAuthNote,
       phone: editForm.value.phone.trim() || undefined
     })
 
@@ -396,8 +425,21 @@ async function confirmDeleteStudent() {
   }
 }
 
-function handleResetAuth(student: StudentMaster) {
-  triggerToast(`Token kredensial untuk NIM ${student.nim} berhasil di-reset.`)
+async function handleResetAuth(student: StudentMaster) {
+  const newPassword = generateRandomVoterPassword()
+  try {
+    const updated = await updateStudent(student.nim, {
+      password: newPassword,
+      authStatus: 'Kredensial Siap',
+      authNote: 'Password 6 Digit Aktif'
+    })
+    if (selectedStudent.value && selectedStudent.value.nim === student.nim) {
+      selectedStudent.value = updated
+    }
+    triggerToast(`Password baru (6 digit) untuk NIM ${student.nim}: ${newPassword}`, 'success')
+  } catch (err: any) {
+    triggerToast(`Gagal generate password: ${err.message || 'Terjadi kesalahan sistem'}`, 'error')
+  }
 }
 </script>
 
@@ -418,7 +460,7 @@ function handleResetAuth(student: StudentMaster) {
         </div>
 
         <p class="text-sm text-slate-500 mt-1.5 max-w-2xl leading-relaxed">
-          Kelola data induk mahasiswa aktif, kelengkapan tanggal lahir, dan kesiapan kredensial NIM untuk penetapan DPT
+          Kelola data induk mahasiswa aktif, kelengkapan password 6 digit, dan kesiapan kredensial NIM untuk penetapan DPT
           tiap pemilihan.
         </p>
       </div>
@@ -543,7 +585,7 @@ function handleResetAuth(student: StudentMaster) {
         </div>
         <div class="mt-3 flex flex-col gap-1 border-t border-slate-100 pt-2.5 text-xs">
           <span class="font-mono text-[10px] font-semibold text-emerald-700">{{ authReadyPct }}% Siap Digunakan</span>
-          <span class="font-mono text-[10px] text-slate-500">NIM &amp; Tanggal Lahir (DPT)</span>
+          <span class="font-mono text-[10px] text-slate-500">NIM &amp; Password 6 Digit (DPT)</span>
         </div>
       </div>
     </section>
@@ -819,23 +861,25 @@ function handleResetAuth(student: StudentMaster) {
               <td class="whitespace-nowrap px-3 py-2.5">
                 <p :class="[
                   'flex items-center gap-1.5 font-mono text-[10px] font-semibold',
-                  student.authStatus === 'Belum Digenerate'
-                    ? 'text-rose-700'
+                  isValidVoterPassword(student.password)
+                    ? 'text-emerald-800'
                     : student.authStatus === 'Ditangguhkan'
                       ? 'text-amber-700'
-                      : 'text-emerald-800'
+                      : 'text-rose-700'
                 ]">
                   <span :class="[
                     'h-2 w-2 rounded-full',
-                    student.authStatus === 'Belum Digenerate'
-                      ? 'bg-rose-500'
+                    isValidVoterPassword(student.password)
+                      ? 'bg-emerald-500'
                       : student.authStatus === 'Ditangguhkan'
                         ? 'bg-amber-500'
-                        : 'bg-emerald-500'
+                        : 'bg-rose-500'
                   ]"></span>
-                  {{ student.authStatus }}
+                  {{ isValidVoterPassword(student.password) ? 'Password Siap' : 'Password Belum Diatur' }}
                 </p>
-                <p class="mt-1 font-mono text-[10px] text-slate-500">{{ student.authNote || 'Kredensial Siap' }}</p>
+                <p class="mt-1 font-mono text-[10px] text-slate-500">
+                  {{ isValidVoterPassword(student.password) ? '•••••• (6 Digit)' : 'Klik ikon kunci untuk generate' }}
+                </p>
               </td>
 
               <!-- Aksi -->
@@ -980,7 +1024,7 @@ function handleResetAuth(student: StudentMaster) {
             class="space-y-2.5 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 font-mono text-[10px] text-slate-600">
             <div class="flex justify-between gap-2">
               <span class="text-slate-500">Kolom 1</span>
-              <span class="text-right font-semibold text-slate-900">NIM (10–12 Digit)</span>
+              <span class="text-right font-semibold text-slate-900">NIM (Huruf/Angka, cth: 23SA11A082)</span>
             </div>
             <div class="flex justify-between gap-2">
               <span class="text-slate-500">Kolom 2</span>
@@ -1079,10 +1123,43 @@ function handleResetAuth(student: StudentMaster) {
               </div>
 
               <!-- Info Kredensial -->
-              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5">
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
                 <div class="flex items-center justify-between text-xs">
                   <span class="text-slate-500 font-medium">Status Autentikasi:</span>
-                  <span class="font-bold text-emerald-700">{{ selectedStudent.authStatus }}</span>
+                  <span class="font-bold text-emerald-700">
+                    {{ isValidVoterPassword(selectedStudent.password) ? 'Password 6 Digit Aktif' : 'Belum Diatur' }}
+                  </span>
+                </div>
+                <div class="flex items-center justify-between text-xs gap-2">
+                  <span class="text-slate-500 font-medium">Password Login (6 Digit):</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-mono font-bold text-slate-900 tracking-widest">
+                      {{ isValidVoterPassword(selectedStudent.password) ? (showDetailPassword ? selectedStudent.password : '••••••') : '-' }}
+                    </span>
+                    <button
+                      v-if="isValidVoterPassword(selectedStudent.password)"
+                      type="button"
+                      @click="showDetailPassword = !showDetailPassword"
+                      class="px-2 py-0.5 text-[10px] font-semibold bg-white border border-slate-200 rounded-md text-slate-600 hover:text-[#582be8] cursor-pointer"
+                    >
+                      {{ showDetailPassword ? 'Tutup' : 'Lihat' }}
+                    </button>
+                    <button
+                      v-if="isValidVoterPassword(selectedStudent.password)"
+                      type="button"
+                      @click="copyStudentPassword(selectedStudent.password)"
+                      class="px-2 py-0.5 text-[10px] font-semibold bg-white border border-slate-200 rounded-md text-slate-600 hover:text-[#582be8] cursor-pointer"
+                    >
+                      {{ isPasswordCopied ? 'Tersalin' : 'Salin' }}
+                    </button>
+                    <button
+                      type="button"
+                      @click="handleResetAuth(selectedStudent)"
+                      class="px-2 py-0.5 text-[10px] font-semibold bg-purple-50 border border-purple-200 rounded-md text-[#582be8] hover:bg-purple-100 cursor-pointer"
+                    >
+                      Acak Baru
+                    </button>
+                  </div>
                 </div>
                 <div class="flex items-center justify-between text-xs">
                   <span class="text-slate-500 font-medium">No. Telepon / Kontak:</span>
@@ -1169,8 +1246,9 @@ function handleResetAuth(student: StudentMaster) {
               <div>
                 <label class="block font-semibold text-slate-700 mb-1">Nomor Induk Mahasiswa (NIM) <span
                     class="text-red-500">*</span></label>
-                <input v-model="addForm.nim" type="text" placeholder="Contoh: 2408101050"
-                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#582be8] focus:bg-white" />
+                <input v-model="addForm.nim" type="text" placeholder="Contoh: 23SA11A082"
+                  @input="addForm.nim = addForm.nim.toUpperCase().replace(/\s+/g, '')"
+                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#582be8] focus:bg-white uppercase font-mono" />
               </div>
 
               <div>
@@ -1180,16 +1258,25 @@ function handleResetAuth(student: StudentMaster) {
                   class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#582be8] focus:bg-white" />
               </div>
 
-              <!-- Tanggal Lahir (Kredensial Bilik Suara) -->
+              <!-- Password Login 6 Digit (Kredensial Bilik Suara) -->
               <div>
                 <div class="flex items-center justify-between mb-1">
-                  <label class="block font-semibold text-slate-700">Tanggal Lahir (Kredensial Bilik Suara)</label>
-                  <span class="font-mono text-[10px] text-slate-400">Opsional • Format YYYY-MM-DD</span>
+                  <label class="block font-semibold text-slate-700">Password Login (6 Digit Angka)</label>
+                  <span class="font-mono text-[10px] text-slate-400">6 Digit (100000–999999)</span>
                 </div>
-                <input v-model="addForm.birthDate" type="date" :max="todayIso"
-                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#582be8] focus:bg-white text-xs" />
+                <div class="flex items-center gap-2">
+                  <input v-model="addForm.password" type="text" maxlength="6" inputmode="numeric"
+                    placeholder="Contoh: 482910"
+                    @input="addForm.password = addForm.password.replace(/\D/g, '').slice(0, 6)"
+                    class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono tracking-widest focus:outline-none focus:border-[#582be8] focus:bg-white text-xs" />
+                  <button type="button" @click="addForm.password = generateRandomVoterPassword()"
+                    class="inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-[#582be8] bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-xl whitespace-nowrap transition cursor-pointer">
+                    <i class="fa-solid fa-shuffle text-xs" aria-hidden="true"></i>
+                    Acak 6 Digit
+                  </button>
+                </div>
                 <p class="mt-1 text-[10px] text-slate-400">Digunakan sebagai kredensial verifikasi identitas saat login
-                  pemilih. Data ini dirahasiakan dan tidak ditampilkan di tabel publik.</p>
+                  pemilih bersama NIM.</p>
               </div>
 
               <!-- Email Kampus -->
@@ -1329,16 +1416,25 @@ function handleResetAuth(student: StudentMaster) {
                   class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#582be8] focus:bg-white" />
               </div>
 
-              <!-- Tanggal Lahir (Kredensial Bilik Suara) -->
+              <!-- Password Login 6 Digit (Kredensial Bilik Suara) -->
               <div>
                 <div class="flex items-center justify-between mb-1">
-                  <label class="block font-semibold text-slate-700">Tanggal Lahir (Kredensial Bilik Suara)</label>
-                  <span class="font-mono text-[10px] text-slate-400">Opsional • Format YYYY-MM-DD</span>
+                  <label class="block font-semibold text-slate-700">Password Login (6 Digit Angka)</label>
+                  <span class="font-mono text-[10px] text-slate-400">6 Digit (100000–999999)</span>
                 </div>
-                <input v-model="editForm.birthDate" type="date" :max="todayIso"
-                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#582be8] focus:bg-white text-xs" />
+                <div class="flex items-center gap-2">
+                  <input v-model="editForm.password" type="text" maxlength="6" inputmode="numeric"
+                    placeholder="Klik Acak 6 Digit untuk membuat password"
+                    @input="editForm.password = editForm.password.replace(/\D/g, '').slice(0, 6)"
+                    class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono tracking-widest focus:outline-none focus:border-[#582be8] focus:bg-white text-xs" />
+                  <button type="button" @click="editForm.password = generateRandomVoterPassword()"
+                    class="inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-[#582be8] bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-xl whitespace-nowrap transition cursor-pointer">
+                    <i class="fa-solid fa-shuffle text-xs" aria-hidden="true"></i>
+                    Acak 6 Digit
+                  </button>
+                </div>
                 <p class="mt-1 text-[10px] text-slate-400">Digunakan sebagai kredensial verifikasi identitas saat login
-                  pemilih. Data ini dirahasiakan dan tidak ditampilkan di tabel publik.</p>
+                  pemilih bersama NIM.</p>
               </div>
 
               <!-- Email Kampus -->

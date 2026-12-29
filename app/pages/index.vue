@@ -22,7 +22,7 @@ const votingSteps: VotingFlowStep[] = [
     step: 'LANGKAH 01',
     iconClass: 'fa-solid fa-id-card',
     title: 'Login Pemilih',
-    description: 'Masuk menggunakan NIM dan tanggal lahir yang terdaftar pada Daftar Pemilih Tetap (DPT) aktif.',
+    description: 'Masuk menggunakan NIM dan password 6 digit yang terdaftar pada Daftar Pemilih Tetap (DPT) aktif.',
     footerLabel: 'Terdaftar di DPT'
   },
   {

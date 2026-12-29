@@ -10,37 +10,35 @@ import {
   resetRateLimit,
   hashRateLimitKey
 } from '../../utils/rateLimit'
-import { normalizeDateInput, normalizeFirestoreBirthDate } from '../../utils/dateNormalizer'
 import { resolveActiveElectionId } from '../../utils/activeElection'
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event).catch(() => ({}))
   const rawNim = String(body?.nim || '').trim()
-  const rawDob = String(body?.dob || body?.birthDate || '').trim()
+  const rawPassword = String(body?.password ?? body?.dob ?? body?.birthDate ?? '').trim()
 
   // 1. Validasi keberadaan input form
-  if (!rawNim || !rawDob) {
+  if (!rawNim || !rawPassword) {
     throw createError({
       statusCode: 400,
-      statusMessage: 'NIM dan tanggal lahir wajib diisi.'
+      statusMessage: 'NIM dan password wajib diisi.'
     })
   }
 
-  // Sanitasi format NIM (hanya karakter alfanumerik, titik, atau strip)
-  const cleanNim = rawNim.replace(/[^a-zA-Z0-9.-]/g, '')
-  if (cleanNim.length < 4 || cleanNim.length > 30) {
+  // Sanitasi format NIM: mendukung kombinasi huruf (uppercase) dan angka, mis. 23SA11A082
+  const cleanNim = rawNim.replace(/\s+/g, '').toUpperCase()
+  if (!/^[A-Z0-9.-]{4,30}$/.test(cleanNim)) {
     throw createError({
       statusCode: 400,
       statusMessage: 'Format NIM tidak valid.'
     })
   }
 
-  // 2. Normalisasi format tanggal lahir dari input formulir ke format "YYYY-MM-DD"
-  const normalizedInputDob = normalizeDateInput(rawDob)
-  if (!normalizedInputDob) {
+  // 2. Validasi format password 6 digit angka
+  if (!/^\d{6}$/.test(rawPassword)) {
     throw createError({
       statusCode: 400,
-      statusMessage: 'Format tanggal lahir tidak valid. Gunakan format YYYY-MM-DD.'
+      statusMessage: 'Format password tidak valid. Gunakan 6 digit angka.'
     })
   }
 
@@ -77,45 +75,58 @@ export default defineEventHandler(async (event) => {
   try {
     // 5. Validasi Dokumen NIM di koleksi 'master_students'
     const studentDocRef = db.collection('master_students').doc(cleanNim)
-    const studentDocSnap = await studentDocRef.get()
+    let studentDocSnap = await studentDocRef.get()
+
+    if (!studentDocSnap.exists) {
+      const nimQuerySnap = await db
+        .collection('master_students')
+        .where('nim', '==', cleanNim)
+        .limit(1)
+        .get()
+      if (!nimQuerySnap.empty) {
+        studentDocSnap = nimQuerySnap.docs[0]
+      }
+    }
 
     // [VALIDASI 1]: Jika dokumen NIM tidak ada
     if (!studentDocSnap.exists) {
       await recordFailedAttempt(ipKey, 15, 300, 900)
       await recordFailedAttempt(nimKey, 8, 300, 900)
       throw createError({
-        statusCode: 404,
-        statusMessage: 'NIM tidak terdaftar.'
+        statusCode: 401,
+        statusMessage: 'NIM atau Password tidak sesuai.'
       })
     }
 
     const studentData = studentDocSnap.data() || {}
 
-    // 6. Validasi Field Tanggal Lahir di Database
-    const rawDbBirthDate =
-      studentData.birthDate ??
-      studentData.birth_date ??
-      studentData.tanggalLahir ??
-      studentData.tanggal_lahir
+    // 6. Validasi Field Password 6 Digit di Database
+    const rawDbPassword =
+      studentData.password ??
+      studentData.voterPassword ??
+      studentData.accessCode
 
-    const normalizedDbDob = normalizeFirestoreBirthDate(rawDbBirthDate)
+    const dbPassword =
+      rawDbPassword !== undefined && rawDbPassword !== null
+        ? String(rawDbPassword).trim()
+        : ''
 
-    // [VALIDASI 2]: Jika field tanggal lahir di database kosong / null / tidak valid
-    if (!normalizedDbDob) {
+    // [VALIDASI 2]: Jika field password 6 digit di database kosong / null / belum diatur
+    if (!/^\d{6}$/.test(dbPassword)) {
       await recordFailedAttempt(ipKey, 15, 300, 900)
       throw createError({
         statusCode: 422,
-        statusMessage: 'Data tanggal lahir belum tercatat.'
+        statusMessage: 'Password pemilih belum diatur. Silakan hubungi Panitia PEMIRA.'
       })
     }
 
-    // [VALIDASI 3]: Jika tanggal lahir dari form tidak cocok dengan hasil normalisasi dari database
-    if (normalizedInputDob !== normalizedDbDob) {
+    // [VALIDASI 3]: Jika password dari form tidak cocok dengan password di database
+    if (rawPassword !== dbPassword) {
       await recordFailedAttempt(ipKey, 15, 300, 900)
       await recordFailedAttempt(nimKey, 8, 300, 900)
       throw createError({
         statusCode: 401,
-        statusMessage: 'Tanggal lahir yang dimasukkan salah.'
+        statusMessage: 'NIM atau Password tidak sesuai.'
       })
     }
 

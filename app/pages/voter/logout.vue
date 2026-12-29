@@ -1,3 +1,28 @@
+<script setup lang="ts">
+import { onMounted } from 'vue'
+import { useVoterSession } from '~/composables/useVoterSession'
+
+const { voter, receipt, csrfToken, isInitialized, getClientCsrfToken } = useVoterSession()
+
+onMounted(async () => {
+  try {
+    const token = getClientCsrfToken()
+    await $fetch('/api/voter/logout', {
+      method: 'POST',
+      headers: token ? { 'x-csrf-token': token } : {}
+    })
+  } catch (err) {
+    console.warn('[logout.vue] Kendala saat membersihkan sesi pemilih:', err)
+  } finally {
+    voter.value = null
+    receipt.value = null
+    csrfToken.value = null
+    isInitialized.value = false
+    useState<boolean>('liveness_verified', () => false).value = false
+  }
+})
+</script>
+
 <template>
   <div class="min-h-screen bg-[#f8f9ff] text-[#0b1c30]">
 
@@ -394,8 +419,8 @@
           class="mb-12 flex w-full max-w-3xl flex-col items-center justify-center gap-3 sm:flex-row"
         >
 
-          <a
-            href="/"
+          <NuxtLink
+            to="/"
             class="flex w-full items-center justify-center gap-2 rounded-lg bg-[#582be8] px-6 py-3 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-[#4000c6] sm:w-auto"
           >
             <i class="fa-solid fa-house text-base" aria-hidden="true"></i>
@@ -403,7 +428,7 @@
             <span>
               Kembali ke Beranda A-Vote
             </span>
-          </a>
+          </NuxtLink>
 
         </div>
 
@@ -411,18 +436,18 @@
         <!-- STUDENT PORTAL -->
         <div class="mb-12 text-center">
 
-          <a
-            href="#"
+          <NuxtLink
+            to="/voter/login"
             class="group inline-flex items-center gap-1.5 text-sm font-medium text-[#4000c6] transition-colors hover:text-[#4600d7]"
           >
 
             <span>
-              Masuk Kembali ke Portal Mahasiswa
+              Masuk Kembali ke Halaman Login Pemilih
             </span>
 
             <i class="fa-solid fa-arrow-up-right-from-square text-xs transition-transform group-hover:translate-x-0.5" aria-hidden="true"></i>
 
-          </a>
+          </NuxtLink>
 
         </div>
 

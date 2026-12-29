@@ -52,7 +52,7 @@ function copyToken() {
         <!-- LOGO -->
         <div class="flex items-center gap-6">
 
-          <a href="/voter/booth" class="group flex items-center gap-2">
+          <div class="flex items-center gap-2 select-none">
             <img
               src="/A-voting%20logo.png"
               alt="A-Vote Logo"
@@ -68,7 +68,7 @@ function copyToken() {
                 Sovereign Trust
               </span>
             </div>
-          </a>
+          </div>
 
           <div class="hidden items-center gap-2 border-l border-[#c9c3d9]/30 pl-4 lg:flex">
 

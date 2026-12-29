@@ -62,6 +62,8 @@ export interface ElectionVoterDetail {
   avatarColor: string
   email: string
   phone?: string
+  password?: string
+  hasPassword?: boolean
   faculty: string
   facultyCode: string
   major: string
@@ -566,15 +568,17 @@ export const useElectionDpt = () => {
       const cleanNim = String(entry.nim || '').trim()
       const cleanStudentId = String(entry.studentId || '').trim()
 
-      // Cari profil mahasiswa dari master_students berbasis NIM (dengan fallback studentId)
+      // Cari profil mahasiswa dari master_students berbasis NIM (case-insensitive dengan fallback studentId)
+      const cleanNimUpper = cleanNim.toUpperCase()
       const student = masterStudents.value.find(s =>
-        s.nim === cleanNim ||
+        s.nim.toUpperCase() === cleanNimUpper ||
         (cleanStudentId && s.id === cleanStudentId) ||
         (cleanStudentId && s.legacyId === cleanStudentId) ||
-        s.id === cleanNim
+        s.id.toUpperCase() === cleanNimUpper
       )
 
       if (student) {
+        const hasValidPassword = Boolean(student.password && /^\d{6}$/.test(String(student.password).trim()))
         result.push({
           dptId: entry.id,
           electionId: entry.electionId,
@@ -585,6 +589,8 @@ export const useElectionDpt = () => {
           avatarColor: student.avatarColor,
           email: student.email,
           phone: student?.phone || '',
+          password: hasValidPassword ? String(student.password).trim() : undefined,
+          hasPassword: hasValidPassword,
           faculty: student.faculty,
           facultyCode: student.facultyCode,
           major: student.major,
@@ -621,6 +627,8 @@ export const useElectionDpt = () => {
           avatarColor: 'bg-rose-50 text-rose-700',
           email: `${cleanNim}@student.unresolved`,
           phone: '',
+          password: undefined,
+          hasPassword: false,
           faculty: 'Data Master Belum Lengkap',
           facultyCode: 'UNKNOWN',
           major: 'Program Studi Belum Terdata',
@@ -651,13 +659,17 @@ export const useElectionDpt = () => {
 
     return dptDatabase.value.some(entry => {
       if (entry.electionId !== cleanElectionId) return false
-      if (entry.nim === cleanId) return true
+      if (entry.nim.toUpperCase() === cleanId.toUpperCase()) return true
       if (entry.studentId === cleanId) return true
       if (entry.id === cleanId || entry.id === getDeterministicDptId(cleanElectionId, cleanId)) return true
 
       // Pencocokan relasi jika identifier yang dikirim adalah legacyId (MHS-xxx)
-      const student = masterStudents.value.find(s => s.id === cleanId || s.legacyId === cleanId)
-      if (student && student.nim === entry.nim) return true
+      const student = masterStudents.value.find(s =>
+        s.nim.toUpperCase() === cleanId.toUpperCase() ||
+        s.id === cleanId ||
+        s.legacyId === cleanId
+      )
+      if (student && student.nim.toUpperCase() === entry.nim.toUpperCase()) return true
 
       return false
     })
@@ -704,10 +716,11 @@ export const useElectionDpt = () => {
         continue
       }
 
-      // Validasi ketersediaan mahasiswa di master_students
+      // Validasi ketersediaan mahasiswa di master_students (case-insensitive pada NIM)
+      const cleanIdUpper = cleanId.toUpperCase()
       const student = masterStudents.value.find(s =>
-        s.nim === cleanId ||
-        s.id === cleanId ||
+        s.nim.toUpperCase() === cleanIdUpper ||
+        s.id.toUpperCase() === cleanIdUpper ||
         (s.legacyId && s.legacyId === cleanId)
       )
 

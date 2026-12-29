@@ -67,6 +67,15 @@ onMounted(() => {
 // Hanya menggunakan kandidat yang terverifikasi dari server
 const activeCandidates = computed(() => serverCandidates.value)
 
+// Grid responsif agar sejajar rapi di tablet/iPad (portrait & landscape) dan desktop
+const candidateGridClass = computed(() => {
+  const count = activeCandidates.value.length
+  if (count === 1) return 'grid grid-cols-1 max-w-md mx-auto gap-5'
+  if (count === 2) return 'grid grid-cols-1 sm:grid-cols-2 max-w-4xl mx-auto gap-4 lg:gap-5'
+  if (count === 4) return 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5'
+  return 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5'
+})
+
 // State Pemilihan (Kondisi awal tidak menetapkan paslon otomatis)
 const selectedCandidateId = ref<string | null>(null)
 const selectedCandidate = computed(() => activeCandidates.value.find(c => c.id === selectedCandidateId.value) || null)
@@ -310,7 +319,7 @@ async function handleConfirmVote() {
     </section>
 
     <!-- SESSION -->
-    <main class="mx-auto max-w-7xl px-6 py-8">
+    <main class="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-8">
 
       <div class="mb-8 rounded-xl border border-purple-200 bg-purple-50 p-6">
 
@@ -428,26 +437,26 @@ async function handleConfirmVote() {
         </div>
 
         <!-- State 4: Tampilkan Grid Pasangan Calon dari Server -->
-        <div v-else class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div v-else :class="candidateGridClass">
 
           <article
             v-for="candidate in activeCandidates"
             :key="candidate.id"
             :class="[
-              'relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 transition-all duration-200',
+              'relative min-w-0 flex flex-col justify-between overflow-hidden rounded-2xl p-4 sm:p-5 transition-all duration-200',
               selectedCandidateId === candidate.id
                 ? 'border-2 border-[#582be8] bg-white shadow-xl ring-4 ring-purple-100'
                 : 'border border-slate-200/80 bg-white shadow-sm hover:shadow-lg hover:border-purple-200'
             ]"
           >
-            <div class="space-y-4">
+            <div class="space-y-4 min-w-0">
 
               <!-- Header Card -->
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-3">
+              <div class="flex flex-wrap items-start justify-between gap-2 min-w-0">
+                <div class="flex items-center gap-3 min-w-0">
                   <div
                     :class="[
-                      'flex h-14 w-14 items-center justify-center rounded-2xl text-2xl font-extrabold text-white shadow-md transition-colors',
+                      'flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl text-xl sm:text-2xl font-extrabold text-white shadow-md transition-colors',
                       selectedCandidateId === candidate.id
                         ? 'bg-[#582be8] shadow-purple-600/30'
                         : (candidate.number === '03' ? 'bg-slate-700' : 'bg-[#582be8] shadow-purple-600/20')
@@ -455,14 +464,14 @@ async function handleConfirmVote() {
                   >
                     {{ candidate.number }}
                   </div>
-                  <div>
+                  <div class="min-w-0">
                     <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                       Nomor Urut Resmi
                     </p>
                     <span
-                      class="mt-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                      <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                      Terverifikasi Panitia PEMIRA
+                      class="mt-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 max-w-full">
+                      <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                      <span class="truncate">Terverifikasi Panitia PEMIRA</span>
                     </span>
                   </div>
                 </div>
@@ -470,8 +479,8 @@ async function handleConfirmVote() {
                 <!-- Badge jika dipilih -->
                 <span
                   v-if="selectedCandidateId === candidate.id"
-                  class="inline-flex items-center gap-1.5 rounded-full bg-[#582be8] px-3 py-1 text-[10px] font-bold text-white shadow-sm shadow-purple-600/30 animate-in fade-in zoom-in duration-150">
-                  <span class="h-1.5 w-1.5 rounded-full bg-white animate-pulse"></span>
+                  class="inline-flex items-center gap-1.5 rounded-full bg-[#582be8] px-2.5 py-1 text-[10px] font-bold text-white shadow-sm shadow-purple-600/30 max-w-full whitespace-nowrap animate-in fade-in zoom-in duration-150">
+                  <span class="h-1.5 w-1.5 rounded-full bg-white animate-pulse shrink-0"></span>
                   PILIHAN ANDA SAAT INI
                 </span>
               </div>
@@ -492,39 +501,39 @@ async function handleConfirmVote() {
                   class="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent p-4 text-white">
                   <span
                     :class="[
-                      'w-fit rounded px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider',
+                      'w-fit max-w-full truncate rounded px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider',
                       candidate.number === '03' ? 'bg-slate-700/80' : 'bg-[#582be8]/90'
                     ]"
                   >
                     {{ candidate.facultyBadge }}
                   </span>
-                  <h3 class="mt-1.5 text-lg font-bold">
+                  <h3 class="mt-1.5 text-base sm:text-lg font-bold break-words">
                     {{ candidate.title }}
                   </h3>
                 </div>
               </div>
 
               <!-- Detail Calon Ketua & Wakil Ketua -->
-              <div class="space-y-2">
-                <div class="rounded-xl bg-slate-50 p-3 border border-slate-100">
+              <div class="space-y-2 min-w-0">
+                <div class="rounded-xl bg-slate-50 p-3 border border-slate-100 min-w-0">
                   <p class="text-[10px] font-bold uppercase text-[#582be8]">
                     Calon Ketua BEM
                   </p>
-                  <p class="mt-1 text-sm font-bold text-slate-800">
+                  <p class="mt-1 text-sm font-bold text-slate-800 break-words">
                     {{ candidate.ketua.name }}
                   </p>
-                  <p class="mt-0.5 text-xs text-slate-500">
+                  <p class="mt-0.5 text-xs text-slate-500 break-words">
                     NIM {{ candidate.ketua.nim }} • {{ candidate.ketua.prodi }}
                   </p>
                 </div>
-                <div class="rounded-xl bg-slate-50 p-3 border border-slate-100">
+                <div class="rounded-xl bg-slate-50 p-3 border border-slate-100 min-w-0">
                   <p class="text-[10px] font-bold uppercase text-purple-700">
                     Calon Wakil Ketua BEM
                   </p>
-                  <p class="mt-1 text-sm font-bold text-slate-800">
+                  <p class="mt-1 text-sm font-bold text-slate-800 break-words">
                     {{ candidate.wakil.name }}
                   </p>
-                  <p class="mt-0.5 text-xs text-slate-500">
+                  <p class="mt-0.5 text-xs text-slate-500 break-words">
                     NIM {{ candidate.wakil.nim }} • {{ candidate.wakil.prodi }}
                   </p>
                 </div>
@@ -533,7 +542,7 @@ async function handleConfirmVote() {
               <!-- Tagline -->
               <div
                 :class="[
-                  'rounded-xl p-3 text-center text-xs font-semibold italic border',
+                  'rounded-xl p-3 text-center text-xs font-semibold italic border break-words',
                   candidate.number === '03'
                     ? 'bg-slate-100 text-slate-800 border-slate-200/60'
                     : 'bg-purple-50/70 text-[#582be8] border-purple-100/50'
@@ -543,7 +552,7 @@ async function handleConfirmVote() {
               </div>
 
               <!-- Program Kerja -->
-              <div>
+              <div class="min-w-0">
                 <p class="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   Program Kerja
                 </p>
@@ -551,10 +560,10 @@ async function handleConfirmVote() {
                   <li
                     v-for="(prog, idx) in candidate.programKerja"
                     :key="idx"
-                    class="flex items-start gap-2"
+                    class="flex items-start gap-2 min-w-0"
                   >
                     <i class="fa-solid fa-circle-check text-sm text-[#582be8] shrink-0 mt-0.5" aria-hidden="true"></i>
-                    <span>
+                    <span class="min-w-0 break-words">
                       <strong v-if="getCustomProgramTitle(prog)" class="text-slate-800">{{ getCustomProgramTitle(prog) }}: </strong>
                       {{ getProgramKerjaDesc(prog) }}
                     </span>
@@ -567,7 +576,7 @@ async function handleConfirmVote() {
             <!-- Tombol Aksi Paslon -->
             <div
               :class="[
-                'mt-6 flex flex-wrap sm:flex-nowrap items-center gap-2 pt-4 border-t',
+                'mt-5 flex flex-wrap items-center gap-2 pt-4 border-t',
                 selectedCandidateId === candidate.id ? 'border-purple-100' : 'border-slate-100'
               ]"
             >
@@ -575,13 +584,13 @@ async function handleConfirmVote() {
                 type="button"
                 @click="openVisiMisiModal(candidate)"
                 :class="[
-                  'shrink-0 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer',
+                  'flex-1 sm:flex-initial min-w-[104px] rounded-xl px-3 py-2 text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer',
                   selectedCandidateId === candidate.id
                     ? 'border border-purple-200 bg-purple-50/50 text-[#582be8] hover:bg-purple-100/60'
                     : 'border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300'
                 ]"
               >
-                <i class="fa-regular fa-eye text-sm text-slate-500" aria-hidden="true"></i>
+                <i class="fa-regular fa-eye text-sm text-slate-500 shrink-0" aria-hidden="true"></i>
                 <span>Visi &amp; Misi</span>
               </button>
 
@@ -590,7 +599,7 @@ async function handleConfirmVote() {
                 v-if="selectedCandidateId === candidate.id"
                 type="button"
                 @click="deselectCandidate"
-                class="flex-1 rounded-xl bg-[#582be8] px-3.5 py-2.5 text-xs font-bold text-white shadow-md shadow-purple-600/30 ring-2 ring-purple-300/60 inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition active:scale-95 cursor-pointer"
+                class="flex-1 min-w-[138px] rounded-xl bg-[#582be8] px-3 py-2 text-xs font-bold text-white shadow-md shadow-purple-600/30 ring-2 ring-purple-300/60 inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition active:scale-95 cursor-pointer"
                 title="Klik untuk membatalkan pilihan ini"
               >
                 <i class="fa-solid fa-circle-check text-sm text-white shrink-0" aria-hidden="true"></i>
@@ -601,7 +610,7 @@ async function handleConfirmVote() {
                 v-else
                 type="button"
                 @click="selectCandidate(candidate.id)"
-                class="flex-1 rounded-xl bg-purple-600 hover:bg-purple-700 px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm shadow-purple-600/20 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 cursor-pointer"
+                class="flex-1 min-w-[138px] rounded-xl bg-purple-600 hover:bg-purple-700 px-3 py-2 text-xs font-semibold text-white shadow-sm shadow-purple-600/20 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 cursor-pointer"
               >
                 <i class="fa-solid fa-flag text-xs text-white shrink-0" aria-hidden="true"></i>
                 <span>Pilih Paslon {{ candidate.number }}</span>

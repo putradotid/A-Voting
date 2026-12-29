@@ -10,28 +10,43 @@ definePageMeta({
 const { login, loading } = useVoterSession()
 
 const nim = ref('')
-const dob = ref('')
+const password = ref('')
+const showPassword = ref(false)
 const errorMessage = ref('')
 
 async function handleLogin() {
   if (loading.value) return
 
-  if (!nim.value.trim() || !dob.value.trim()) {
-    errorMessage.value = 'NIM dan tanggal lahir wajib diisi.'
+  const cleanNim = nim.value.trim().replace(/\s+/g, '').toUpperCase()
+  const cleanPassword = password.value.trim()
+
+  if (!cleanNim || !cleanPassword) {
+    errorMessage.value = 'NIM dan password wajib diisi.'
     return
   }
 
+  if (!/^[A-Z0-9.-]{4,30}$/.test(cleanNim)) {
+    errorMessage.value = 'Format NIM tidak valid. Gunakan huruf dan/atau angka (contoh: 23SA11A082).'
+    return
+  }
+
+  if (!/^\d{6}$/.test(cleanPassword)) {
+    errorMessage.value = 'Password harus terdiri dari 6 digit angka.'
+    return
+  }
+
+  nim.value = cleanNim
   errorMessage.value = ''
 
   try {
-    const voter = await login(nim.value.trim(), dob.value.trim())
+    const voter = await login(cleanNim, cleanPassword)
     if (voter.alreadyVoted || voter.hasVoted) {
       await navigateTo(voter.redirectTo || '/voter/receipt')
     } else {
       await navigateTo(voter.redirectTo || '/voter/pre-voting')
     }
   } catch (err: any) {
-    errorMessage.value = err.message || 'Gagal masuk ke bilik suara. Periksa kembali NIM dan tanggal lahir Anda.'
+    errorMessage.value = err.message || 'NIM atau Password tidak sesuai.'
   }
 }
 </script>
@@ -134,34 +149,49 @@ async function handleLogin() {
                       <i class="fa-solid fa-id-card text-sm" aria-hidden="true"></i>
                     </span>
 
-                    <input id="nim" v-model="nim" name="nim" type="text" placeholder="Contoh: 2108101012" autocomplete="username"
-                      class="w-full py-2.5 pl-10 pr-4 bg-slate-50 border border-purple-100 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#582be8] focus:ring-2 focus:ring-purple-100 transition-all duration-200" />
+                    <input id="nim" v-model="nim" name="nim" type="text" placeholder="Contoh: 23SA11A082" autocomplete="username"
+                      @input="nim = nim.toUpperCase()"
+                      class="w-full py-2.5 pl-10 pr-4 bg-slate-50 border border-purple-100 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#582be8] focus:ring-2 focus:ring-purple-100 transition-all duration-200 uppercase" />
                   </div>
                 </div>
 
-                <!-- DOB -->
+                <!-- PASSWORD 6 DIGIT -->
                 <div>
-                  <label for="dob" class="block text-xs sm:text-[13px] font-semibold text-slate-800 mb-1.5">
-                    Tanggal Lahir
+                  <label for="password" class="block text-xs sm:text-[13px] font-semibold text-slate-800 mb-1.5">
+                    Password
                   </label>
 
                   <div class="relative">
                     <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
-                      <i class="fa-solid fa-calendar-days text-sm" aria-hidden="true"></i>
+                      <i class="fa-solid fa-key text-sm" aria-hidden="true"></i>
                     </span>
 
                     <input
-                      id="dob"
-                      v-model="dob"
-                      name="dob"
-                      type="text"
-                      placeholder="YYYY-MM-DD"
-                      class="w-full py-2.5 pl-10 pr-4 bg-slate-50 border border-purple-100 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#582be8] focus:ring-2 focus:ring-purple-100 transition-all duration-200"
+                      id="password"
+                      v-model="password"
+                      name="password"
+                      :type="showPassword ? 'text' : 'password'"
+                      maxlength="6"
+                      inputmode="numeric"
+                      autocomplete="current-password"
+                      placeholder="Masukkan 6 digit password"
+                      @input="password = password.replace(/\D/g, '').slice(0, 6)"
+                      class="w-full py-2.5 pl-10 pr-11 bg-slate-50 border border-purple-100 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#582be8] focus:ring-2 focus:ring-purple-100 transition-all duration-200 tracking-widest"
                     />
+
+                    <button
+                      type="button"
+                      @click="showPassword = !showPassword"
+                      :aria-label="showPassword ? 'Sembunyikan password' : 'Lihat password'"
+                      :title="showPassword ? 'Sembunyikan password' : 'Lihat password'"
+                      class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-[#582be8] transition-colors cursor-pointer"
+                    >
+                      <i :class="[showPassword ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye', 'text-sm']" aria-hidden="true"></i>
+                    </button>
                   </div>
 
                   <p class="text-[11px] text-slate-400 mt-1 leading-tight">
-                    Pastikan tanggal lahir sesuai dengan data mahasiswa Anda.
+                    Masukkan 6 digit password yang diberikan oleh Panitia PEMIRA.
                   </p>
                 </div>
 
